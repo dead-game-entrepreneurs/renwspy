@@ -417,6 +417,69 @@ func TestAdaptiveDesyncStaysDirect(t *testing.T) {
 	}
 }
 
+// TestAdaptivePlayerJoinedStaysDirect: a game that negotiates for every match
+// (Spy vs Spy) stays direct once its host's QR player count rose right after
+// the direct introduction; a rise outside the join window proves nothing.
+func TestAdaptivePlayerJoinedStaysDirect(t *testing.T) {
+	s := start(t, config{mode: relay.ModeAdaptive, skipERT: true,
+		edit: func(o *natneg.Options) { o.JoinWindow = 300 * time.Millisecond }})
+	natA := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.PortDependent)
+	natB := nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.PortDependent)
+	host := netip.MustParseAddr("127.0.0.2")
+	a, b := newClient(t, natA, 0, 80), newClient(t, natB, 1, 80)
+	ca, _ := negotiate(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote))
+	time.Sleep(400 * time.Millisecond)
+	s.svc.PlayerJoined(host, "gmtest")
+	a, b = newClient(t, natA, 0, 81), newClient(t, natB, 1, 81)
+	ca, _ = negotiate(t, s, a, b)
+	require.True(t, s.isRelay(ca.Connect.Remote), "a join long after the introduction: still a retry")
+
+	s = start(t, config{mode: relay.ModeAdaptive, skipERT: true})
+	a, b = newClient(t, natA, 0, 82), newClient(t, natB, 1, 82)
+	ca, _ = negotiate(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote))
+	s.svc.PlayerJoined(netip.MustParseAddr("127.0.0.3"), "othergame")
+	a, b = newClient(t, natA, 0, 83), newClient(t, natB, 1, 83)
+	ca, _ = negotiate(t, s, a, b)
+	require.True(t, s.isRelay(ca.Connect.Remote), "another game's join proves nothing")
+
+	s = start(t, config{mode: relay.ModeAdaptive, skipERT: true})
+	a, b = newClient(t, natA, 0, 84), newClient(t, natB, 1, 84)
+	ca, _ = negotiate(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote))
+	s.svc.PlayerJoined(host, "gmtest")
+	for cookie := uint32(85); cookie < 88; cookie++ {
+		a, b = newClient(t, natA, 0, cookie), newClient(t, natB, 1, cookie)
+		ca, cb := negotiate(t, s, a, b)
+		require.False(t, s.isRelay(ca.Connect.Remote), "the host gained a player: the pair connected")
+		require.False(t, s.isRelay(cb.Connect.Remote))
+	}
+}
+
+// TestAdaptiveOpenClientNotRetried: with the second-address probes, a client
+// open to strangers on a stable port makes direct work, so a rematch is not a
+// retry; two port-restricted clients are.
+func TestAdaptiveOpenClientNotRetried(t *testing.T) {
+	s := start(t, config{mode: relay.ModeAdaptive, probes: true, secondMain: true})
+	open := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.Open)
+	strict := nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.PortDependent)
+	for cookie := uint32(90); cookie < 93; cookie++ {
+		a, b := newClient(t, open, 0, cookie), newClient(t, strict, 1, cookie)
+		ca, cb := negotiateTogether(t, s, a, b)
+		require.False(t, s.isRelay(ca.Connect.Remote), "cookie %d: one side open, direct", cookie)
+		require.True(t, pings(a, b, ca, cb))
+	}
+
+	strict2 := nattest.New(t, "127.0.0.5", nattest.EndpointIndependent, nattest.PortDependent)
+	a, b := newClient(t, strict2, 0, 93), newClient(t, strict, 1, 93)
+	ca, _ := negotiateTogether(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote))
+	a, b = newClient(t, strict2, 0, 94), newClient(t, strict, 1, 94)
+	ca, _ = negotiateTogether(t, s, a, b)
+	require.True(t, s.isRelay(ca.Connect.Remote), "neither side open: a retry is relayed")
+}
+
 // TestAdaptiveRelaysSymmetricMapping: with NN1 and NN2 on two server
 // addresses, a NAT mapping per destination shows two ports and is relayed.
 func TestAdaptiveRelaysSymmetricMapping(t *testing.T) {

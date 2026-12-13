@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/kvreader"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/fesl"
@@ -339,6 +340,31 @@ type snapshotProcessors []gstats.SnapshotProcessor
 func (ps snapshotProcessors) SnapshotCompleted(ctx context.Context, s storage.GameSnapshot) {
 	for _, p := range ps {
 		p.SnapshotCompleted(ctx, s)
+	}
+}
+
+// playerJoins tells NAT negotiation when a listed server gains a player: a
+// direct introduction to its host worked (natneg.Service.PlayerJoined). It is
+// a registry listener, so the master lock is held and natneg's is taken after
+// it (lock order: master, then natneg).
+type playerJoins struct {
+	nn interface {
+		PlayerJoined(ip netip.Addr, game string)
+	}
+	players map[string]int
+}
+
+func (p *playerJoins) event(ev registry.Event) {
+	s := ev.Server
+	if ev.Kind == registry.DeleteServer || s.Deleted || s.Game == nil {
+		delete(p.players, s.Key)
+		return
+	}
+	n := max(len(s.Players), kvreader.Atoi(s.Keys["numplayers"]))
+	prev, seen := p.players[s.Key]
+	p.players[s.Key] = n
+	if seen && n > prev {
+		p.nn.PlayerJoined(s.Addr.Addr(), s.Game.Name)
 	}
 }
 

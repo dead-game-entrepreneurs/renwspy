@@ -44,3 +44,17 @@ func TestSymmetricMappingNeedsTwoServerSockets(t *testing.T) {
 	c.inits[1].addr = netip.MustParseAddrPort("198.51.100.1:5000")
 	assert.False(t, symmetricMapping(c))
 }
+
+func TestPlayedWindow(t *testing.T) {
+	m := newAdaptiveMemory()
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	host, peer := netip.MustParseAddr("203.0.113.2"), netip.MustParseAddr("198.51.100.1")
+	key := newPairKey(host, peer)
+	m.introduced(now, key, "gmtest")
+	m.attempt(now, key, 1)
+	assert.Empty(t, m.played(now.Add(31*time.Second), host, "gmtest", 30*time.Second), "joined too late to be this pair")
+	assert.Equal(t, signalRetry, m.signal(key))
+	assert.Empty(t, m.played(now.Add(time.Second), host, "other", 30*time.Second))
+	assert.Equal(t, []pairKey{key}, m.played(now.Add(time.Second), host, "gmtest", 30*time.Second))
+	assert.Empty(t, m.signal(key))
+}

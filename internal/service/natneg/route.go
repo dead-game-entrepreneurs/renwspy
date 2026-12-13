@@ -81,12 +81,12 @@ func (m adaptiveMemory) introduced(now time.Time, key pairKey, game string) {
 	}
 }
 
-// played marks every pair ip was recently introduced to directly for game as
-// connected, and returns them.
-func (m adaptiveMemory) played(now time.Time, ip netip.Addr, game string) []pairKey {
+// played marks every pair ip was introduced to directly for game as
+// connected (within the last window, when set), and returns them.
+func (m adaptiveMemory) played(now time.Time, ip netip.Addr, game string, window time.Duration) []pairKey {
 	var out []pairKey
 	for _, in := range m.intros[ip] {
-		if in.game == game {
+		if in.game == game && (window <= 0 || now.Sub(in.at) <= window) {
 			m.connected[in.key] = now
 			delete(m.failures, in.key)
 			out = append(out, in.key)
@@ -227,6 +227,21 @@ func (s *Service) directFails(c0, c1 *client) bool {
 	return f != filterOpen && f != filterAddress
 }
 
+// directWorks predicts that a direct path opens whatever went before: one
+// client admits strangers on a port it keeps for every destination, so the
+// other's pings reach it and its answers return (docs/services/natneg.md#adaptive-signals).
+func (s *Service) directWorks(c0, c1 *client) bool {
+	if c0.publicIP == c1.publicIP {
+		return false
+	}
+	for _, c := range []*client{c0, c1} {
+		if s.filtering(c) == filterOpen && !symmetricMapping(c) {
+			return true
+		}
+	}
+	return false
+}
+
 // publicAddrs lists the addresses a client was seen from.
 func publicAddrs(c *client) []netip.Addr {
 	var out []netip.Addr
@@ -250,6 +265,9 @@ func (s *Service) chooseRoute(sess *session, now time.Time) bool {
 		sess.signal = signalForced
 	case relay.ModeAdaptive:
 		sess.signal = s.adaptive.signal(key)
+		if sess.signal == signalRetry && s.directWorks(c0, c1) {
+			sess.signal = ""
+		}
 		if _, proved := s.adaptive.connected[key]; sess.signal == "" && !proved && s.directFails(c0, c1) {
 			sess.signal = signalSymmetric
 		}

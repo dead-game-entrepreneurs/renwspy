@@ -168,7 +168,7 @@ session first sends CONNECTs; the session's `signal` is logged.
 | Signal | Failure evidence | Status |
 | --- | --- | --- |
 | `report-failure` | A REPORT with result 3 for a cookie that got direct endpoints in the last 10 min | Candidate. The REPORT layout is read from upstream `structs.h`, but upstream only logs the result and never says what it means. Value 3 is `nr_pingtimeout` if the SDK sends its `NegotiateResult` enum (success 0); if it sends 1/0 for success/failure, 3 never occurs and the signal never fires. No false positive under either reading |
-| `retry` | The same pair negotiates again within 10 min of an earlier handoff, unless a game report proved it connected (below) | Candidate: a failed join is typically retried by the player. A game that negotiates twice by design gets its second negotiation relayed, which costs bandwidth but still connects |
+| `retry` | The same pair negotiates again within 10 min of an earlier handoff, unless a game report or a QR join proved it connected, or one client is open (below) | Candidate: a failed join is typically retried by the player. A game that negotiates for every match (Spy vs Spy, below) and proves nothing gets its rematches relayed, which costs bandwidth but still connects |
 | `symmetric-nat` | Direct predicted to fail: both clients map each destination to a new port, or one does and the other's filtering is port-restricted or unknown (below) | Mapping: upstream's symmetric verdict, or (candidate) NN1/NN2/NN3 INITs from one client reaching two different server sockets from different source ports; needs natneg1/2 on different addresses. Prediction: candidate, from the client behavior below |
 
 **Prediction.** A client whose NAT maps each destination to a new port
@@ -216,7 +216,31 @@ code `0x284c8`-`0x295f8`, read from client code):
 - No REPORT is sent, so `report-failure` never fires for it; `retry` and the
   prediction are its signals.
 
-**Success signal.** A game report proves a direct introduction worked:
+**Open client.** A `retry` is dropped when one client's filtering is `open`
+and its mapping is not symmetric: its NAT admits any sender on the port
+natneg saw, so the peer's pings reach it and the answers return to the
+peer's mapping. Only the second-address probes can show `open`, so this
+needs `REOPENEDSPY_NATNEG_SECOND_IP` (**candidate**, `TestAdaptiveOpenClientNotRetried`).
+A `report-failure` still relays.
+
+**Success signals.** A game report or a QR join proves a direct introduction
+worked. Both have the same effect, below.
+
+**QR join.** The host's listed server gains a player (its QR player rows or
+`numplayers` rise) within 30 s (`JoinWindow`) of the host's direct
+introduction for the same game (`PlayerJoined`, fed by the master's
+registry). It needs no stats support, so it covers every game that lists
+its matches through QR.
+- **Observed** on 2026-12-13: Spy vs Spy (PS2, `spyvsspyps2`) registers a
+  server and negotiates for every match. Two players played about
+  20 matches in an hour. The host's heartbeat went from 1 to 2 players
+  within a second of each direct CONNECT, so the joins worked. Every
+  rematch within 10 min was nevertheless relayed as a `retry`, because the
+  game sends no gstats report.
+- **Risk:** a player joining through the relay or another path within the
+  window also counts. The window keeps that rare.
+
+**Game report.**
 - **What counts:** a completed gstats snapshot from one of the pair's
   addresses, for the same game, within 10 min of that pair's direct
   introduction (`MatchReported`, fed by gstats). Games with stats rules
@@ -225,7 +249,7 @@ code `0x284c8`-`0x295f8`, read from client code):
   Mortal Kombat: Deception sent one right after sign-in (client: built from
   the signed-in account, `0x40a090`). That it sends one at every sign-in is
   a **candidate**.
-- **Effect:** the pair is marked connected for 10 min. Its next
+- **Effect** (either signal): the pair is marked connected for 10 min. Its next
   negotiations are direct, with no `retry` or `symmetric-nat` relay, and an
   earlier failure report is cleared.
 - **Why:** players who desync re-match within minutes, and a desync is not
@@ -238,8 +262,11 @@ code `0x284c8`-`0x295f8`, read from client code):
   or failure report (`AdaptiveMemory`).
 
 Tests: a working-direct and a blocked-direct case
-(`TestAdaptiveRelaysARetry`, `TestAdaptiveRelaysSymmetricMapping`), and a
-reported game keeping a pair direct (`TestAdaptiveDesyncStaysDirect`).
+(`TestAdaptiveRelaysARetry`, `TestAdaptiveRelaysSymmetricMapping`), a
+reported game or a QR join keeping a pair direct
+(`TestAdaptiveDesyncStaysDirect`, `TestAdaptivePlayerJoinedStaysDirect`,
+`TestPlayerJoinsOnlyOnRise`), and an open client
+(`TestAdaptiveOpenClientNotRetried`).
 
 **Observed** on 2026-12-11, Black Hawk Down (PS2, `SLUS_211.24`) in two
 PCSX2 instances (Sockets network mode) on one LAN, against a local
@@ -273,6 +300,7 @@ retail game.
 | `TickInterval` | 1 s | `Run` period |
 | `MaxSessions` | 4096 | Sessions in progress |
 | `AdaptiveMemory` | 10 min | Adaptive signal memory |
+| `JoinWindow` | 30 s | How soon after a direct introduction a QR join proves it |
 
 The `natneg connect` info line carries each client's `nat_type` (upstream's
 verdict), `symmetric_mapping` and `filtering`, which explain the route.
@@ -282,6 +310,7 @@ verdict), `symmetric_mapping` and `filtering`, which explain the route.
 - **Info:** `natneg connectivity` (startup: mode, probes), `natneg client`
   (a client's first INIT: ip, port, cookie, index, game, version, private
   address), `natneg connect` (per client: target, route, signal, NAT type),
+  `natneg pair connected` (proof: `game-report` or `player-joined`),
   `natneg deadbeat`, `natneg session ended` (reason: `acknowledged`,
   `partner-missing`, `incomplete`, `connect-retries`, `relay-capacity`),
   `natneg natify`, `natneg report` (result, NAT type, mapping, game).
@@ -363,6 +392,11 @@ Intentional differences:
 - **Candidate:** Mortal Kombat: Deception's match reports, finished or
   not, mark its pair connected, and its sign-in profile snapshots do not
   ([mkdeceptionps2](../games/mkdeceptionps2/README.md#relay)).
+- **Candidate:** a host's QR player count rises only once the joiner
+  connected, not when it is merely invited (Spy vs Spy's rise came within a
+  second of the CONNECT on both direct and relayed joins).
+- **Candidate:** an `open` client with a stable mapping connects directly to
+  any peer, so its rematches need no relay.
 - **Candidate:** the filtering classification (`open`, `address`, `port`,
   `unknown`) on real NATs, including the `use_game_port` 0 case where the IP
   probe reply is not counted. `address` was observed in PCSX2's Sockets mode.
