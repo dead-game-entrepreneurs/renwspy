@@ -184,15 +184,16 @@ source:
 | port | ERT finished with a port probe configured, the probes went to the current target, and none got through |
 | unknown | Otherwise (probes not configured or still pending) |
 
-A probe's answer counts only for the endpoint that sent it (the ERT_ACK's
-source), and only when that is the current probe target. If the
-game-socket INIT arrives after the probes went to the NN1 source, answers
-from the NN1 port, even late ones, do not count, and filtering stays
-`unknown` until the game socket answers (`TestFilteringNeedsTheProbedEndpoint`,
-`TestDelayedERTAckKeepsItsEndpoint`). Probes are resent to the new target
-until it answers or the resends run out (`TestGameSocketReprobedAfterLateInit`). A NAT that maps each destination to a
-new port answers from a port natneg never saw, so its probes do not count
-either. That only makes the route more cautious.
+A probe's answer counts for the endpoint the probe was sent to, the current
+ERT target. The ERT_ACK's source says nothing about it: the SDK answers from
+its negotiation socket whichever socket the probe reached (**observed** on
+2026-12-13 in production: Spy vs Spy and MotoGP 4 acked probes sent to the
+game socket from their NN1 port; `TestERTAckFromTheNegotiationSocket`). If the
+game-socket INIT arrives after the probes went to the NN1 source, the old
+answers do not count. Probes are resent to the game socket until it answers
+or the resends run out. For half a resend interval after that switch an ack
+is ignored, since it may answer an NN1 probe (`TestDelayedERTAckKeepsItsEndpoint`,
+`TestGameSocketReprobedAfterLateInit`).
 
 Direct is predicted to work unless a symmetric client faces a peer whose
 filtering is `port` or `unknown`, or both are symmetric. It relies on the

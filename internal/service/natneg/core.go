@@ -19,7 +19,7 @@ type addrInfo struct {
 	drv  *driver
 }
 
-// ertProof is a probe that got through to target, the endpoint that answered it.
+// ertProof is a probe that got through to target, the endpoint it was sent to.
 type ertProof struct {
 	typ    serverType
 	target netip.AddrPort
@@ -36,12 +36,14 @@ type client struct {
 	publicIP    netip.Addr
 	inits       []addrInfo
 
-	erts       []addrInfo
-	proofs     []ertProof // erts with the endpoint probed, for filtering
-	probedAt   netip.AddrPort
-	lastERT    time.Time
-	ertResends int
-	ertDone    bool
+	erts     []addrInfo
+	proofs   []ertProof // erts with the endpoint probed, for filtering
+	probedAt netip.AddrPort
+	// probedSince is when probes first went to probedAt after another target.
+	probedSince time.Time
+	lastERT     time.Time
+	ertResends  int
+	ertDone     bool
 
 	connectTo      netip.AddrPort
 	lastConnect    time.Time
@@ -198,8 +200,11 @@ func (s *Service) handleERTAck(drv *driver, from netip.AddrPort, p nn.Packet) {
 			if c.find(typ) == nil {
 				c.erts = append(c.erts, rec)
 			}
-			// The ack's source is the endpoint the probe reached, even when it arrives late.
-			if proof := (ertProof{typ, from}); !slices.Contains(c.proofs, proof) {
+			// SDKs ack from their negotiation socket, so the ack proves the probed
+			// endpoint; one soon after a retarget may answer the old one.
+			proof := ertProof{typ, c.probedAt}
+			fresh := c.probedSince.IsZero() || s.rt.Now().Sub(c.probedSince) >= s.opts.RetryInterval/2
+			if c.probedAt.IsValid() && fresh && !slices.Contains(c.proofs, proof) {
 				c.proofs = append(c.proofs, proof)
 			}
 			return
@@ -260,7 +265,12 @@ func (s *Service) sendERT(c *client, r role) {
 	if target == nil {
 		return
 	}
-	c.probedAt = target.addr
+	if c.probedAt != target.addr {
+		if c.probedAt.IsValid() {
+			c.probedSince = s.rt.Now()
+		}
+		c.probedAt = target.addr
+	}
 	if s.probes[r] == nil {
 		s.log.Debug("natneg ert skipped", "probe", r.String(), "reason", "unset", "cookie", c.cookie)
 		return
