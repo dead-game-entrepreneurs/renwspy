@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // News holds operator-written messages games fetch, such as announcements
@@ -18,7 +19,8 @@ type News interface {
 	// for an empty body or a Published date before 2000.
 	AddNews(ctx context.Context, m NewsMessage) (NewsMessage, error)
 	// UpdateNews replaces the Published, Locale, Body and UpdatedBy of the
-	// game's message m.ID and sets UpdatedAt; ErrNotFound or ErrInvalid.
+	// game's message m.ID and sets UpdatedAt; ErrNotFound or ErrInvalid. A
+	// non-zero m.UpdatedAt must match the stored one, else ErrStale.
 	UpdateNews(ctx context.Context, m NewsMessage) (NewsMessage, error)
 	// DeleteNews removes one of a game's messages, or ErrNotFound.
 	DeleteNews(ctx context.Context, gameID int, id int64) error
@@ -47,7 +49,7 @@ func newsValidate(m NewsMessage) (NewsMessage, error) {
 	m.UpdatedBy = strings.TrimSpace(m.UpdatedBy)
 	y, mo, d := m.Published.UTC().Date()
 	m.Published = time.Date(y, mo, d, 0, 0, 0, 0, time.UTC)
-	if m.Body == "" || y < 2000 || y > 9999 || m.GameID < 0 || len(m.Locale) > 64 || len(m.UpdatedBy) > 254 {
+	if m.Body == "" || y < 2000 || y > 9999 || m.GameID < 0 || len(m.Locale) > 64 || utf8.RuneCountInString(m.UpdatedBy) > 254 {
 		return NewsMessage{}, ErrInvalid
 	}
 	return m, nil

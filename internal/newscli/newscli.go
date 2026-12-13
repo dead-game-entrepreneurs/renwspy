@@ -179,6 +179,9 @@ func edit(ctx context.Context, env Env, name string, gameID int, id int64, date,
 	if errors.Is(err, storage.ErrInvalid) {
 		return UsageError{errors.New("the message is empty or dated before 2000")}
 	}
+	if errors.Is(err, storage.ErrStale) {
+		return fmt.Errorf("edit %s message %d: it changed while editing; nothing was saved, run the command again", name, id)
+	}
 	if err != nil {
 		return err
 	}

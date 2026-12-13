@@ -5,6 +5,7 @@ package news
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -144,18 +145,24 @@ func (p *Posts) Replace(ctx context.Context, id string, w admin.Write) (any, err
 	if err := w.Decode(&in); err != nil {
 		return nil, err
 	}
-	m, err := p.Store.NewsMessage(ctx, p.GameID, n)
-	if err != nil {
-		return nil, err
+	for range 5 { // a write between the read and the update: apply in to the new state
+		m, err := p.Store.NewsMessage(ctx, p.GameID, n)
+		if err != nil {
+			return nil, err
+		}
+		m.UpdatedBy = w.Actor
+		if err := p.apply(&m, in); err != nil {
+			return nil, err
+		}
+		m, err = p.Store.UpdateNews(ctx, m)
+		if !errors.Is(err, storage.ErrStale) {
+			if err != nil {
+				return nil, err
+			}
+			return p.item(m), nil
+		}
 	}
-	m.UpdatedBy = w.Actor
-	if err := p.apply(&m, in); err != nil {
-		return nil, err
-	}
-	if m, err = p.Store.UpdateNews(ctx, m); err != nil {
-		return nil, err
-	}
-	return p.item(m), nil
+	return nil, storage.ErrStale
 }
 
 // Delete removes a post.

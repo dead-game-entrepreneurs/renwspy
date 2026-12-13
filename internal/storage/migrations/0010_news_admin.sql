@@ -1,6 +1,5 @@
--- News edited through the admin API (docs/admin-api.md): the language an item
--- is for ('' for every language) and its last change. updated_by is NULL for
--- rows written before the API or by reopenedspy-news.
+-- Admin API news (docs/admin-api.md): an item's language ('' for all) and last
+-- change; updated_by is NULL for rows written before the API or by the CLI.
 ALTER TABLE news
     ADD COLUMN locale text NOT NULL DEFAULT '',
     ADD COLUMN updated_at timestamptz,

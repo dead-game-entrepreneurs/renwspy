@@ -27,6 +27,8 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(inspect(contract), [], "a verbatim contract's example address")
             contract.write_text("admin" + "@" + "operator.dev")
             self.assertEqual(inspect(contract), [(1, "email address")], "only reserved example domains")
+            contract.write_text("admin" + "@" + "example.org.operator.dev")
+            self.assertEqual(inspect(contract), [(1, "email address")], "the whole domain must be reserved")
             for filename in ("accounts.sqlite3", "COMMON.LIN", "asset-cache.data"):
                 artifact = root / filename
                 artifact.write_bytes(b"fixture")

@@ -72,6 +72,9 @@ func (m *memNews) UpdateNews(_ context.Context, n NewsMessage) (NewsMessage, err
 	defer m.mu.Unlock()
 	for i, old := range m.msgs {
 		if old.GameID == n.GameID && old.ID == n.ID {
+			if !n.UpdatedAt.IsZero() && !n.UpdatedAt.Equal(old.UpdatedAt) {
+				return NewsMessage{}, ErrStale
+			}
 			old.Published, old.Locale, old.Body, old.UpdatedBy = n.Published, n.Locale, n.Body, n.UpdatedBy
 			old.UpdatedAt = time.Now().UTC()
 			m.msgs[i] = old

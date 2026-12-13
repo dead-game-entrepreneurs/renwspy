@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -59,9 +60,20 @@ func (p *Postgres) UpdateNews(ctx context.Context, m NewsMessage) (NewsMessage, 
 	if err != nil {
 		return NewsMessage{}, err
 	}
-	return newsScan(p.pool.QueryRow(ctx, `UPDATE news SET published = $3, locale = $4, body = $5,
-		updated_by = NULLIF($6, ''), updated_at = now() WHERE gameid = $1 AND id = $2
-		RETURNING `+newsColumns, m.GameID, m.ID, m.Published, m.Locale, m.Body, m.UpdatedBy))
+	var readAt *time.Time
+	if !m.UpdatedAt.IsZero() {
+		readAt = &m.UpdatedAt
+	}
+	got, err := newsScan(p.pool.QueryRow(ctx, `UPDATE news SET published = $3, locale = $4, body = $5,
+		updated_by = NULLIF($6, ''), updated_at = now()
+		WHERE gameid = $1 AND id = $2 AND ($7::timestamptz IS NULL OR updated_at = $7)
+		RETURNING `+newsColumns, m.GameID, m.ID, m.Published, m.Locale, m.Body, m.UpdatedBy, readAt))
+	if errors.Is(err, ErrNotFound) && readAt != nil {
+		if _, err := p.NewsMessage(ctx, m.GameID, m.ID); err == nil {
+			return NewsMessage{}, ErrStale
+		}
+	}
+	return got, err
 }
 
 // DeleteNews removes one of a game's messages.

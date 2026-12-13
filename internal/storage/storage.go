@@ -23,6 +23,8 @@ var (
 	ErrConflict = errors.New("storage: already in use")
 	// ErrInvalid reports fields a domain's validation rejects.
 	ErrInvalid = errors.New("storage: invalid fields")
+	// ErrStale reports a record changed since the caller read it.
+	ErrStale = errors.New("storage: changed since read")
 )
 
 // Store is every domain together; services take the narrow interface they need.

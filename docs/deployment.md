@@ -39,13 +39,15 @@ reverse proxy forwards; do not proxy it. It is off until
 secrets. On the host, generate the token there and never print it:
 
 ```sh
-cd ~/reopenedspy-service    # or the checkout, with secrets/ for shared/secrets
-( umask 077; openssl rand -hex 32 > shared/secrets/admin_token )
-sudo chown 10001:10001 shared/secrets/admin_token
-sudo chmod 0400 shared/secrets/admin_token
+cd ~/reopenedspy-service
+openssl rand -hex 32 | sudo install -o 10001 -g 10001 -m 0400 /dev/stdin shared/secrets/admin_token
 echo 'REOPENEDSPY_ADMIN_TOKEN_FILE=/secrets/admin_token' >> shared/.env
 bin/reopenedspy up -d --no-build --wait game-service
 ```
+
+In a checkout started as in [First start](#first-start), the token goes in
+`secrets/admin_token`, the setting in `.env`, and the restart is
+`docker compose up -d --no-build --wait game-service`.
 
 `shared/secrets` is the directory `REOPENEDSPY_SECRETS_DIR` names in
 `shared/.env`, mounted at `/secrets`. Give the hub its own copy of the token
@@ -62,8 +64,9 @@ sudo sh -c 'printf "Authorization: Bearer %s\n" "$(cat shared/secrets/admin_toke
 so the token never appears in a process list.)
 
 A token shorter than 32 characters, or an unreadable file, stops the game
-service at start. To rotate it, replace the file the same way, restart the
-game service and update the hub's copy.
+service at start. To rotate it, run the `install` line again (it replaces
+the file as root, keeping the owner and mode), restart the game service and
+update the hub's copy.
 
 ## Configuration
 
