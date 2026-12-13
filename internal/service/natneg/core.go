@@ -19,7 +19,7 @@ type addrInfo struct {
 	drv  *driver
 }
 
-// ertProof is a probe that got through to target, the endpoint it was sent to.
+// ertProof is a probe that got through to target, the endpoint that answered it.
 type ertProof struct {
 	typ    serverType
 	target netip.AddrPort
@@ -192,7 +192,8 @@ func (s *Service) handleERTAck(drv *driver, from netip.AddrPort, p nn.Packet) {
 			if c.find(typ) == nil {
 				c.erts = append(c.erts, rec)
 			}
-			if proof := (ertProof{typ, c.probedAt}); !slices.Contains(c.proofs, proof) {
+			// The ack's source is the endpoint the probe reached, even when it arrives late.
+			if proof := (ertProof{typ, from}); !slices.Contains(c.proofs, proof) {
 				c.proofs = append(c.proofs, proof)
 			}
 			return

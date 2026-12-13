@@ -285,3 +285,19 @@ func TestInitClientIndexOutOfRange(t *testing.T) {
 	assert.Equal(t, 1, h.initAcks, "acknowledged like upstream")
 	assert.Empty(t, h.s.sessions, "but not paired")
 }
+
+// An ERT ack delayed from the NN1 port after the game-socket INIT moved the
+// probe target: it proves nothing about the game socket.
+func TestDelayedERTAckKeepsItsEndpoint(t *testing.T) {
+	h := newHarness(t, 10*time.Second, false)
+	h.init(7, 3, 0, nn.PortNN1, 1, "198.51.100.1:5000", 0, "192.0.2.20:0")
+	h.init(7, 3, 0, nn.PortGame, 1, "198.51.100.1:6000", 0, "192.0.2.20:0")
+	c := &h.s.sessions[7].clients[0]
+	h.s.handle(h.s.probes[roleIPPortProbe], netip.MustParseAddrPort("198.51.100.1:5000"),
+		nn.Packet{Version: 3, Type: nn.ERTAck, Cookie: 7})
+	assert.NotEqual(t, filterOpen, h.s.filtering(c), "a late answer from the NN1 port")
+
+	h.s.handle(h.s.probes[roleIPPortProbe], netip.MustParseAddrPort("198.51.100.1:6000"),
+		nn.Packet{Version: 3, Type: nn.ERTAck, Cookie: 7})
+	assert.Equal(t, filterOpen, h.s.filtering(c), "the game socket answered")
+}
