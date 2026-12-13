@@ -329,9 +329,8 @@ func (s *Service) MatchReported(ip netip.Addr, game string) {
 	}
 }
 
-// PlayerJoined tells adaptive mode that the server hosted at ip for game
-// gained a player: a pair introduced directly to ip within JoinWindow
-// connected. It takes the runtime lock; callers must not hold it.
+// PlayerJoined marks pairs introduced directly to ip for game within JoinWindow
+// as connected (docs/services/natneg.md#adaptive-signals). Takes the runtime lock.
 func (s *Service) PlayerJoined(ip netip.Addr, game string) {
 	if s.opts.Mode != relay.ModeAdaptive || !ip.IsValid() {
 		return

@@ -2,6 +2,7 @@ package natneg
 
 import (
 	"net/netip"
+	"slices"
 	"time"
 
 	nn "github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/natneg"
@@ -18,6 +19,12 @@ type addrInfo struct {
 	drv  *driver
 }
 
+// ertProof is a probe that got through to target, the endpoint it was sent to.
+type ertProof struct {
+	typ    serverType
+	target netip.AddrPort
+}
+
 // client is one side of a session (NatNegSessionClient).
 type client struct {
 	version     uint8
@@ -30,6 +37,8 @@ type client struct {
 	inits       []addrInfo
 
 	erts       []addrInfo
+	proofs     []ertProof // erts with the endpoint probed, for filtering
+	probedAt   netip.AddrPort
 	lastERT    time.Time
 	ertResends int
 	ertDone    bool
@@ -51,6 +60,14 @@ func (c *client) find(typ serverType) *addrInfo {
 		}
 	}
 	return nil
+}
+
+// ertTarget is the INIT that ERT probes go to: the game socket's, else NN1's.
+func (c *client) ertTarget() *addrInfo {
+	if t := c.find(serverGP); t != nil {
+		return t
+	}
+	return c.find(serverNN1)
 }
 
 func (c *client) gotRemoteData() uint8 {
@@ -175,6 +192,9 @@ func (s *Service) handleERTAck(drv *driver, from netip.AddrPort, p nn.Packet) {
 			if c.find(typ) == nil {
 				c.erts = append(c.erts, rec)
 			}
+			if proof := (ertProof{typ, c.probedAt}); !slices.Contains(c.proofs, proof) {
+				c.proofs = append(c.proofs, proof)
+			}
 			return
 		}
 	}
@@ -229,13 +249,11 @@ func (s *Service) sendERTRequests(c *client) {
 }
 
 func (s *Service) sendERT(c *client, r role) {
-	target := c.find(serverGP)
-	if target == nil {
-		target = c.find(serverNN1)
-	}
+	target := c.ertTarget()
 	if target == nil {
 		return
 	}
+	c.probedAt = target.addr
 	if s.probes[r] == nil {
 		s.log.Debug("natneg ert skipped", "probe", r.String(), "reason", "unset", "cookie", c.cookie)
 		return

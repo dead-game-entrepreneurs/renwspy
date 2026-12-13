@@ -261,7 +261,7 @@ func (p *process) wireNatNeg(w *wiring) error {
 	w.natneg = nn
 	if mode == relay.ModeAdaptive && w.registry != nil {
 		// A host gaining a player proves a direct join (docs/services/natneg.md#adaptive-signals).
-		joins := &playerJoins{nn: nn, players: map[string]int{}}
+		joins := &playerJoins{nn: nn, now: w.master.Now, players: map[string]playerCount{}}
 		w.registry.Subscribe(joins.event)
 	}
 	p.report(rt, nn)

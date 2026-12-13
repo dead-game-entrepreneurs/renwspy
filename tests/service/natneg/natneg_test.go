@@ -417,9 +417,8 @@ func TestAdaptiveDesyncStaysDirect(t *testing.T) {
 	}
 }
 
-// TestAdaptivePlayerJoinedStaysDirect: a game that negotiates for every match
-// (Spy vs Spy) stays direct once its host's QR player count rose right after
-// the direct introduction; a rise outside the join window proves nothing.
+// TestAdaptivePlayerJoinedStaysDirect: a host's QR player count rising right
+// after a direct introduction keeps rematches direct (Spy vs Spy).
 func TestAdaptivePlayerJoinedStaysDirect(t *testing.T) {
 	s := start(t, config{mode: relay.ModeAdaptive, skipERT: true,
 		edit: func(o *natneg.Options) { o.JoinWindow = 300 * time.Millisecond }})
@@ -457,9 +456,8 @@ func TestAdaptivePlayerJoinedStaysDirect(t *testing.T) {
 	}
 }
 
-// TestAdaptiveOpenClientNotRetried: with the second-address probes, a client
-// open to strangers on a stable port makes direct work, so a rematch is not a
-// retry; two port-restricted clients are.
+// TestAdaptiveOpenClientNotRetried: a client open to strangers on a stable
+// mapping makes a rematch no retry; two port-restricted clients are relayed.
 func TestAdaptiveOpenClientNotRetried(t *testing.T) {
 	s := start(t, config{mode: relay.ModeAdaptive, probes: true, secondMain: true})
 	open := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.Open)

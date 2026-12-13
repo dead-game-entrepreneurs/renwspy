@@ -173,17 +173,22 @@ func (f filtering) String() string {
 	return [...]string{"unknown", "open", "address", "port"}[f]
 }
 
-// filtering classifies c once its ERT is over; a probe that is not
-// configured, or skipped, leaves the answer unknown rather than restricted.
+// filtering classifies c from probes sent to its current ERT target; an unset,
+// skipped or stale probe leaves the answer unknown rather than restricted.
 func (s *Service) filtering(c *client) filtering {
-	if t, _, _ := detectNAT(c); t == nn.NoNAT || c.find(serverIPPortProbe) != nil ||
-		(c.find(serverIPProbe) != nil && !probedMappingSentTo(c, roleIPProbe)) {
+	var target netip.AddrPort
+	if t := c.ertTarget(); t != nil {
+		target = t.addr
+	}
+	proved := func(typ serverType) bool { return slices.Contains(c.proofs, ertProof{typ, target}) }
+	if t, _, _ := detectNAT(c); t == nn.NoNAT || proved(serverIPPortProbe) ||
+		(proved(serverIPProbe) && !probedMappingSentTo(c, roleIPProbe)) {
 		return filterOpen
 	}
-	if c.find(serverPortProbe) != nil {
+	if proved(serverPortProbe) {
 		return filterAddress
 	}
-	if c.ertDone && !s.opts.SkipERT && s.opts.PortProbe != nil {
+	if c.ertDone && !s.opts.SkipERT && s.opts.PortProbe != nil && c.probedAt == target {
 		return filterPort
 	}
 	return filterUnknown
@@ -192,10 +197,7 @@ func (s *Service) filtering(c *client) filtering {
 // probedMappingSentTo reports that the mapping ERT probes go to (sendERT) also
 // sent an INIT to probe r's socket (natneg2 on the IP probe), so its reply proves nothing.
 func probedMappingSentTo(c *client, r role) bool {
-	target := c.find(serverGP)
-	if target == nil {
-		target = c.find(serverNN1)
-	}
+	target := c.ertTarget()
 	if target == nil {
 		return false
 	}
@@ -227,9 +229,8 @@ func (s *Service) directFails(c0, c1 *client) bool {
 	return f != filterOpen && f != filterAddress
 }
 
-// directWorks predicts that a direct path opens whatever went before: one
-// client admits strangers on a port it keeps for every destination, so the
-// other's pings reach it and its answers return (docs/services/natneg.md#adaptive-signals).
+// directWorks: one client admits strangers on a mapping it keeps for every
+// destination, so direct opens (docs/services/natneg.md#adaptive-signals).
 func (s *Service) directWorks(c0, c1 *client) bool {
 	if c0.publicIP == c1.publicIP {
 		return false

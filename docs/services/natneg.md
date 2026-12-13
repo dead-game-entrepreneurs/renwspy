@@ -181,8 +181,13 @@ source:
 | --- | --- |
 | open | No NAT, or the IP+port probe got through, or the IP probe did and the probed mapping never sent to its socket |
 | address | Only the port probe (the main address, another port) got through |
-| port | ERT finished with a port probe configured and none got through |
+| port | ERT finished with a port probe configured, the probes went to the current target, and none got through |
 | unknown | Otherwise (probes not configured or still pending) |
+
+A probe's answer counts only for the endpoint it was sent to. If the
+game-socket INIT arrives after the probes went to the NN1 source, the old
+answers do not count and filtering stays `unknown` until the game socket is
+probed (`TestFilteringNeedsTheProbedEndpoint`).
 
 Direct is predicted to work unless a symmetric client faces a peer whose
 filtering is `port` or `unknown`, or both are symmetric. It relies on the
@@ -217,11 +222,12 @@ code `0x284c8`-`0x295f8`, read from client code):
   prediction are its signals.
 
 **Open client.** A `retry` is dropped when one client's filtering is `open`
-and its mapping is not symmetric: its NAT admits any sender on the port
-natneg saw, so the peer's pings reach it and the answers return to the
-peer's mapping. Only the second-address probes can show `open`, so this
-needs `REOPENEDSPY_NATNEG_SECOND_IP` (**candidate**, `TestAdaptiveOpenClientNotRetried`).
-A `report-failure` still relays.
+and its mapping is not symmetric. **Candidate** (reasoned, not seen on a
+retail pair): its NAT admits any sender on the port natneg saw, so the
+peer's pings reach it and the answers return to the peer's mapping. Only
+the second-address probes can show `open`, so this needs
+`REOPENEDSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). A
+`report-failure` still relays.
 
 **Success signals.** A game report or a QR join proves a direct introduction
 worked. Both have the same effect, below.
@@ -229,12 +235,17 @@ worked. Both have the same effect, below.
 **QR join.** The host's listed server gains a player (its QR player rows or
 `numplayers` rise) within 30 s (`JoinWindow`) of the host's direct
 introduction for the same game (`PlayerJoined`, fed by the master's
-registry). It needs no stats support, so it covers every game that lists
-its matches through QR.
-- **Observed** on 2026-12-13: Spy vs Spy (PS2, `spyvsspyps2`) registers a
-  server and negotiates for every match. Two players played about
-  20 matches in an hour. The host's heartbeat went from 1 to 2 players
-  within a second of each direct CONNECT, so the joins worked. Every
+registry). For QR v1 servers `numplayers` is the count, since v1 merges
+player rows and never drops one. A server's count is forgotten 10 min after
+its last heartbeat. It needs no stats support. **Candidate:** other games
+that list their matches through QR prove direct joins the same way; only
+Spy vs Spy is observed.
+- **Observed** on 2026-12-13 in production logs: Spy vs Spy (PS2,
+  `spyvsspyps2`; disc and build not recorded) registers a server and
+  negotiates for every match. Two players played about 20 matches in an
+  hour. The host's heartbeat went from 1 to 2 players within a second of
+  each direct CONNECT, so the joins worked. Relayed joins showed the same
+  rise within a second of their CONNECT (16:50:08 and 16:52:09). Every
   rematch within 10 min was nevertheless relayed as a `retry`, because the
   game sends no gstats report.
 - **Risk:** a player joining through the relay or another path within the
@@ -393,8 +404,11 @@ Intentional differences:
   not, mark its pair connected, and its sign-in profile snapshots do not
   ([mkdeceptionps2](../games/mkdeceptionps2/README.md#relay)).
 - **Candidate:** a host's QR player count rises only once the joiner
-  connected, not when it is merely invited (Spy vs Spy's rise came within a
-  second of the CONNECT on both direct and relayed joins).
+  connected, not when it is merely invited. Spy vs Spy's rise came within a
+  second of the CONNECT on direct and relayed joins (observed 2026-12-13,
+  build not recorded), but no failed direct join has been seen to compare.
+- **Candidate:** other games that list matches through QR also raise the
+  host's player count when a joiner connects.
 - **Candidate:** an `open` client with a stable mapping connects directly to
   any peer, so its rematches need no relay.
 - **Candidate:** the filtering classification (`open`, `address`, `port`,

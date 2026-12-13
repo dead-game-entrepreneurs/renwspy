@@ -1,6 +1,7 @@
 package natneg
 
 import (
+	"net"
 	"net/netip"
 	"testing"
 	"time"
@@ -57,4 +58,25 @@ func TestPlayedWindow(t *testing.T) {
 	assert.Empty(t, m.played(now.Add(time.Second), host, "other", 30*time.Second))
 	assert.Equal(t, []pairKey{key}, m.played(now.Add(time.Second), host, "gmtest", 30*time.Second))
 	assert.Empty(t, m.signal(key))
+}
+
+// A game-socket INIT arriving after ERT probed the NN1 mapping: the old
+// answers say nothing about the endpoint CONNECT names.
+func TestFilteringNeedsTheProbedEndpoint(t *testing.T) {
+	s := &Service{opts: Options{PortProbe: &net.UDPConn{}}}
+	main, ipProbe := &driver{}, &driver{role: roleIPProbe}
+	nn1 := netip.MustParseAddrPort("198.51.100.1:5000")
+	c := &client{inits: []addrInfo{
+		{typ: serverNN1, addr: nn1, drv: main},
+		{typ: serverNN2, addr: nn1, drv: ipProbe},
+	}, probedAt: nn1, ertDone: true, proofs: []ertProof{{serverIPPortProbe, nn1}}}
+	assert.Equal(t, filterOpen, s.filtering(c))
+
+	game := netip.MustParseAddrPort("198.51.100.1:6000")
+	c.inits = append(c.inits, addrInfo{typ: serverGP, addr: game, drv: main})
+	assert.Equal(t, filterUnknown, s.filtering(c), "probes went to the NN1 port")
+	c.probedAt = game
+	assert.Equal(t, filterPort, s.filtering(c), "probed the game port, none got through")
+	c.proofs = append(c.proofs, ertProof{serverIPPortProbe, game})
+	assert.Equal(t, filterOpen, s.filtering(c))
 }
