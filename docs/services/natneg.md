@@ -179,7 +179,7 @@ source:
 
 | Filtering | Evidence |
 | --- | --- |
-| open | No NAT, or the IP+port probe got through, or the IP probe did and the probed mapping never sent to its socket |
+| open | The IP+port probe got through, or the IP probe did and the probed mapping never sent to its socket. Upstream's `none` verdict alone is not enough: it may rest on answers from another port |
 | address | Only the port probe (the main address, another port) got through |
 | port | ERT finished with a port probe configured, the probes went to the current target, and none got through |
 | unknown | Otherwise (probes not configured or still pending) |
@@ -189,7 +189,8 @@ source), and only when that is the current probe target. If the
 game-socket INIT arrives after the probes went to the NN1 source, answers
 from the NN1 port, even late ones, do not count, and filtering stays
 `unknown` until the game socket answers (`TestFilteringNeedsTheProbedEndpoint`,
-`TestDelayedERTAckKeepsItsEndpoint`). A NAT that maps each destination to a
+`TestDelayedERTAckKeepsItsEndpoint`). Probes are resent to the new target
+until it answers or the resends run out (`TestGameSocketReprobedAfterLateInit`). A NAT that maps each destination to a
 new port answers from a port natneg never saw, so its probes do not count
 either. That only makes the route more cautious.
 

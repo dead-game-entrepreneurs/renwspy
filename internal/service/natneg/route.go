@@ -176,19 +176,13 @@ func (f filtering) String() string {
 // filtering classifies c from probes sent to its current ERT target; an unset,
 // skipped or stale probe leaves the answer unknown rather than restricted.
 func (s *Service) filtering(c *client) filtering {
-	var target netip.AddrPort
-	if t := c.ertTarget(); t != nil {
-		target = t.addr
-	}
-	proved := func(typ serverType) bool { return slices.Contains(c.proofs, ertProof{typ, target}) }
-	if t, _, _ := detectNAT(c); t == nn.NoNAT || proved(serverIPPortProbe) ||
-		(proved(serverIPProbe) && !probedMappingSentTo(c, roleIPProbe)) {
+	if c.proved(serverIPPortProbe) || (c.proved(serverIPProbe) && !probedMappingSentTo(c, roleIPProbe)) {
 		return filterOpen
 	}
-	if proved(serverPortProbe) {
+	if c.proved(serverPortProbe) {
 		return filterAddress
 	}
-	if c.ertDone && !s.opts.SkipERT && s.opts.PortProbe != nil && c.probedAt == target {
+	if t := c.ertTarget(); c.ertDone && !s.opts.SkipERT && s.opts.PortProbe != nil && t != nil && c.probedAt == t.addr {
 		return filterPort
 	}
 	return filterUnknown

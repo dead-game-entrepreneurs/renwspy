@@ -70,6 +70,12 @@ func (c *client) ertTarget() *addrInfo {
 	return c.find(serverNN1)
 }
 
+// proved reports that probe typ got through to the current ERT target.
+func (c *client) proved(typ serverType) bool {
+	t := c.ertTarget()
+	return t != nil && slices.Contains(c.proofs, ertProof{typ, t.addr})
+}
+
 func (c *client) gotRemoteData() uint8 {
 	if c.find(serverIPPortProbe) != nil || c.find(serverIPProbe) != nil {
 		return 1
@@ -243,7 +249,7 @@ func (s *Service) sendERTRequests(c *client) {
 		typ serverType
 		r   role
 	}{{serverPortProbe, rolePortProbe}, {serverIPProbe, roleIPProbe}, {serverIPPortProbe, roleIPPortProbe}} {
-		if c.find(p.typ) == nil {
+		if !c.proved(p.typ) {
 			s.sendERT(c, p.r)
 		}
 	}
