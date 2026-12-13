@@ -478,6 +478,40 @@ func TestAdaptiveOpenClientNotRetried(t *testing.T) {
 	require.True(t, s.isRelay(ca.Connect.Remote), "neither side open: a retry is relayed")
 }
 
+// TestAdaptiveUnadvertisedGameSocketRetried: an open game socket sent with
+// use_game_port 0 is probed but CONNECT names NN1, so a rematch is relayed.
+func TestAdaptiveUnadvertisedGameSocketRetried(t *testing.T) {
+	s := start(t, config{mode: relay.ModeAdaptive, probes: true, secondMain: true})
+	open := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.Open)
+	strict := nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.PortDependent)
+	var routes []bool
+	for cookie := uint32(100); cookie < 102; cookie++ {
+		a, b := newClient(t, open, 0, cookie), newClient(t, strict, 1, cookie)
+		game := &client{t: t, c: open.Console(), index: 0, cookie: cookie}
+		game.send(s.main, nn.Packet{Version: 2, Type: nn.Init, Init: nn.InitBody{PortType: nn.PortGame,
+			Local: netip.MustParseAddrPort("192.0.2.10:6500"), Gamename: "gmtest"}})
+		done := make(chan struct{})
+		go func() { // the game socket answers every probe
+			for {
+				select {
+				case <-done:
+					return
+				default:
+				}
+				if pkt, err := game.c.Receive(10 * time.Millisecond); err == nil {
+					if p, err := nn.Parse(pkt.Data); err == nil && p.Type == nn.ERTTest {
+						game.send(pkt.From, nn.Packet{Version: 2, Type: nn.ERTAck})
+					}
+				}
+			}
+		}()
+		ca, _ := negotiateTogether(t, s, a, b)
+		close(done)
+		routes = append(routes, s.isRelay(ca.Connect.Remote))
+	}
+	require.Equal(t, []bool{false, true}, routes, "direct, then the retry is relayed")
+}
+
 // TestAdaptiveRelaysSymmetricMapping: with NN1 and NN2 on two server
 // addresses, a NAT mapping per destination shows two ports and is relayed.
 func TestAdaptiveRelaysSymmetricMapping(t *testing.T) {

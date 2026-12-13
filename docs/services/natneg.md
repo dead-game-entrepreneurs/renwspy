@@ -234,7 +234,8 @@ the second-address probes can show `open`, so this needs
 `REOPENEDSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). The
 probes must have reached the endpoint CONNECT gives the peer: a game-socket
 INIT with `use_game_port` 0 is probed but not advertised, so it keeps the
-`retry` (`TestDirectWorksNeedsTheAdvertisedEndpoint`). A `report-failure`
+`retry` (`TestDirectWorksNeedsTheAdvertisedEndpoint`,
+`TestAdaptiveUnadvertisedGameSocketRetried`). A `report-failure`
 still relays.
 
 **Success signals.** A game report or a QR join proves a direct introduction
