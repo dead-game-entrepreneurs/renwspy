@@ -76,6 +76,21 @@ sends:
 :s 377 <nick> :Your backend ID is <id>
 ```
 
+A logged-in profile without a uniquenick gets `709` for `NICK *`. GameSpy
+Arcade then sends `REGISTERNICK <ns> <uniquenick>` and waits for `001` (or
+`708`/`710`/`711`); the Peer SDK only marks the connection up in its `001`
+handler (read from client code: GameSpy Arcade's `Aphex.exe`). Upstream sent
+nothing on success (upstream `server/commands/handle_registernick.cpp`), so
+the first chat login never finished (**observed**: GameSpy Arcade 2.0.5,
+build 5228, stayed on "Connecting" against OpenSpy, 2026-10-23, and failed
+with "Registration Timeout" after 60 s against ReOpenedSpy, 2026-12-12). A
+successful `REGISTERNICK` on a connection without a nick therefore takes
+`<uniquenick>-gs` as `NICK *` does, and registration completes once `USER`
+has arrived. A nick sent before `USER` is kept, and a registered user only
+gains the uniquenick. With this, Arcade's first chat login completes: `001`
+follows the `REGISTERNICK` and Arcade joins its channels about 30 ms later
+(**observed**: GameSpy Arcade 2.0.5, build 5228, 2026-12-13).
+
 Commands marked "registered" below answer `421 <CMD> :Unknown Command`
 before that, as do operator commands for users without the privilege.
 Missing arguments answer `461 <CMD> :Not enough parameters`. Disconnects send
@@ -97,7 +112,7 @@ Client to server unless noted; "min" is the minimum argument count.
 | `LOGIN <ns> <uniquenick> <password>` | 3 | Uniquenick login (any partner). `LOGIN <ns> * <password> :<nick>@<email>` logs in by account email and profile nick. The password is the plain password or its MD5 hex (chat clients send the hash). `707 <userid> <profileid>` then the operator check; failure `708 :Invalid login information (0)` |
 | `LOGINPREAUTH <token> <challenge>` | 2 | GP pre-authentication; replies as `LOGIN` |
 | `OPER <uniquenick> <unused> <password>` | 3 | Namespace 1, partner 0. Success: `NOTICE :Authenticated` from SERVER, then the operator check; failure is silent |
-| `REGISTERNICK <ns> <uniquenick> [cdkey]` | 2 | Gives the logged-in profile a uniquenick; failure `711 :0 \` |
+| `REGISTERNICK <ns> <uniquenick> [cdkey]` | 2 | Gives the logged-in profile a uniquenick. On a connection without a nick it then takes `<uniquenick>-gs` as `NICK *` does, completing registration once `USER` has arrived ([Registration](#registration)); failure `711 :0 \` |
 | `USRIP` / `USERHOST [<nick>]` | 0 | Without a nick: `:s 302  :<nick>=+<user>@<ip>` with an empty name field (the SDK asks before `NICK` to learn its address). With a nick: `302 :<nick>=+<user>@<addr>` or `401` |
 | `QUIT [:reason]` | 1 | Disconnect with the reason |
 | `PRIVMSG`/`NOTICE`/`UTM`/`ATM <targets> :<text>` | 2 | Comma-separated targets. Channels: `401` if missing, `404 :Cannot send to channel` when moderated (`+m`) without voice, `+n` and outside, or gagged; members except the sender receive it. Users: delivered as `:from PRIVMSG <them> :text`, address shown to global owners only. User-gagged (`+g`) senders' PRIVMSG/NOTICE are dropped; a PRIVMSG starting with `\x01` other than `ACTION` is dropped without the CTCP privilege. Registered |
@@ -286,7 +301,10 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
 - A `TOPIC` set by chanprops comes from `s` (upstream: undecodable sender,
   normally shown as the server name).
 - `REGISTERNICK` with one argument answers 461 (upstream crashed) and a
-  success sets the uniquenick used by `NICK *`.
+  success sets the uniquenick used by `NICK *`. On a connection without a
+  nick a success also takes `<uniquenick>-gs` and completes registration
+  once `USER` has arrived (upstream sent nothing, so GameSpy Arcade's first
+  chat login never finished).
 - `LISTLIMIT <n> <mask>` uses the mask (upstream ignored it unless a fourth
   field followed) and caps live channels at exactly n.
 - Global operators are one row per profile (upstream ORed several rows).

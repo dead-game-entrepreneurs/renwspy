@@ -125,6 +125,12 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 		so.numeric(u, 432, nick, "Erroneous nickname", true)
 		return
 	}
+	so.takeNick(u, nick)
+}
+
+// takeNick gives u nick: announced after registration, otherwise it may
+// complete registration.
+func (so *Service) takeNick(u *user, nick string) {
 	key := peerchat.ToLower(nick)
 	if holder := so.nicks[key]; holder != nil && holder != u {
 		own := u.profileID != 0 && u.uniquenick != "" &&
@@ -323,6 +329,10 @@ func handleRegisterNick(ctx context.Context, so *Service, u *user, f []string) {
 	}
 	u.uniquenick = uniquenick
 	u.s.Log.Info("peerchat uniquenick registered", "uniquenick", uniquenick)
+	// A client whose NICK * got 709 waits here for 001 (docs/services/peerchat.md#registration).
+	if u.nick == "" {
+		so.takeNick(u, uniquenick+"-gs")
+	}
 }
 
 type staticError string

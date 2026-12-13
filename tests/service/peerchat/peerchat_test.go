@@ -21,8 +21,8 @@ import (
 	"github.com/dead-game-entrepreneurs/reopenedspy/tests/support/servicetest"
 )
 
-// fakeAccounts knows profiles by uniquenick; the password is "secret" or
-// its MD5 hex.
+// fakeAccounts knows profiles by uniquenick, or by nick for one without; the
+// password is "secret" or its MD5 hex.
 type fakeAccounts struct{ profiles map[string]pc.Profile }
 
 func (f *fakeAccounts) check(uniquenick, password string) (pc.Profile, error) {
@@ -52,8 +52,14 @@ func (f *fakeAccounts) LoginPreAuth(_ context.Context, token, challenge string) 
 	return pc.Profile{}, errors.New("bad token")
 }
 
-func (f *fakeAccounts) RegisterUniquenick(context.Context, int, int, string) error {
-	return errors.New("not supported")
+// RegisterUniquenick refuses a uniquenick another profile holds.
+func (f *fakeAccounts) RegisterUniquenick(_ context.Context, profileID, _ int, uniquenick string) error {
+	for _, p := range f.profiles {
+		if p.ProfileID != profileID && strings.EqualFold(p.Uniquenick, uniquenick) {
+			return errors.New("uniquenick in use")
+		}
+	}
+	return nil
 }
 
 type server struct {
@@ -76,6 +82,7 @@ func startWith(t *testing.T, opts pc.Options, edit func(*pc.Deps)) *server {
 	accounts := &fakeAccounts{profiles: map[string]pc.Profile{
 		"admin":  {UserID: 1, ProfileID: 100, Uniquenick: "Admin"},
 		"tester": {UserID: 2, ProfileID: 200, Uniquenick: "Tester"},
+		"newbie": {UserID: 3, ProfileID: 300, Nick: "Newbie"},
 	}}
 	require.NoError(t, store.SetPeerchatOper(context.Background(), 100, (1<<3)|(1<<7)|(1<<9)))
 	deps := pc.Deps{Accounts: accounts}
@@ -221,6 +228,82 @@ func TestRegistration(t *testing.T) {
 
 	c.send("QUIT :gone home")
 	c.expect("ERROR: Closing Link: s (gone home)")
+}
+
+func TestRegisterNick(t *testing.T) {
+	s := start(t, pc.Options{})
+
+	// GameSpy Arcade's first chat login with a profile that has no uniquenick.
+	c := s.dial(t)
+	c.send("LOGIN 1 * secret :Newbie@mailbox")
+	c.expect(":s 707 * 3 300")
+	c.send("USER newbie 127.0.0.1 s :realname")
+	c.send("NICK *")
+	c.expect(":s 709 * :No uniquenick registered")
+	c.send("REGISTERNICK 1 Newbie ")
+	c.expect(
+		":s 001 Newbie-gs :Welcome to the Matrix Newbie-gs",
+		":s 002 Newbie-gs :Your host is Matrix, running version 1.0",
+		":s 003 Newbie-gs :This server was created Fri Oct 19 1979 at 21:50:00 PDT",
+		":s 004 Newbie-gs s 1.0 iq biklmnopqustvhe",
+		":s 375 Newbie-gs :- (M) Message of the day - ",
+		":s 372 Newbie-gs :- Welcome to GameSpy",
+		":s 376 Newbie-gs :End of MOTD command",
+		":s 377 Newbie-gs :Your backend ID is 1",
+	)
+	c.send("PING :once")
+	c.expect(":s PONG s :once")
+	c.send("QUIT :done")
+	c.expect("ERROR: Closing Link: s (done)")
+
+	// Before USER, the welcome waits for USER. As for NICK *, a guest on the
+	// nick is disconnected.
+	d, squatter := s.dial(t), s.dial(t)
+	squatter.register("Newbie-gs")
+	d.send("LOGIN 1 * secret :Newbie@mailbox")
+	d.expect(":s 707 * 3 300")
+	d.send("NICK *")
+	d.expect(":s 709 * :No uniquenick registered")
+	d.send("REGISTERNICK 1 Newbie")
+	squatter.expect("ERROR: Closing Link: s (Duplicate Login)")
+	d.send("PING :wait")
+	d.expect(":s PONG s :wait")
+	d.send("USER newbie 127.0.0.1 s :realname")
+	d.expect(":s 001 Newbie-gs :Welcome to the Matrix Newbie-gs")
+	d.until(" 377 ")
+
+	// A nick sent before USER is kept.
+	k := s.dial(t)
+	k.send("LOGIN 1 * secret :Newbie@mailbox")
+	k.expect(":s 707 * 3 300")
+	k.send("NICK Keeper")
+	k.send("REGISTERNICK 1 Rookie")
+	k.send("USER keeper 127.0.0.1 s :realname")
+	k.expect(":s 001 Keeper :Welcome to the Matrix Keeper")
+	k.until(" 377 ")
+
+	// A registered user keeps its nick; NICK * then takes the new uniquenick.
+	r := s.dial(t)
+	r.register("Plain")
+	r.send("LOGIN 1 Tester secret")
+	r.expect(":s 707 Plain 2 200")
+	r.send("REGISTERNICK 1 Champ")
+	r.send("PING :quiet")
+	r.expect(":s PONG s :quiet")
+	r.send("NICK *")
+	r.expect(":Plain!plain@* NICK :Champ-gs")
+
+	// Failures answer 711 and leave the user unregistered.
+	f := s.dial(t)
+	f.send("REGISTERNICK 1 Nobody")
+	f.expect(`:s 711 * :0 \`)
+	f.send("LOGIN 1 * secret :Newbie@mailbox")
+	f.expect(":s 707 * 3 300")
+	f.send("REGISTERNICK 1 Tester")
+	f.expect(`:s 711 * :0 \`)
+	f.send("USER newbie 127.0.0.1 s :realname")
+	f.send("NICK *")
+	f.expect(":s 709 * :No uniquenick registered")
 }
 
 func TestCrypt(t *testing.T) {
