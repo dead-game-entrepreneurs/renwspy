@@ -230,7 +230,8 @@ func (s *Service) directWorks(c0, c1 *client) bool {
 		return false
 	}
 	for _, c := range []*client{c0, c1} {
-		if s.filtering(c) == filterOpen && !symmetricMapping(c) {
+		// The probes must have reached the endpoint CONNECT gives the peer.
+		if t := c.ertTarget(); t != nil && t.addr == resolveNAT(c) && s.filtering(c) == filterOpen && !symmetricMapping(c) {
 			return true
 		}
 	}

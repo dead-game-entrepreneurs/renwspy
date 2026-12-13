@@ -231,8 +231,11 @@ and its mapping is not symmetric. **Candidate** (reasoned, not seen on a
 retail pair): its NAT admits any sender on the port natneg saw, so the
 peer's pings reach it and the answers return to the peer's mapping. Only
 the second-address probes can show `open`, so this needs
-`REOPENEDSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). A
-`report-failure` still relays.
+`REOPENEDSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). The
+probes must have reached the endpoint CONNECT gives the peer: a game-socket
+INIT with `use_game_port` 0 is probed but not advertised, so it keeps the
+`retry` (`TestDirectWorksNeedsTheAdvertisedEndpoint`). A `report-failure`
+still relays.
 
 **Success signals.** A game report or a QR join proves a direct introduction
 worked. Both have the same effect, below.

@@ -80,3 +80,19 @@ func TestFilteringNeedsTheProbedEndpoint(t *testing.T) {
 	c.proofs = append(c.proofs, ertProof{serverIPPortProbe, game})
 	assert.Equal(t, filterOpen, s.filtering(c))
 }
+
+// A game-socket INIT with use_game_port 0: the probes reach the game socket,
+// but CONNECT names NN1, so the game socket's openness keeps no retry direct.
+func TestDirectWorksNeedsTheAdvertisedEndpoint(t *testing.T) {
+	s := &Service{opts: Options{PortProbe: &net.UDPConn{}}}
+	main := &driver{}
+	game, nn1 := netip.MustParseAddrPort("198.51.100.1:6000"), netip.MustParseAddrPort("198.51.100.1:5000")
+	c0 := &client{publicIP: game.Addr(), probedAt: game, ertDone: true,
+		inits:  []addrInfo{{typ: serverGP, addr: game, drv: main}, {typ: serverNN1, addr: nn1, drv: main}},
+		proofs: []ertProof{{serverIPPortProbe, game}}}
+	c1 := &client{publicIP: netip.MustParseAddr("203.0.113.5")}
+	assert.Equal(t, filterOpen, s.filtering(c0))
+	assert.False(t, s.directWorks(c0, c1), "CONNECT names the unprobed NN1 port")
+	c0.useGamePort = true
+	assert.True(t, s.directWorks(c0, c1), "CONNECT names the probed game socket")
+}
