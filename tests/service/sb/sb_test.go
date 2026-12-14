@@ -239,9 +239,8 @@ func TestV2ServerList(t *testing.T) {
 	assert.Equal(t, []string{"alpha"}, servers[0].keys)
 }
 
-// lanAddr is a LAN address built from bytes: the publication audit allows only
-// documentation addresses as literals.
-var lanAddr = netip.AddrFrom4([4]byte{10, 0, 0, 7}).String()
+// lanAddr is a synthetic LAN address (10.0.0.0/24, AGENTS.md).
+const lanAddr = "10.0.0.7"
 
 // A private address outside the LAN ranges, such as PCSX2's 192.0.2.100, is
 // listed as 0.0.0.0 unless it is the public one (docs/services/sb.md#private-addresses).

@@ -29,6 +29,8 @@ EXAMPLE_DOMAINS = {"example.org", "example.com", "example.net"}
 DOCUMENTATION_NETWORKS = tuple(ipaddress.IPv4Network(value) for value in
                              ("0.0.0.0/32", "127.0.0.0/8", "192.0.2.0/24", "198.51.100.0/24",
                               "203.0.113.0/24", "255.255.255.255/32",
+                              # Synthetic LAN fixtures, for code that treats LAN addresses specially.
+                              "10.0.0.0/24",
                               # Multicast: rejected-address test cases, never infrastructure.
                               "224.0.0.0/4"))
 # README and documentation images: docs/images/*.jpg|*.png whose bytes are that format.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/netip"
+	"strconv"
 	"testing"
 	"time"
 
@@ -552,10 +553,8 @@ func TestAdaptivePredictsFromFiltering(t *testing.T) {
 // TestAdaptiveSharedIPProbe: with natneg2 on the IP probe socket (production),
 // a port-restricted client answers that probe from a contacted endpoint, which
 // must not read as open filtering.
-// TestAdaptiveRelaysUnusablePrivates: two emulated consoles behind one
-// public address report the same non-LAN private address (PCSX2's Sockets
-// mode gives every console 192.0.2.100), so exchanging those cannot connect
-// (docs/services/natneg.md#one-public-address). Distinct LAN addresses still go direct.
+// TestAdaptiveRelaysUnusablePrivates: a shared public IP with unusable private
+// addresses is relayed; distinct LAN ones go direct (docs/services/natneg.md#one-public-address).
 func TestAdaptiveRelaysUnusablePrivates(t *testing.T) {
 	s := start(t, config{mode: relay.ModeAdaptive, skipERT: true})
 	nat := nattest.New(t, "127.0.0.7", nattest.EndpointIndependent, nattest.Open)
@@ -573,10 +572,9 @@ func TestAdaptiveRelaysUnusablePrivates(t *testing.T) {
 	assert.Equal(t, lanAddr(1), cd.Connect.Remote)
 }
 
-// lanAddr builds a LAN address from bytes: the publication audit allows only
-// documentation addresses as literals.
+// lanAddr is a synthetic LAN address (10.0.0.0/24, AGENTS.md).
 func lanAddr(host byte) netip.AddrPort {
-	return netip.AddrPortFrom(netip.AddrFrom4([4]byte{10, 0, 0, host}), 6500)
+	return netip.MustParseAddrPort("10.0.0." + strconv.Itoa(int(host)) + ":6500")
 }
 
 func TestAdaptiveSharedIPProbe(t *testing.T) {

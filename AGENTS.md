@@ -76,7 +76,8 @@ CD keys, cipher material and tickets never are. One `info` line per
 meaningful event; packet flows at `debug`.
 
 Docs, tests and fixtures use only documentation addresses (192.0.2.0/24,
-198.51.100.0/24, 203.0.113.0/24) and loopback; the audit rejects other IPv4
+198.51.100.0/24, 203.0.113.0/24) and loopback, plus 10.0.0.0/24 as synthetic
+LAN addresses where code treats LAN ranges specially; the audit rejects other IPv4
 addresses, email addresses, home-directory paths and key material. Never
 commit `.env` files, credentials, private keys, database dumps, captures,
 logs or game files.
