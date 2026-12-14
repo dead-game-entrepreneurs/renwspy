@@ -93,7 +93,7 @@ Each entry (upstream `sendServerData`):
 
 | Field | When |
 | --- | --- |
-| flags (1) | always: 1 unsolicited UDP (the prober got a reply, unless [preferring NAT negotiation](#reachability)), 2 private IP (`localip0` key), 4 connect negotiate (`natneg` = 1 and not 1), 8 ICMP IP (prober address), 16 non-standard port, 32 non-standard private port (`localport` differs), 64 keys, 128 full rules |
+| flags (1) | always: 1 unsolicited UDP (the prober got a reply, unless [preferring NAT negotiation](#reachability)), 2 private IP (`localip0` key, [rewritten](#private-addresses) outside LAN ranges), 4 connect negotiate (`natneg` = 1 and not 1), 8 ICMP IP (prober address), 16 non-standard port, 32 non-standard private port (`localport` differs), 64 keys, 128 full rules |
 | IPv4 (4) | always (a group's is its group ID, BE) |
 | port u16 BE | flag 16 (port differs from the game's query port) |
 | private IPv4 (4) | flag 2 |
@@ -111,6 +111,25 @@ Keys a list sees: the requested fields, the filter's variables, `localport`,
 `localip0`, `natneg`, the assigned `country` (a server's own `country` key
 wins when requested) and `backend_id` (the registry key). Info requests and
 pushes see every key.
+
+### Private addresses
+
+A server's `localip0` goes out as its private IP (flag 2) when it is a LAN
+address (10/8, 172.16/12, 192.168/16) or the server's public IP; any other
+address goes out as 0.0.0.0, still with the private port.
+
+**Client** (WWE SmackDown! vs. Raw 2006 `OnlineMenu.bin`, loaded at
+`0x5a3a80`): the Peer SDK names a staging room after its host,
+`#GSP!<gamename>!M<code>M`, where `<code>` is
+`publicIP ^ byteswap(privateIP) ^ privatePort ^ 0xc3801dc7` printed `%08x`
+and mapped through `qJ1h4N9cP3lzD0Ka` (`0x619120`). The host takes its
+private IP from its own addresses, keeping only LAN ranges (`0x613230`,
+which calls the check at `0x2eb390` in `SLUS_212.86`), and uses 0 if none
+qualifies. A joiner takes the listed private IP and port (`0x60cae0`).
+**Observed** on 2026-12-14: under PCSX2's Sockets network mode the console's
+address is 192.0.2.100, so the host named its room with 0, the joiner with
+192.0.2.100, and the joiner entered an empty room of its own ("Join Failed
+: game room no longer available").
 
 ### Reachability
 
@@ -196,6 +215,9 @@ GetGameInfo*, HandleServerEventMsg) and `filter/*`. Intentional differences:
   can provide it (for example from peerchat group channels).
 - The ICMP address keeps upstream's encoding: the prober stored `ip:port`,
   `inet_addr` rejected it, so flag 8 carries 255.255.255.255.
+- **Private addresses** outside LAN ranges are listed as 0.0.0.0
+  ([private addresses](#private-addresses)); upstream listed `localip0` as
+  sent.
 - Hacker patches compiled out upstream (`HACKER_PATCH_*`) were not ported.
 - Version 1 game lookups are synchronous; packets after `\list\` in the same
   read are ignored, as upstream queued them behind a lookup that never ran.
@@ -212,3 +234,7 @@ GetGameInfo*, HandleServerEventMsg) and `filter/*`. Intentional differences:
   retail GameSpy Arcade-era client.
 - Group lists (send groups) for a lobby game such as THPS (PS2).
 - Whether any client relies on the ICMP flag carrying a real address.
+- **Candidate:** SvR 2006 joins work under PCSX2's Sockets mode with the
+  [rewritten private address](#private-addresses); no game uses a listed
+  0.0.0.0 private address to connect (same-network players under PCSX2
+  already shared one unusable 192.0.2.100).

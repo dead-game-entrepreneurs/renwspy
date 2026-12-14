@@ -318,6 +318,16 @@ func (svc *Service) infoRequest(s *service.Session, st *v2State, r *qr2.Reader) 
 	}
 }
 
+// privateAddr lists localip0 as a Peer SDK host sees itself: a non-LAN
+// address other than the public one is 0.0.0.0 (docs/services/sb.md#private-addresses).
+func privateAddr(s string, public [4]byte) [4]byte {
+	ip := inetAddr(s)
+	if ip != public && ip != broadcast && !netip.AddrFrom4(ip).IsPrivate() {
+		return [4]byte{}
+	}
+	return ip
+}
+
 // serverData encodes one entry (upstream V2Peer::sendServerData).
 func (svc *Service) serverData(st *v2State, e entry, push, full bool) []byte {
 	var flags byte
@@ -343,7 +353,7 @@ func (svc *Service) serverData(st *v2State, e entry, push, full bool) []byte {
 	var privIP [4]byte
 	if v, ok := e.kv["localip0"]; ok {
 		flags |= privateIPFlag
-		privIP = inetAddr(v)
+		privIP = privateAddr(v, e.ip)
 	}
 	var privPort uint16
 	if v, ok := e.kv["localport"]; ok {

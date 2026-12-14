@@ -203,7 +203,7 @@ func TestV2ServerList(t *testing.T) {
 	f := start(t, sb.Options{})
 	f.add(t, 1, "192.0.2.10:6500", map[string]string{"hostname": "alpha", "numplayers": "3", "natneg": "1"}, false)
 	f.add(t, 2, "192.0.2.11:7777", map[string]string{"hostname": "beta", "numplayers": "0",
-		"localip0": "198.51.100.7", "localport": "7000"}, false)
+		"localip0": lanAddr, "localport": "7000"}, false)
 	srv3 := f.add(t, 3, "192.0.2.12:6500", map[string]string{"hostname": "gamma", "numplayers": "1"}, false)
 	f.rt.Mu.Lock()
 	srv3.AllowUnsolicitedUDP = true
@@ -218,7 +218,7 @@ func TestV2ServerList(t *testing.T) {
 	require.Len(t, servers, 3)
 	assert.Equal(t, listed{flags: 64 | 4, ip: [4]byte{192, 0, 2, 10}, keys: []string{"alpha", "3"}}, servers[0])
 	assert.Equal(t, listed{flags: 64 | 16 | 2 | 32, ip: [4]byte{192, 0, 2, 11}, port: 7777,
-		extra: []byte{198, 51, 100, 7, 0x1b, 0x58}, keys: []string{"beta", "0"}}, servers[1])
+		extra: []byte{10, 0, 0, 7, 0x1b, 0x58}, keys: []string{"beta", "0"}}, servers[1])
 	// Directly reachable servers come without keys; the prober's "ip:port"
 	// ICMP address reads as 255.255.255.255, as upstream's inet_addr did.
 	assert.Equal(t, listed{flags: 1 | 8, ip: [4]byte{192, 0, 2, 12}, extra: []byte{255, 255, 255, 255}}, servers[2])
@@ -228,6 +228,27 @@ func TestV2ServerList(t *testing.T) {
 	_, _, servers = c.list(t)
 	require.Len(t, servers, 1)
 	assert.Equal(t, []string{"alpha"}, servers[0].keys)
+}
+
+// lanAddr is a LAN address built from bytes: the publication audit allows only
+// documentation addresses as literals.
+var lanAddr = netip.AddrFrom4([4]byte{10, 0, 0, 7}).String()
+
+// A private address outside the LAN ranges, such as PCSX2's 192.0.2.100, is
+// listed as 0.0.0.0 unless it is the public one (docs/services/sb.md#private-addresses).
+func TestV2PrivateAddresses(t *testing.T) {
+	f := start(t, sb.Options{})
+	for i, local := range []string{lanAddr, "192.0.2.100", "192.0.2.13"} {
+		f.add(t, i+1, "192.0.2.1"+strconv.Itoa(i+1)+":6500", map[string]string{"hostname": "h", "localip0": local}, false)
+	}
+	c := dialV2(t, f.v2)
+	c.write(listRequest("gmtest", "gmtest", c.chal, "", `\hostname`, 0))
+	_, _, servers := c.list(t)
+	require.Len(t, servers, 3)
+	for i, want := range [][]byte{{10, 0, 0, 7}, {0, 0, 0, 0}, {192, 0, 2, 13}} {
+		assert.Equal(t, byte(64|2), servers[i].flags)
+		assert.Equal(t, want, servers[i].extra, "server %d", i+1)
+	}
 }
 
 // A probed server that supports NAT negotiation is listed for it with

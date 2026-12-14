@@ -260,10 +260,11 @@ namespace, and a resolved nick that fails the nick rules gets `432`.
 loaded at `0x5a3a80`): the game knows only its own nick suffix, `-thq`
 (`0x5bbb40` appends it, `0x5bbc30` strips it before comparing names), and
 its staging room screen (`0x5cbb70`) gives up with that message (text
-`0x1333`) when it finds no player in the room's list. That the list stays
-empty because `-gs` names match no profile is a **candidate**: a working
-community server is reported to drop the suffix; the comparison itself was
-not traced.
+`0x1333`) when it finds no player in the room's list. **Observed** on
+2026-12-14 with bare nicks under PCSX2: the joiner still failed, because it
+had entered a differently named room ([server browsing private
+addresses](sb.md#private-addresses)). Whether `-gs` alone also breaks joins
+is a **candidate**: a working community server is reported to drop it.
 
 ## Collaborators
 
@@ -410,9 +411,10 @@ Candidates read from client code (WWE SmackDown! vs. Raw, `SLUS_210.60`):
 
 Candidates from retail runs and reports:
 
-- SvR 2006 (`smackdn2ps2`, namespace 7) joiners stay in a staging room once
-  nicks have no `-gs` ([login nicks](#login-nicks)); the evidence is a
-  report that a working server drops the suffix, not traced in client code.
+- SvR 2006 (`smackdn2ps2`, namespace 7) joiners stay in a staging room with
+  bare nicks once they compute the host's room name ([server browsing
+  private addresses](sb.md#private-addresses)); whether `-gs` nicks would
+  also work is not known.
 - Other partner-namespace games accept the bare uniquenick from `NICK *`.
   Production profiles on 2026-12-14 also use namespaces 13, 17, 19 and 34;
   19 is AND1: Streetball Online (`and1sballps2`, by its saved data), and the
