@@ -404,3 +404,8 @@ func (m matchReports) SnapshotCompleted(_ context.Context, s storage.GameSnapsho
 	}
 	m.nn.MatchReported(addr.Addr(), g.Name)
 }
+
+// groupWaiting fills server lists' numwaiting from peerchat's group rooms.
+type groupWaiting struct{ w *peerchat.Waiting }
+
+func (g groupWaiting) Waiting(_, groupID int) (int, bool) { return g.w.Count(groupID), true }

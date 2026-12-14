@@ -99,6 +99,7 @@ type member struct {
 	u     *user
 	flags int
 	keys  *keyStore
+	seq   int // join order within the channel
 }
 
 type channel struct {
@@ -114,22 +115,24 @@ type channel struct {
 	entryMsg   string
 	keys       *keyStore
 	members    map[int]*member
+	joins      int
 	invited    map[int]bool
 	emptySince time.Time
 
 	gamename string
 	kind     int
+	groupID  int
 	groupMax int
 }
 
-// sorted lists members in upstream's order: a Redis sorted set of user IDs
-// with equal scores, so IDs compare as strings.
+// sorted lists members in join order, so a staging room's host comes first,
+// as the Peer SDK expects (docs/services/peerchat.md#member-order).
 func (c *channel) sorted() []*member {
 	out := make([]*member, 0, len(c.members))
 	for _, m := range c.members {
 		out = append(out, m)
 	}
-	sort.Slice(out, func(i, j int) bool { return strconv.Itoa(out[i].u.id) < strconv.Itoa(out[j].u.id) })
+	sort.Slice(out, func(i, j int) bool { return out[i].seq < out[j].seq })
 	return out
 }
 
@@ -165,7 +168,7 @@ func (so *Service) createChannel(name string, creator *user) *channel {
 	switch rest, ok := strings.CutPrefix(c.name, "#gpg!"); {
 	case ok:
 		if id, err := strconv.Atoi(rest); err == nil {
-			c.kind = roomGroup
+			c.kind, c.groupID = roomGroup, id
 			if g, found := so.rt.Catalog.Group(creator.gameID, id); found && creator.gameID >= 0 {
 				c.groupMax = g.MaxWaiting
 				c.keys.set("groupname", g.Name)
@@ -256,12 +259,14 @@ func (so *Service) join(u *user, name, password string, setFlags int) {
 		return
 	}
 	delete(c.invited, u.id)
-	m := &member{u: u, flags: flags, keys: newKeyStore()}
+	c.joins++
+	m := &member{u: u, flags: flags, keys: newKeyStore(), seq: c.joins}
 	for _, p := range u.standardKeys() {
 		m.keys.set(p.Key, p.Value)
 	}
 	c.members[u.id] = m
 	c.emptySince = time.Time{}
+	so.countWaiting(c)
 	u.channels[c] = true
 	u.s.Log.Debug("peerchat join", "channel_id", c.id)
 	so.toChannel(c, chanMsg{typ: "JOIN", from: u.origin(), fromFlags: flags, self: true})
@@ -430,6 +435,7 @@ func (so *Service) kick(u *user, name, targetNick, reason string) {
 func (so *Service) removeMember(c *channel, u *user) {
 	delete(c.members, u.id)
 	delete(u.channels, c)
+	so.countWaiting(c)
 	if len(c.members) > 0 {
 		return
 	}
@@ -444,6 +450,9 @@ func (so *Service) removeMember(c *channel, u *user) {
 func (so *Service) deleteChannel(c *channel) {
 	if so.channels[c.name] == c {
 		delete(so.channels, c.name)
+		if c.kind == roomGroup {
+			so.deps.Waiting.set(c.groupID, 0)
+		}
 	}
 	for _, m := range c.sorted() {
 		delete(m.u.channels, c)

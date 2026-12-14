@@ -22,7 +22,10 @@ candidate). Record results there, with the game, disc or build, and date.
   Raw 2006 joins work with bare-uniquenick nicks (partner namespaces), and
   whether other partner-namespace games accept them (AND1: Streetball
   Online, namespace 19, and the unidentified games in namespaces 13, 17
-  and 34); whether consoles accept the generated `X<ip>X|0` username
+  and 34); whether SvR 2006 joins work with the host listed first (also from two
+  consoles behind one IP),
+  and whether its lobby list shows `numwaiting`; whether consoles accept
+  the generated `X<ip>X|0` username
 - [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [UT master](services/utmaster.md#retail-tests)
 - [Web services](services/web.md#retail-tests)

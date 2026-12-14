@@ -178,7 +178,7 @@ flood weight is at or above 5500.
 
 Channel modes (`EChannelBasicModes`): `n`=1 no outside messages, `t`=2,
 `m`=4 moderated, `p`=8 private, `s`=16 secret, `i`=32 invite only, `z`=64
-stay open, `r`=128 staging room (the creator gets op by host), `e`=256 ops
+stay open, `r`=128 staging room (the creator gets op by host and profile), `e`=256 ops
 obey the limit, `u`=512 auditorium, `q`=1024 auditorium showing voiced.
 
 Channel-user and usermode flags (`EUserChannelFlag`): in channel 1, `v`=2,
@@ -227,10 +227,11 @@ timeout 60 s, ping timeout 300 s.
 
 A new staging room (`#GSP!<gamename>!<name>`, at least two `!`) is `+r`
 unless chanprops set its modes. Under `+r` the creator's join adds the
-temporary "Staging room - Creator record" usermode, which makes every user
-from the creator's IP op (`MODE #room +o <creator>` from `SERVER`, `@` in
-`NAMES`). Chanprops for a matching mask replace the modes, so a record
-for `#GSP!*` must include `r` to keep this.
+temporary "Staging room - Creator record" usermode, which makes users from
+the creator's IP op (`MODE #room +o <creator>` from `SERVER`, `@` in
+`NAMES`); a logged-in creator's record also names its profile, so only that
+profile qualifies. Chanprops for a matching mask replace the modes, so a
+record for `#GSP!*` must include `r` to keep this.
 
 The Peer SDK treats the staging room's op as the host. **Client:** the SvR
 2005 overlay accepts a launch (`GML` as a UTM, or `@@@GML ...` as a
@@ -242,6 +243,36 @@ match, while joiners stayed in the room and went back to the room list. The
 hosts gave up after 25 to 85 s and signed in again. **Upstream:** a channel
 starts with no modes (`tasks/Channel.cpp`, `CreateChannel`) and only a
 chanprops record makes it `+r` (`tasks/Perform_UserJoinChannel.cpp`).
+
+A joiner behind the creator's IP no longer becomes a second op; SvR 2006's
+join failure behind one IP came from [member order](#member-order), not
+from the op.
+
+### Member order
+
+`NAMES`, `GETCKEY` replies and the other per-member lists go in join order,
+so a staging room's creator comes first. **Client** (SvR 2006
+`OnlineMenu.bin`): the staging screen (`0x5cbb70`) takes the first player
+of the room's list (`0x5c2c80`, built in reply order by the player-info
+callback `0x5a7d40`) as the host and fetches its record into slot 0; if
+that player is the joiner itself, slot 0 stays empty and the screen shows
+"Join Failed : game room no longer available" (text `0x1333`). **Observed**
+on 2026-12-14 in the PCSX2 debugger: the joiner's slot table was empty at
+that check, and with upstream's order the joiner (a later, string-smaller
+user ID) was listed before the host. **Upstream:** members are a Redis
+sorted set with equal scores, so user IDs compare as strings and user 10
+precedes user 9.
+
+### Group rooms
+
+A group room (`#GPG!<groupid>`) is a game's lobby. Its user count, kept
+outside the runtime lock, fills the group's `numwaiting` in
+[server lists](sb.md#groups). **Client:** Peer SDK games request
+`\hostname\numwaiting\maxwaiting\numservers\numplayers` for groups
+(SvR 2006 `OnlineMenu.bin`, string at `0x63ef1a`). **Observed** on
+2026-12-14: SvR 2006's lobby list showed "Lobby 1 0/20" while a player sat
+in `#GPG!1390`; that the screen shows `numwaiting/maxwaiting` is a
+**candidate**.
 
 ### Login nicks
 
@@ -381,6 +412,13 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
   (`server/commands/handle_user.cpp`).
 - Staging rooms are `+r` by default, so their creator is op
   ([staging rooms](#staging-rooms)). Upstream needed a chanprops record.
+- Members are listed in join order ([member order](#member-order));
+  upstream compared user IDs as strings.
+- The staging creator record names a logged-in creator's profile; upstream
+  matched the host alone (`tasks/Perform_UserJoinChannel.cpp`), so a joiner
+  behind the creator's IP became op too.
+- Group rooms' user counts fill server lists' `numwaiting`
+  ([group rooms](#group-rooms)); upstream never filled it.
 - `NICK *` keeps `-gs` only for GameSpy's namespaces
   ([login nicks](#login-nicks)); upstream added it for every namespace.
 
@@ -406,6 +444,10 @@ Candidates read from client code (WWE SmackDown! vs. Raw, `SLUS_210.60`):
   yet observed.
 - **Observed** on 2026-12-14: once the host is op, the joiner follows the
   launch into the match ([staging rooms](#staging-rooms)).
+- **Candidate:** SvR 2006 joins work once the host is listed first
+  ([member order](#member-order)), including two consoles behind one IP.
+- **Candidate:** the SvR 2006 lobby list shows each group room's
+  `numwaiting` ([group rooms](#group-rooms)).
 - **Candidate:** consoles accept the generated `X<ip>X|0` username of such a
   user, for example when it hosts a staging room.
 
@@ -413,8 +455,9 @@ Candidates from retail runs and reports:
 
 - SvR 2006 (`smackdn2ps2`, namespace 7) joiners stay in a staging room with
   bare nicks once they compute the host's room name ([server browsing
-  private addresses](sb.md#private-addresses)); whether `-gs` nicks would
-  also work is not known.
+  private addresses](sb.md#private-addresses)) and see the host first
+  ([member order](#member-order)); whether `-gs` nicks would also work is
+  not known.
 - Other partner-namespace games accept the bare uniquenick from `NICK *`.
   Production profiles on 2026-12-14 also use namespaces 13, 17, 19 and 34;
   19 is AND1: Streetball Online (`and1sballps2`, by its saved data), and the

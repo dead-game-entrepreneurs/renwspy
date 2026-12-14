@@ -62,6 +62,8 @@ type Deps struct {
 	Accounts Accounts
 	// KeyOverlay may be nil; it replaces channel keys clients publish.
 	KeyOverlay KeyOverlay
+	// Waiting may be nil; it receives group rooms' user counts.
+	Waiting *Waiting
 }
 
 // KeyOverlay supplies current values for a member's channel keys, for games

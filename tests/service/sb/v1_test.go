@@ -92,6 +92,21 @@ func TestV1Groups(t *testing.T) {
 	assert.True(t, strings.HasSuffix(got, `\final\`))
 }
 
+// numwaiting comes from the Waiting hook (peerchat's group rooms in the
+// server); Peer SDK lobby screens show it (docs/services/sb.md#groups).
+func TestV1GroupsWaiting(t *testing.T) {
+	f := v1Fixture(t)
+	f.rt.Mu.Lock()
+	f.waiting[2] = 3
+	f.rt.Mu.Unlock()
+	c, chal := dialV1(t, f.v1)
+	_, err := c.Write([]byte(login("0", gsmsalg.Response(chal, secret, 0)) + `\list\groups\gamename\gmtest\final\`))
+	require.NoError(t, err)
+	got := string(readAll(t, c))
+	assert.Contains(t, got, `\1369\TestGroupRoom\\100\\0\\`, "no count, no key")
+	assert.Contains(t, got, `\2\Newbies\\100\3\0\\`)
+}
+
 func TestV1Enctype2(t *testing.T) {
 	f := v1Fixture(t)
 	c, chal := dialV1(t, f.v1)

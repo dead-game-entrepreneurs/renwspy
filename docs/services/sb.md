@@ -168,6 +168,15 @@ teams) for a listed server; nothing for an unknown one.
 Every 15 s (`Options.Keepalive`) the server sends `03 03` (length-prefixed);
 the client echoes it.
 
+## Groups
+
+A game's lobby groups come from the catalog (`groups.tsv`): `groupid`,
+`hostname` (the group's name), `maxwaiting` and the group's other keys.
+`numwaiting` is the number of users in the group's chat room `#GPG!<id>`
+([peerchat group rooms](peerchat.md#group-rooms)), present whenever
+peerchat runs in the same process. `numservers` and `numplayers` are not
+filled.
+
 ## Filter language
 
 `internal/service/sb/filter` ports `serverbrowsing/filter/CToken.cpp`:
@@ -211,8 +220,8 @@ GetGameInfo*, HandleServerEventMsg) and `filter/*`. Intentional differences:
 - **Push keys**: upstream's key table was commented out, so no `PUSH_KEYS`
   message was ever sent; `Options.PushKeys` sends the catalog's default keys,
   off by default.
-- **numwaiting** was never filled upstream; the optional `Deps.Waiting` hook
-  can provide it (for example from peerchat group channels).
+- **numwaiting** was never filled upstream; here peerchat's group rooms
+  provide it through `Deps.Waiting` ([groups](#groups)).
 - The ICMP address keeps upstream's encoding: the prober stored `ip:port`,
   `inet_addr` rejected it, so flag 8 carries 255.255.255.255.
 - **Private addresses** outside LAN ranges are listed as 0.0.0.0

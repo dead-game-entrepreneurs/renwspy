@@ -63,6 +63,8 @@ type wiring struct {
 	snapstats *snapstats.Processor
 	// natneg is the NAT negotiation service, nil when it does not run here.
 	natneg *natneg.Service
+	// waiting counts group-room users for server lists, nil without peerchat.
+	waiting *peerchat.Waiting
 }
 
 // wire builds the enabled services' runtimes and binds their listeners, in
@@ -70,6 +72,9 @@ type wiring struct {
 func (p *process) wire(ctx context.Context) error {
 	cfg := p.o.Config
 	w := &wiring{set: &settings{getenv: cfg.Getenv}}
+	if cfg.Enabled[app.ServicePeerchat] {
+		w.waiting = peerchat.NewWaiting()
+	}
 	if err := p.wireAdmin(w); err != nil {
 		return err
 	}
@@ -216,7 +221,11 @@ func (p *process) wireMaster(w *wiring) error {
 	}
 	if cfg.Enabled[app.ServiceSB] {
 		// Listing for negotiation needs a negotiator: on by default only with natneg here.
-		s := sb.New(rt, reg, sb.Deps{Messages: q}, sb.Options{PushKeys: w.set.boolean("REOPENEDSPY_SB_PUSH_KEYS", false),
+		deps := sb.Deps{Messages: q}
+		if w.waiting != nil {
+			deps.Waiting = groupWaiting{w.waiting}
+		}
+		s := sb.New(rt, reg, deps, sb.Options{PushKeys: w.set.boolean("REOPENEDSPY_SB_PUSH_KEYS", false),
 			PreferNatNeg: w.set.boolean("REOPENEDSPY_SB_PREFER_NATNEG", cfg.Enabled[app.ServiceNatNeg])})
 		if err := p.serveTCP(rt, s.V1(), cfg.PortOf["REOPENEDSPY_SB_V1_PORT"]); err != nil {
 			return err
@@ -406,7 +415,7 @@ func (p *process) wireChat(w *wiring) error {
 		return nil
 	}
 	rt := p.newRuntime("chat")
-	deps := peerchat.Deps{Store: p.o.Store, Accounts: peerchatAccounts{w.accounts}}
+	deps := peerchat.Deps{Store: p.o.Store, Accounts: peerchatAccounts{w.accounts}, Waiting: w.waiting}
 	if games := w.kombatGames(); len(games) > 0 {
 		// MK publishes lobby stats from its sign-in copy; serve current ones instead.
 		lobby := kombat.NewLobbyKeys(rt.Log, p.o.Store, 0, games...)

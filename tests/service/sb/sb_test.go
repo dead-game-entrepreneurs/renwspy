@@ -32,20 +32,29 @@ func (m *messages) SendClientMessage(from, to netip.AddrPort, data []byte) bool 
 	return true
 }
 
+// waiting is a WaitingCounter; tests set it under the runtime lock.
+type waiting map[int]int
+
+func (w waiting) Waiting(_, groupID int) (int, bool) {
+	n, ok := w[groupID]
+	return n, ok
+}
+
 type fixture struct {
-	rt   *service.Runtime
-	reg  *registry.Registry
-	svc  *sb.Service
-	msgs *messages
-	v1   string
-	v2   string
+	rt      *service.Runtime
+	reg     *registry.Registry
+	svc     *sb.Service
+	msgs    *messages
+	waiting waiting
+	v1      string
+	v2      string
 }
 
 func start(t *testing.T, opts sb.Options) *fixture {
 	t.Helper()
-	f := &fixture{rt: servicetest.Runtime(t, "master", nil), msgs: &messages{}}
+	f := &fixture{rt: servicetest.Runtime(t, "master", nil), msgs: &messages{}, waiting: waiting{}}
 	f.reg = registry.New(f.rt)
-	f.svc = sb.New(f.rt, f.reg, sb.Deps{Messages: f.msgs}, opts)
+	f.svc = sb.New(f.rt, f.reg, sb.Deps{Messages: f.msgs, Waiting: f.waiting}, opts)
 	f.v1 = servicetest.ServeTCP(t, f.rt, f.svc.V1())
 	f.v2 = servicetest.ServeTCP(t, f.rt, f.svc.V2())
 	return f

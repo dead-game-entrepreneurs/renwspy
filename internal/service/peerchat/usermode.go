@@ -133,7 +133,10 @@ func setBy(m *usermode, u *user) {
 // stagingRecords gives the creator of a +r room op by host and a game
 // record (Create_StagingRoom_UsermodeRecords).
 func (so *Service) stagingRecords(c *channel, u *user) {
-	op := usermode{channelMask: c.name, hostMask: u.host, comment: "Staging room - Creator record", modeFlags: chanOp}
+	// The profile keeps a joiner behind the creator's IP from becoming op, and
+	// so a second host (docs/services/peerchat.md#staging-rooms).
+	op := usermode{channelMask: c.name, hostMask: u.host, profileID: u.profileID,
+		comment: "Staging room - Creator record", modeFlags: chanOp}
 	setBy(&op, u)
 	so.addTemporary(op)
 	game := usermode{channelMask: c.name, comment: "Staging room - Gameid Record", modeFlags: chanGameidPermitted}
