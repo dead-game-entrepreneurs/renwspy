@@ -76,6 +76,14 @@ func TestNickOwnershipAndDisconnect(t *testing.T) {
 	owner.send("NICK *")
 	owner.expect(":tester!other@* NICK :Tester-gs")
 
+	// A partner namespace (THQ's 7, SvR 2006) gets the bare uniquenick.
+	partner := s.dial(t)
+	partner.send("LOGIN 7 Wrestler secret")
+	partner.expect(":s 707 * 3 300")
+	partner.send("NICK *")
+	partner.send("USER XaaaaaaaaX|300 127.0.0.1 s :realname")
+	partner.until(" 377 Wrestler ")
+
 	peer := s.dial(t)
 	peer.register("Peer")
 	owner.send("JOIN #bye")
