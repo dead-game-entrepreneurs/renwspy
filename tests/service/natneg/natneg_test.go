@@ -572,6 +572,29 @@ func TestAdaptiveRelaysUnusablePrivates(t *testing.T) {
 	assert.Equal(t, lanAddr(1), cd.Connect.Remote)
 }
 
+// TestUnusablePrivatesSkipERT: such a pair gets CONNECT as soon as its INITs
+// arrive; SvR 2006 ignored one sent after 8 s of unanswered probes.
+func TestUnusablePrivatesSkipERT(t *testing.T) {
+	s := start(t, config{mode: relay.ModeAdaptive, probes: true,
+		edit: func(o *natneg.Options) { o.RetryInterval = time.Hour }})
+	nat := nattest.New(t, "127.0.0.9", nattest.EndpointIndependent, nattest.PortDependent)
+	a, b := newClient(t, nat, 0, 65), newClient(t, nat, 1, 65)
+	ca, cb := negotiate(t, s, a, b)
+	require.True(t, s.isRelay(ca.Connect.Remote), ca.Connect.Remote.String())
+	require.True(t, pings(a, b, ca, cb))
+}
+
+// TestERTWindowBoundsTheWait: unanswered probes end after ERTWindow, so CONNECT
+// comes within SvR 2006's 8 s whatever the resend timing.
+func TestERTWindowBoundsTheWait(t *testing.T) {
+	s := start(t, config{mode: relay.ModeAdaptive, probes: true, edit: func(o *natneg.Options) {
+		o.RetryInterval, o.ERTWindow = time.Hour, 200*time.Millisecond
+	}})
+	a := newClient(t, nattest.New(t, "127.0.0.10", nattest.EndpointIndependent, nattest.PortDependent), 0, 66)
+	b := newClient(t, nattest.New(t, "127.0.0.11", nattest.EndpointIndependent, nattest.PortDependent), 1, 66)
+	negotiate(t, s, a, b)
+}
+
 // lanAddr is a synthetic LAN address (10.0.0.0/24, AGENTS.md).
 func lanAddr(host byte) netip.AddrPort {
 	return netip.MustParseAddrPort("10.0.0." + strconv.Itoa(int(host)) + ":6500")

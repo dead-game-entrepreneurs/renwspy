@@ -21,6 +21,7 @@ import (
 const (
 	DefaultDeadbeatTimeout = 10 * time.Second
 	DefaultRetryInterval   = 2 * time.Second
+	DefaultERTWindow       = 3 * time.Second
 	DefaultTickInterval    = time.Second
 	DefaultMaxSessions     = 4096
 	DefaultAdaptiveMemory  = 10 * time.Minute
@@ -56,6 +57,9 @@ type Options struct {
 	DeadbeatTimeout time.Duration
 	// RetryInterval spaces ERT and CONNECT resends (2 s).
 	RetryInterval time.Duration
+	// ERTWindow ends a client's probing this long after its first probe (3 s),
+	// so CONNECT beats SvR 2006's 8 s limit (docs/services/natneg.md#ert-external-reachability-test).
+	ERTWindow time.Duration
 	// TickInterval is Run's period (1 s).
 	TickInterval time.Duration
 	// MaxSessions bounds sessions in progress (4096).
@@ -137,6 +141,9 @@ func New(rt *service.Runtime, deps Deps, opts Options) (*Service, error) {
 	}
 	if opts.TickInterval <= 0 {
 		opts.TickInterval = DefaultTickInterval
+	}
+	if opts.ERTWindow <= 0 {
+		opts.ERTWindow = DefaultERTWindow
 	}
 	if opts.MaxSessions <= 0 {
 		opts.MaxSessions = DefaultMaxSessions

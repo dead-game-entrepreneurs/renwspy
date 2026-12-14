@@ -122,6 +122,19 @@ probe's source. Upstream quirks kept:
 - An ERT_ACK is attributed by source IP only (client 0 first when both share
   an IP), and one arriving on a main socket counts as the port probe.
 - With `SkipERT` no probe is sent and nothing waits for one.
+- A pair on one public address with unusable private addresses
+  ([one public address](#one-public-address)) waits for no probe either.
+- Probing ends `ERTWindow` (3 s) after a client's first probe (restarted
+  when probes move to a newly seen game socket), whatever the resend count, so CONNECT goes out within about 4 s of INIT. Upstream's
+  three 2 s resends meant about 8 s for any client whose NAT drops the
+  probes (port-restricted routers, most homes).
+
+**SvR 2006 client.** The game abandons natneg 8 s after its INIT and closes
+its sockets. **Observed** on 2026-12-14 in a PCSX2 log: INIT at 3244.12 s,
+`[gssMatchSync:1394][ERR:-10004]TIMEOUT[480]` (480 frames) at 3252.12 s,
+sockets closed at 3252.27 s, and the server's CONNECT, sent 8.08 s after the
+INIT, rejected with port unreachable. A pair whose probes were answered got
+CONNECT 3.3 s after INIT and played.
 
 ### NAT type
 
@@ -218,7 +231,10 @@ behind a NAT that is not symmetric still go direct, unless their private
 addresses are unusable (`unusable-private`): emulators in PCSX2's Sockets
 mode all report 192.0.2.100, which is no LAN address and the same for both.
 Such a pair is relayed, as Black Hawk Down's two-emulator LAN test was with
-the relay forced. The game must negotiate in the first place; see
+the relay forced, and gets its CONNECT as soon as both clients' INITs are in:
+its route needs no ERT. **Observed** on 2026-12-14: two SvR 2006 consoles
+got a relayed CONNECT 8 s after their INITs, once three unanswered ERT rounds
+ended, after the game had given up ([ERT](#ert-external-reachability-test)). The game must negotiate in the first place; see
 [server browsing private addresses](sb.md#private-addresses) for SvR 2006.
 
 **Black Hawk Down (PS2) client** (online overlay `MISC/ONLINE.ASR`, natneg
@@ -326,6 +342,7 @@ retail game.
 | `Mode` | `relay` | `relay`, `adaptive` or `direct` |
 | `DeadbeatTimeout` | 10 s | Partner wait before deadbeat |
 | `RetryInterval` | 2 s | ERT and CONNECT resend spacing |
+| `ERTWindow` | 3 s | Probing ends this long after a client's first probe ([ERT](#ert-external-reachability-test)) |
 | `TickInterval` | 1 s | `Run` period |
 | `MaxSessions` | 4096 | Sessions in progress |
 | `AdaptiveMemory` | 10 min | Adaptive signal memory |
@@ -396,11 +413,17 @@ Intentional differences:
   both read the ticker, so its effective tick was 2 s; resends and timeouts
   fire up to a second earlier here.
 - **Session limit** of 4096 (upstream unbounded).
+- **ERT window.** Probing ends 3 s after the first probe; upstream resent up
+  to three times 2 s apart, which outlasted SvR 2006's 8 s limit
+  ([ERT](#ert-external-reachability-test)).
 - **SKIP_ERT.** Upstream's compose sets `SKIP_ERTL`, which the helper does
   not read, so upstream's deployment did run ERT (port probe only).
 
 ## Retail tests
 
+- **Candidate:** SvR 2006 pairs behind port-restricted routers connect
+  with CONNECT about 4 s after INIT ([ERT](#ert-external-reachability-test)),
+  and two consoles behind one router are relayed into a match.
 - A retail client accepts an INIT_ACK whose client index is 0 when it sent 1
   (upstream behavior, unverified against a client).
 - Clients accept a CONNECT that names a relay endpoint and exchange

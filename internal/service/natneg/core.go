@@ -41,6 +41,7 @@ type client struct {
 	probedAt netip.AddrPort
 	// probedSince is when probes first went to probedAt after another target.
 	probedSince time.Time
+	firstERT    time.Time
 	lastERT     time.Time
 	ertResends  int
 	ertDone     bool
@@ -116,7 +117,16 @@ type session struct {
 func (s *Service) waitERT() bool { return s.opts.Mode != relay.ModeRelay }
 
 func (s *Service) complete(sess *session) bool {
-	return sess.clients[0].complete(s.waitERT()) && sess.clients[1].complete(s.waitERT())
+	c0, c1 := &sess.clients[0], &sess.clients[1]
+	if !c0.complete(false) || !c1.complete(false) {
+		return false
+	}
+	// A pair whose INITs already decide the relay waits for no probe
+	// (docs/services/natneg.md#one-public-address).
+	if !s.waitERT() || (s.opts.Mode == relay.ModeAdaptive && privateUnusable(c0, c1)) {
+		return true
+	}
+	return c0.complete(true) && c1.complete(true)
 }
 
 func (s *Service) handleInit(drv *driver, from netip.AddrPort, p nn.Packet) {
@@ -247,6 +257,9 @@ func (s *Service) handleConnectAck(from netip.AddrPort, p nn.Packet) {
 // sendERTRequests probes c from each probe socket it has not answered yet.
 func (s *Service) sendERTRequests(c *client) {
 	c.lastERT = s.rt.Now()
+	if c.firstERT.IsZero() {
+		c.firstERT = c.lastERT
+	}
 	if c.find(serverGP) == nil && c.find(serverNN1) == nil {
 		return
 	}
@@ -267,7 +280,8 @@ func (s *Service) sendERT(c *client, r role) {
 	}
 	if c.probedAt != target.addr {
 		if c.probedAt.IsValid() {
-			c.probedSince = s.rt.Now()
+			// A new target gets its own ERTWindow.
+			c.probedSince, c.firstERT = s.rt.Now(), s.rt.Now()
 		}
 		c.probedAt = target.addr
 	}
@@ -286,9 +300,9 @@ func (s *Service) resendERT(c *client, now time.Time) {
 	if c.lastERT.IsZero() || now.Sub(c.lastERT) > s.opts.RetryInterval {
 		c.ertResends++
 		s.sendERTRequests(c)
-		if c.ertResends >= maxResends {
-			c.ertDone = true
-		}
+	}
+	if c.ertResends >= maxResends || now.Sub(c.firstERT) >= s.opts.ERTWindow {
+		c.ertDone = true
 	}
 }
 
