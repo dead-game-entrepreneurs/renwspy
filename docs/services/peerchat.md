@@ -76,6 +76,39 @@ sends:
 :s 377 <nick> :Your backend ID is <id>
 ```
 
+`USER` may omit its username and realname. GameSpy's plain `chatConnect`
+(no gamename, so no `CRYPT` or `USRIP`) sends them empty, and sends `USER`
+before `NICK`:
+
+```
+USER  127.0.0.1 <server> :
+NICK <nick>
+```
+
+**Client:** WWE SmackDown! vs. Raw (`SLUS_210.60`, US) opens such a
+connection from its online overlay (`OnlineMenu.bin` in `BIN/BIN.PAC`, the
+call at `0x51a5b4`). Its callbacks react only to the welcome or a nick
+error, so a refused `USER` leaves the game waiting. **Observed** on
+2026-12-14: a console reconnecting right after a match sent only that
+`NICK` and timed out after 60 s (`Registration Timeout`). Upstream
+rejected the line (`461`, as this server did before).
+
+Empty fields are dropped when the line is split, so `USER` with three
+fields whose last starts with `:` has no username. The server then uses the
+username the Peer SDK would have built from the client's address
+([Peer SDK usernames](#peer-sdk-usernames)) with profile ID 0, and accepts
+an empty realname.
+
+### Peer SDK usernames
+
+The Peer SDK names its user `X<ip>X|<profileid>`. `<ip>` is the IPv4
+address as `inet_addr` stores it on the little-endian EE (first octet in the
+low byte), XORed with `0xc3801dc7`, printed as eight hex digits and mapped
+through `aFl4uOD9sfWq1vGp` (digit `0` is `a`, `f` is `p`). **Client:** the
+SvR 2005 overlay at `0x533670` (`%08x`, the key, and the table), and
+`X%sX|%d` at `0x5339b0`; its fallback `14saFv19` is address 0.
+`peerchat.PeerUsername` builds it.
+
 Commands marked "registered" below answer `421 <CMD> :Unknown Command`
 before that, as do operator commands for users without the privilege.
 Missing arguments answer `461 <CMD> :Not enough parameters`. Disconnects send
@@ -90,7 +123,7 @@ Client to server unless noted; "min" is the minimum argument count.
 | --- | --- | --- |
 | `CRYPT des 1 <game>` | 3 | See above |
 | `NICK <nick>` | 1 | `432 <nick> :Erroneous nickname`; `433 <nick> :Nickname is already in use`. `NICK *` takes `<uniquenick>-gs` after a login, else `709 :No uniquenick registered`. A logged-in user taking its own uniquenick (or `-gs`) from someone else disconnects that user (`Duplicate Login`). After registration a change is announced as `:old!user@* NICK :new` to the user and everyone sharing a channel |
-| `USER <user> <host> <server> :<realname>` | 4 | Only the first word of the realname is kept; either failing the nick rule answers `468 <value> :Erroneous User` / `:Erroneous Realname` |
+| `USER <user> <host> <server> :<realname>` | 3 | Only the first word of the realname is kept; either failing the nick rule answers `468 <value> :Erroneous User` / `:Erroneous Realname`. An empty realname is accepted; a missing username is generated ([above](#registration)) |
 | `PING [:x]` | 0 | `:s PONG s :x` |
 | `PONG` | 0 | Nothing |
 | `CDKEY <key>` | 1 | `706 1 Success` (keys are not checked, as upstream) |
@@ -222,8 +255,9 @@ At info: `peerchat crypt` (gamename), `peerchat registered`, `peerchat
 login`, `peerchat operator`, `peerchat nick changed`, `peerchat kick`,
 `peerchat kill`, ban, usermode and chanprops changes, `peerchat disconnect`
 (server reasons only; QUIT and KILL text is logged as `quit`/`killed`).
-Commands are logged at debug by name only; message text, passwords, keys and
-cipher challenges are never logged.
+Commands are logged at debug by name only, and so are known commands refused
+with `421` or `461` (`peerchat command rejected`); message text, passwords,
+keys and cipher challenges are never logged.
 
 ## Upstream
 
@@ -292,6 +326,8 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
 - Global operators are one row per profile (upstream ORed several rows).
 - Nick lookups for user commands use the live nick; user keys always hold
   current standard details.
+- `USER` without a username or realname registers (upstream answered 461
+  or 468), for GameSpy's plain `chatConnect`.
 
 ## Retail tests
 
@@ -306,3 +342,9 @@ Candidates read from upstream code, not yet confirmed with a retail game:
 - The standard `401 <me> <target>` form for unknown users.
 - `USRIP` before `NICK` answering `:s 302  :=+@<ip>`.
 - Group room `groupname` from the catalog matches what clients expect.
+- **Candidate:** the original server accepted the empty `USER` of a plain
+  `chatConnect`, and SvR 2005 continues normally once welcomed. Which state
+  sends SvR 2005 down that path (after a match, and whether at sign-in) is
+  not traced.
+- **Candidate:** consoles accept the generated `X<ip>X|0` username of such a
+  user, for example when it hosts a staging room.

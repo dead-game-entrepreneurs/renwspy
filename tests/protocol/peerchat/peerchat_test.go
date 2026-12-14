@@ -2,6 +2,7 @@ package peerchat_test
 
 import (
 	"encoding/hex"
+	"net/netip"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -106,4 +107,12 @@ func TestKV(t *testing.T) {
 	assert.Equal(t, []string{"b_flags", "x"}, peerchat.KeyList(`\b_flags\\x\b_flags`))
 	assert.Equal(t, `\1\\c`, peerchat.Values([]peerchat.Pair{{Key: "a", Value: "1"}, {Key: "b"}, {Key: "x", Value: "c"}}))
 	assert.Equal(t, `\a\1\b\`, peerchat.Format([]peerchat.Pair{{Key: "a", Value: "1"}, {Key: "b"}}))
+}
+
+// The SvR 2005 overlay's own fallback for address 0 is "14saFv19".
+func TestPeerUsername(t *testing.T) {
+	assert.Equal(t, "X14saFv19X|0", peerchat.PeerUsername(netip.Addr{}, 0))
+	assert.Equal(t, "X14saFv19X|0", peerchat.PeerUsername(netip.MustParseAddr("0.0.0.0"), 0))
+	assert.Equal(t, "X1lsaFvqsX|0", peerchat.PeerUsername(netip.MustParseAddr("127.0.0.1"), 0))
+	assert.Equal(t, "X1lsaFvqsX|42", peerchat.PeerUsername(netip.MustParseAddr("::ffff:127.0.0.1"), 42))
 }

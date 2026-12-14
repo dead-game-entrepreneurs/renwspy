@@ -223,6 +223,29 @@ func TestRegistration(t *testing.T) {
 	c.expect("ERROR: Closing Link: s (gone home)")
 }
 
+// A plain chatConnect (SvR 2005) sends USER without a username or realname
+// before NICK; it must still register (docs/services/peerchat.md#registration).
+func TestRegistrationEmptyUser(t *testing.T) {
+	s := start(t, pc.Options{})
+	c := s.dial(t)
+	c.send("USER  127.0.0.1 peerchat.gamespy.com :")
+	c.send("NICK _Wrestler")
+	c.until(":s 377 _Wrestler :Your backend ID is 1")
+	c.send("USRIP _Wrestler")
+	c.expect(":s 302 _Wrestler :_Wrestler=+X1lsaFvqsX|0@127.0.0.1")
+
+	d := s.dial(t)
+	d.send("USER bob 127.0.0.1 s :")
+	d.send("NICK Bob")
+	d.until(":s 377 Bob ")
+	d.send("WHOIS Bob")
+	d.expect(":s 311 Bob Bob bob * * :")
+
+	e := s.dial(t)
+	e.send("USER 127.0.0.1 s")
+	e.expect(":s 461 * USER :Not enough parameters")
+}
+
 func TestCrypt(t *testing.T) {
 	s := start(t, pc.Options{})
 	c := s.dial(t)

@@ -23,7 +23,7 @@ var commands = map[string]command{
 	"CRYPT":         {false, 3, 0, 50, handleCrypt},
 	"NICK":          {false, 1, 0, 150, handleNick},
 	"REGISTERNICK":  {false, 2, 0, 150, handleRegisterNick},
-	"USER":          {false, 4, 0, 50, handleUser},
+	"USER":          {false, 3, 0, 50, handleUser},
 	"PING":          {false, 0, 0, 50, handlePing},
 	"PONG":          {false, 0, 0, 50, func(context.Context, *Service, *user, []string) {}},
 	"CDKEY":         {false, 1, 0, 50, handleCDKey},
@@ -82,10 +82,14 @@ func (so *Service) command(ctx context.Context, u *user, line string) {
 	}
 	if !ok {
 		so.numeric(u, 421, "", name+" :Unknown Command", false)
+		if cmd.fn != nil {
+			u.s.Log.Debug("peerchat command rejected", "command", name, "numeric", 421)
+		}
 		return
 	}
 	if len(f) < cmd.min+1 {
 		so.numeric(u, 461, "", name+" :Not enough parameters", false)
+		u.s.Log.Debug("peerchat command rejected", "command", name, "numeric", 461)
 		return
 	}
 	u.flood += cmd.weight
@@ -150,13 +154,26 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 	so.maybeRegistered(u)
 }
 
+// handleUser also accepts the empty username and realname of a plain
+// chatConnect (docs/services/peerchat.md#registration).
 func handleUser(_ context.Context, so *Service, u *user, f []string) {
-	username, realname := f[1], peerchat.StripColon(f[4])
-	if !peerchat.ValidNick(username) {
+	var username, realname string
+	switch {
+	case len(f) > 4:
+		username, realname = f[1], strings.TrimPrefix(f[4], ":")
+	case strings.HasPrefix(f[3], ":"):
+		realname = strings.TrimPrefix(f[3], ":")
+	default:
+		so.numeric(u, 461, "", "USER :Not enough parameters", false)
+		return
+	}
+	if username == "" {
+		username = peerchat.PeerUsername(u.s.Peer, 0)
+	} else if !peerchat.ValidNick(username) {
 		so.numeric(u, 468, username, "Erroneous User", true)
 		return
 	}
-	if !peerchat.ValidNick(realname) {
+	if realname != "" && !peerchat.ValidNick(realname) {
 		so.numeric(u, 468, realname, "Erroneous Realname", true)
 		return
 	}
