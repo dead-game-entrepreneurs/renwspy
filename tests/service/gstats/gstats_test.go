@@ -272,7 +272,8 @@ func TestPersistData(t *testing.T) {
 	require.NotEmpty(t, m.Value("mod"))
 	require.Equal(t, "\x01name\x01Ana\x01rank\x017", m.Value("data"))
 	c.send("\\getpd\\\\pid\\100\\ptype\\3\\dindex\\0\\keys\\\\lid\\14")
-	require.Equal(t, "\x01name\x01Ana\x01rank\x017", c.recv().Value("data"), "an empty key list reads every key")
+	// SvR 2006 reads its \dataNN\ list this way and parses backslashes.
+	require.Equal(t, `\name\Ana\rank\7`, c.recv().Value("data"), "an empty key list reads every key as \\key\\value")
 
 	// Keyed values written after the blob in the same slot: an empty key list
 	// with mod after the blob reads the blob as unchanged, not the keyed values.

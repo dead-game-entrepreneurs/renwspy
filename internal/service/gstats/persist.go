@@ -55,7 +55,7 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 		}
 		if keyed {
 			values, err := g.deps.Store.PersistValues(ctx, key, keys, since)
-			data, modified = keyedData(values, keys)
+			data, modified = keyedData(values, keys, 1)
 			return err
 		}
 		d, err := g.deps.Store.PersistData(ctx, key, since)
@@ -69,8 +69,10 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 					return err
 				}
 			}
+			// A blob read of keyed values gets them as the SDK wrote them,
+			// \key\value (docs/services/gstats.md#persist-types-and-slots).
 			values, err := g.deps.Store.PersistValues(ctx, key, nil, since)
-			data, modified = keyedData(values, nil)
+			data, modified = keyedData(values, nil, '\\')
 			return err
 		}
 		data, modified = d.Data, d.Modified
@@ -95,9 +97,9 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 	return service.Keep, nil
 }
 
-// keyedData is \x01key\x01value for each value, in the requested order when
+// keyedData is <sep>key<sep>value for each value, in the requested order when
 // keys were named, and the latest modification time.
-func keyedData(values []storage.PersistValue, keys []string) ([]byte, time.Time) {
+func keyedData(values []storage.PersistValue, keys []string, sep byte) ([]byte, time.Time) {
 	if len(keys) > 0 {
 		byKey := map[string]storage.PersistValue{}
 		for _, v := range values {
@@ -115,9 +117,9 @@ func keyedData(values []storage.PersistValue, keys []string) ([]byte, time.Time)
 	var b bytes.Buffer
 	var latest time.Time
 	for _, v := range values {
-		b.WriteByte(1)
+		b.WriteByte(sep)
 		b.WriteString(v.Key)
-		b.WriteByte(1)
+		b.WriteByte(sep)
 		b.Write(cString(v.Value))
 		if v.Modified.After(latest) {
 			latest = v.Modified

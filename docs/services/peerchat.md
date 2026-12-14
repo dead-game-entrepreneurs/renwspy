@@ -259,7 +259,9 @@ that player is the joiner itself, slot 0 stays empty and the screen shows
 "Join Failed : game room no longer available" (text `0x1333`). **Observed**
 on 2026-12-14 in the PCSX2 debugger: the joiner's slot table was empty at
 that check, and with upstream's order the joiner (a later, string-smaller
-user ID) was listed before the host. **Upstream:** members are a Redis
+user ID) was listed before the host. With the host first, the joiner then
+fetches the host's record from [persistent storage](gstats.md#persist-types-and-slots),
+which failed next. **Upstream:** members are a Redis
 sorted set with equal scores, so user IDs compare as strings and user 10
 precedes user 9.
 

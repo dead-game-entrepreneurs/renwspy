@@ -17,7 +17,7 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a
-  password proof in `\authp\`) and [CD key](services/cdkey.md#retail-tests)
+  password proof in `\authp\`, and SvR 2006's backslash keyed blob reads) and [CD key](services/cdkey.md#retail-tests)
 - [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.
   Raw 2006 joins work with bare-uniquenick nicks (partner namespaces), and
   whether other partner-namespace games accept them (AND1: Streetball
