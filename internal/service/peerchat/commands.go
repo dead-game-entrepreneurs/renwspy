@@ -165,6 +165,7 @@ func handleUser(_ context.Context, so *Service, u *user, f []string) {
 		realname = strings.TrimPrefix(f[3], ":")
 	default:
 		so.numeric(u, 461, "", "USER :Not enough parameters", false)
+		u.s.Log.Debug("peerchat command rejected", "command", "USER", "numeric", 461)
 		return
 	}
 	if username == "" {

@@ -16,7 +16,9 @@ candidate). Record results there, with the game, disc or build, and date.
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a
   password proof in `\authp\`) and [CD key](services/cdkey.md#retail-tests)
-- [Peerchat](services/peerchat.md#retail-tests)
+- [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.
+  Raw continues once its plain `chatConnect` (empty `USER`) is welcomed, and
+  whether consoles accept the generated `X<ip>X|0` username
 - [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [UT master](services/utmaster.md#retail-tests)
 - [Web services](services/web.md#retail-tests)
