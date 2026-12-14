@@ -165,6 +165,42 @@ func TestLoginErrors(t *testing.T) {
 	require.Equal(t, "265", c.read().Value("err"))
 }
 
+func TestLoginAutoProfile(t *testing.T) {
+	e := setup(t, gp.Options{}, accounts.Options{AutoProfiles: true})
+	civ := e.register("aria@mail", "aria-tk", "aria-tk", 17)
+	ctx := context.Background()
+
+	c := e.dial()
+	resp := gpwire.Proof(gpwire.MD5Hex("wrong"), "aria@aria@mail", "cc", c.challenge)
+	c.send(`\login\\challenge\cc\user\aria@aria@mail\response\` + resp + `\namespaceid\1\id\7`)
+	require.Equal(t, "261", c.read().Value("err"), "a wrong password keeps the missing-profile error")
+	ps, err := e.acc.ProfilesOfUser(ctx, civ.UserID, -1)
+	require.NoError(t, err)
+	require.Len(t, ps, 1, "nothing created without the password")
+
+	m := e.dial().login("aria", "aria@mail", "")
+	pid := m.Value("profileid")
+	require.NotEqual(t, strconv.FormatInt(civ.ID, 10), pid)
+	ps, err = e.acc.ProfilesOfUser(ctx, civ.UserID, 1)
+	require.NoError(t, err)
+	require.Len(t, ps, 1)
+	require.Equal(t, "aria", ps[0].Nick, "the nick the login named")
+	require.Equal(t, "", ps[0].Uniquenick)
+	require.Equal(t, pid, e.dial().login("aria", "aria@mail", "").Value("profileid"), "made once")
+
+	c = e.dial()
+	resp = gpwire.Proof(gpwire.MD5Hex("secret1"), "other@aria@mail", "cc", c.challenge)
+	c.send(`\login\\challenge\cc\user\other@aria@mail\response\` + resp + `\namespaceid\1\id\7`)
+	require.Equal(t, "261", c.read().Value("err"), "a namespace with a profile gets no second one")
+
+	off := setup(t, gp.Options{}, accounts.Options{})
+	off.register("brom@mail", "brom", "brom", 17)
+	c = off.dial()
+	resp = gpwire.Proof(gpwire.MD5Hex("secret1"), "brom@brom@mail", "cc", c.challenge)
+	c.send(`\login\\challenge\cc\user\brom@brom@mail\response\` + resp + `\namespaceid\1\id\7`)
+	require.Equal(t, "261", c.read().Value("err"), "off by default in the service")
+}
+
 func TestLoginKinds(t *testing.T) {
 	e := setup(t, gp.Options{}, accounts.Options{})
 	p := e.register("aria@mail", "aria", "AriaU", 1)

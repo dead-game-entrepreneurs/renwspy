@@ -166,6 +166,44 @@ func TestServerServesEveryService(t *testing.T) {
 
 // The prober binds REOPENEDSPY_QR_PROBER_IP, so its probes come from an
 // address the game never contacted (docs/services/qr.md#prober).
+// searchAsk sends one search request and reads the reply up to \final\.
+func searchAsk(t *testing.T, r running, req string) string {
+	t.Helper()
+	c := servicetest.Dial(t, "tcp4", r.addr("REOPENEDSPY_SEARCH_PORT"))
+	_, err := c.Write([]byte(req + `\final\`))
+	require.NoError(t, err)
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	var b strings.Builder
+	br := bufio.NewReader(c)
+	for !strings.HasSuffix(b.String(), `\final\`) {
+		ch, err := br.ReadByte()
+		require.NoError(t, err, b.String())
+		b.WriteByte(ch)
+	}
+	return strings.TrimSuffix(b.String(), `\final\`)
+}
+
+func TestAutoProfileSettings(t *testing.T) {
+	r := start(t, "REOPENEDSPY_PROFILE_NICK_SUFFIXES", "17:-tk")
+	reply := searchAsk(t, r, `\newuser\\email\tails@mail\nick\tails-tk\pass\secret1\uniquenick\tails-tk\namespaceid\17`)
+	require.True(t, strings.HasPrefix(reply, `\nur\0`), reply)
+	require.Equal(t, `\nr\0\nick\tails\uniquenick\tails\ndone\`,
+		searchAsk(t, r, `\nicks\\email\tails@mail\pass\secret1\namespaceid\1\gamename\gslive`), "on by default")
+
+	r = start(t, "REOPENEDSPY_AUTO_PROFILES", "false")
+	searchAsk(t, r, `\newuser\\email\tails@mail\nick\tails\pass\secret1\namespaceid\17`)
+	require.Equal(t, `\nr\0\ndone\`, searchAsk(t, r, `\nicks\\email\tails@mail\pass\secret1\namespaceid\1`))
+
+	env := map[string]string{"REOPENEDSPY_ADVERTISE_IP": "127.0.0.1", "REOPENEDSPY_DATABASE_URL": "memory",
+		"REOPENEDSPY_SERVICES": "search", "REOPENEDSPY_HTTP_PORT": strconv.Itoa(freePorts(t, 1)),
+		"REOPENEDSPY_SEARCH_PORT": strconv.Itoa(freePorts(t, 1)), "REOPENEDSPY_PROFILE_NICK_SUFFIXES": "17"}
+	cfg, err := app.LoadConfig(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	require.NoError(t, err)
+	err = server.Run(context.Background(), server.Options{Config: cfg, Catalog: servicetest.Catalog(), Store: storage.NewMemory(),
+		Log: servicetest.Logger()})
+	require.ErrorContains(t, err, "REOPENEDSPY_PROFILE_NICK_SUFFIXES")
+}
+
 func TestProberBindsItsOwnAddress(t *testing.T) {
 	r := start(t, "REOPENEDSPY_QR_PROBER_IP", "127.0.0.2")
 	port, err := strconv.Atoi(r.env["REOPENEDSPY_QR_PROBER_PORT"])

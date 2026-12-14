@@ -61,6 +61,12 @@ type Options struct {
 	// Passwords keeps passwords encrypted for proofs that need them; nil
 	// stores only the MD5, and those proofs fail.
 	Passwords *PasswordVault
+	// AutoProfiles creates a missing profile when a user who proved their
+	// password asks for a namespace they have none in (autoprofile.go).
+	AutoProfiles bool
+	// NickSuffixes maps a namespace to a suffix its games add to names, dropped
+	// when AutoProfiles copies a name from that namespace.
+	NickSuffixes map[int]string
 	// Now defaults to time.Now.
 	Now func() time.Time
 }

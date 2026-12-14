@@ -38,6 +38,14 @@ or the search named the email; otherwise `[hidden]`.
 `nicks`, `check` and `newuser` count against the per-address
 authentication limit and take a password-check slot.
 
+When the password is right but the user has no profile in the requested
+namespace, `nicks` and `check` create one ([automatic
+profiles](accounts.md#automatic-profiles)): `nicks` lists a copy of the
+account's existing name, and `check` creates the nick it named. GameSpy
+Arcade relies on this for accounts made in games with their own namespace
+(it sends `\namespaceid\1\partnerid\0\gamename\gslive`, observed in a
+retail run). Upstream answers `\nr\0\ndone\` and `\cur\3586`.
+
 ## Options
 
 | Option | Default |
@@ -56,7 +64,8 @@ authentication limit and take a password-check slot.
 Info: one line per request (`search`, `search valid`, `search nicks`,
 `search check accepted/rejected`, `search user registered`, `search
 newuser rejected`, `search others`, `search uniquesearch`) with the emails,
-nicks and IDs involved. Passwords are never logged.
+nicks and IDs involved; `search nicks` also logs the requested namespace and
+partner code, and the matched user. Passwords are never logged.
 
 ## Upstream
 
@@ -84,3 +93,7 @@ Differences on purpose:
 
 - `pmatch` and `profilelist` reply formats (unimplemented upstream).
 - `otherslist` with a retail client's reverse buddy list.
+- GameSpy Arcade signing in with an [automatic
+  profile](accounts.md#automatic-profiles) created by `nicks` (a hand-made
+  namespace-1 profile worked on the live server, 2026-12-14; the automatic
+  path is unobserved).

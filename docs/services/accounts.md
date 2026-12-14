@@ -83,6 +83,42 @@ Read from upstream `UserRepository.cs`, `ProfileRepository.cs`,
   free, then `preferred_N` with random N in 0-999, five names, partner
   ignored.
 
+## Automatic profiles
+
+An account holds one profile per namespace, and each client asks for its own
+namespace. GameSpy Arcade (`gslive`) asks search `\nicks\` for namespace 1
+(observed in a retail run: a capture of its request on the live server).
+An account made in a game with its own namespace (Civilization IV's profile
+was in 17) therefore had no profile to list, and Arcade showed the empty
+list as a wrong password. Upstream answers the same empty list.
+
+With `AutoProfiles` (`REOPENEDSPY_AUTO_PROFILES`, on by default),
+`AutoProfile` gives such a user their first profile in the namespace, but
+only after the password is proved and only when the user has no live
+profile there:
+
+- **Search `\nicks\`** (no nick named) copies the account's existing
+  profile: the one in namespace 1, else 0, else the oldest. The uniquenick
+  is that profile's uniquenick (or its nick), or a free `name_N` variant
+  from the uniquenick suggestions when taken; none in namespace 0 or when
+  no valid one fits.
+- **Nick@email sign-ins** (GP login once the proof holds, search
+  `\check\`, peerchat and web `LoginProfile`) create the profile with the
+  nick they named and no uniquenick. A wrong password keeps the old error
+  and creates nothing.
+- **Suffixes.** `NickSuffixes` (`REOPENEDSPY_PROFILE_NICK_SUFFIXES`, such
+  as `17:-tk`) drops a suffix a namespace's games add when a name is copied
+  from that namespace. Empty by default; whether Civilization IV adds `-tk`
+  is a candidate ([retail tests](../retail-tests.md)).
+
+Uniquenick, ticket and pre-auth logins never create profiles. Each new
+profile logs `profile created automatically` (user, profile, namespace,
+nick, uniquenick, the namespace a name was copied from).
+
+An account has no profile to copy only if it never had one: registration
+always creates one and the last profile cannot be deleted. Such a user
+gets the empty list, as without the option.
+
 ## Passwords
 
 GameSpy's proofs need more than a salted hash, so passwords are kept two ways:
@@ -169,6 +205,8 @@ hours. GP renews its ticket 5 minutes before expiry.
 | --- | --- | --- |
 | `REOPENEDSPY_PREAUTH_KEY_FILE` | unset: ephemeral key | pre-auth signing key file |
 | `REOPENEDSPY_SESSION_TTL` | 6h | auth session life |
+| `REOPENEDSPY_AUTO_PROFILES` | true | [automatic profiles](#automatic-profiles) |
+| `REOPENEDSPY_PROFILE_NICK_SUFFIXES` | unset | `namespace:suffix` pairs dropped from copied names |
 
 ## Upstream
 
@@ -196,6 +234,9 @@ Differences on purpose:
 - **Missing-profile check.** `AuthNickEmail` reports `ErrNickInvalid` for a
   missing nick (upstream's `/v1/Auth/Login` reported NoSuchUser), so search
   `\check\` returns `GP_CHECK_BAD_NICK`.
+- **Automatic profiles.** A proved sign-in to a namespace the account has
+  no profile in creates one ([above](#automatic-profiles)); upstream
+  returned no profile.
 - **Pre-auth expiry.** `TestPreAuth` also refuses expired tokens.
 - **Validity.** Nick and email limits (30 and 50 bytes, no control
   characters or backslashes) are new; upstream's columns were 31 and 51.
@@ -209,3 +250,11 @@ Differences on purpose:
   form the game hashes.
 - A partner pre-auth flow (BF2142) with the 512-bit key and 24-character
   session keys.
+- Whether Civilization IV adds `-tk` to the nick and uniquenick it
+  registers in namespace 17 (candidate: a Civ4-made account held
+  `name-tk` while the player says they typed `name`). Its next sign-in's
+  `gp login accepted` line shows what it sends; if confirmed, set
+  `REOPENEDSPY_PROFILE_NICK_SUFFIXES=17:-tk`.
+- Games that sign in by nick@email to a namespace with no profile: whether
+  they accept an [automatic profile](#automatic-profiles) or expected
+  error 261 to offer their own sign-up.
