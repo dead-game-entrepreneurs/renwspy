@@ -250,8 +250,11 @@ After `LOGIN`, `NICK *` takes `<uniquenick>-gs` for a profile in namespace
 (above 1). **Upstream:** always `-gs` (`server/commands/handle_nick.cpp`).
 **Observed** on 2026-12-14: with `-gs`, WWE SmackDown! vs. Raw 2006
 (`smackdn2ps2`, namespace 7) joiners left every staging room about a second
-after joining, with "Join Failed : game room no longer available." Black
-Hawk Down and Team Sabre (namespace 1) play with `-gs` nicks.
+after joining, with "Join Failed : game room no longer available."
+**Observed** in production logs on 2026-12-14: Black Hawk Down
+(`blkhwkdnps2`) and Team Sabre (`blkhwkdntsps2`) sign in with namespace 1
+and play with `-gs` nicks. `REGISTERNICK` moves the session to its new
+namespace, and a resolved nick that fails the nick rules gets `432`.
 
 **Client** (SvR 2006 `OnlineMenu.bin`, decompressed from `BIN/BIN.PAC`,
 loaded at `0x5a3a80`): the game knows only its own nick suffix, `-thq`
@@ -402,9 +405,15 @@ Candidates read from client code (WWE SmackDown! vs. Raw, `SLUS_210.60`):
   yet observed.
 - **Observed** on 2026-12-14: once the host is op, the joiner follows the
   launch into the match ([staging rooms](#staging-rooms)).
-- **Candidate:** SvR 2006 joiners stay in a staging room once nicks have no
-  `-gs` ([login nicks](#login-nicks)); other partner-namespace games that
-  send `NICK *` (namespaces 13, 17, 19 and 34 hold uniquenicks) accept the
-  bare uniquenick.
 - **Candidate:** consoles accept the generated `X<ip>X|0` username of such a
   user, for example when it hosts a staging room.
+
+Candidates from retail runs and reports:
+
+- SvR 2006 (`smackdn2ps2`, namespace 7) joiners stay in a staging room once
+  nicks have no `-gs` ([login nicks](#login-nicks)); the evidence is a
+  report that a working server drops the suffix, not traced in client code.
+- Other partner-namespace games accept the bare uniquenick from `NICK *`.
+  Production profiles on 2026-12-14 also use namespaces 13, 17, 19 and 34;
+  19 is AND1: Streetball Online (`and1sballps2`, by its saved data), and the
+  games behind 13, 17 and 34 are not yet known (a sign-in logs its game).

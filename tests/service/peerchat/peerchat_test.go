@@ -52,8 +52,11 @@ func (f *fakeAccounts) LoginPreAuth(_ context.Context, token, challenge string) 
 	return pc.Profile{}, errors.New("bad token")
 }
 
-func (f *fakeAccounts) RegisterUniquenick(context.Context, int, int, string) error {
-	return errors.New("not supported")
+func (f *fakeAccounts) RegisterUniquenick(_ context.Context, _, _ int, uniquenick string) error {
+	if uniquenick == "Taken" {
+		return errors.New("uniquenick taken")
+	}
+	return nil
 }
 
 type server struct {

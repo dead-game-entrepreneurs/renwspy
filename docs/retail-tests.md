@@ -18,7 +18,9 @@ candidate). Record results there, with the game, disc or build, and date.
   password proof in `\authp\`) and [CD key](services/cdkey.md#retail-tests)
 - [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.
   Raw 2006 joins work with bare-uniquenick nicks (partner namespaces), and
-  whether consoles accept the generated `X<ip>X|0` username
+  whether other partner-namespace games accept them (AND1: Streetball
+  Online, namespace 19, and the unidentified games in namespaces 13, 17
+  and 34); whether consoles accept the generated `X<ip>X|0` username
 - [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [UT master](services/utmaster.md#retail-tests)
 - [Web services](services/web.md#retail-tests)

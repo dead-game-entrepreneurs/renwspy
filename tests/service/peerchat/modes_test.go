@@ -83,6 +83,17 @@ func TestNickOwnershipAndDisconnect(t *testing.T) {
 	partner.send("NICK *")
 	partner.send("USER XaaaaaaaaX|300 127.0.0.1 s :realname")
 	partner.until(" 377 Wrestler ")
+	// REGISTERNICK moves the session's namespace; a failure leaves it.
+	partner.send("REGISTERNICK 1 Taken")
+	partner.expect(`:s 711 Wrestler :0 \`)
+	partner.send("NICK *")
+	partner.sync()
+	partner.send("REGISTERNICK 1 Moved")
+	partner.send("NICK *")
+	partner.expect(":Wrestler!XaaaaaaaaX|300@* NICK :Moved-gs")
+	partner.send("REGISTERNICK 7 *")
+	partner.send("NICK *")
+	partner.expect(":s 432 Moved-gs * :Erroneous nickname")
 
 	peer := s.dial(t)
 	peer.register("Peer")

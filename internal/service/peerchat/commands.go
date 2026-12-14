@@ -119,13 +119,14 @@ func handleCrypt(_ context.Context, so *Service, u *user, f []string) {
 
 func handleNick(_ context.Context, so *Service, u *user, f []string) {
 	nick := strings.TrimPrefix(f[1], ":")
-	switch {
-	case nick == "*" && u.uniquenick != "":
+	if nick == "*" {
+		if u.uniquenick == "" {
+			so.numeric(u, 709, "", "No uniquenick registered", true)
+			return
+		}
 		nick = u.loginNick()
-	case nick == "*":
-		so.numeric(u, 709, "", "No uniquenick registered", true)
-		return
-	case !peerchat.ValidNick(nick):
+	}
+	if !peerchat.ValidNick(nick) {
 		so.numeric(u, 432, nick, "Erroneous nickname", true)
 		return
 	}
@@ -350,8 +351,8 @@ func handleRegisterNick(ctx context.Context, so *Service, u *user, f []string) {
 		so.numeric(u, 711, "", `0 \`, true)
 		return
 	}
-	u.uniquenick = uniquenick
-	u.s.Log.Info("peerchat uniquenick registered", "uniquenick", uniquenick)
+	u.uniquenick, u.namespaceID = uniquenick, namespace
+	u.s.Log.Info("peerchat uniquenick registered", "uniquenick", uniquenick, "namespaceid", namespace)
 }
 
 type staticError string
