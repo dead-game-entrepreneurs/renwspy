@@ -76,22 +76,23 @@ func TestNickOwnershipAndDisconnect(t *testing.T) {
 	owner.send("NICK *")
 	owner.expect(":tester!other@* NICK :Tester-gs")
 
-	// A partner namespace (THQ's 7, SvR 2006) gets the bare uniquenick.
+	// THQ's namespace 7 (SvR 2006) gets "-thq"; other partner namespaces the
+	// bare uniquenick (docs/services/peerchat.md#login-nicks).
 	partner := s.dial(t)
 	partner.send("LOGIN 7 Wrestler secret")
 	partner.expect(":s 707 * 3 300")
 	partner.send("NICK *")
 	partner.send("USER XaaaaaaaaX|300 127.0.0.1 s :realname")
-	partner.until(" 377 Wrestler ")
+	partner.until(" 377 Wrestler-thq ")
 	// REGISTERNICK moves the session's namespace; a failure leaves it.
 	partner.send("REGISTERNICK 1 Taken")
-	partner.expect(`:s 711 Wrestler :0 \`)
+	partner.expect(`:s 711 Wrestler-thq :0 \`)
 	partner.send("NICK *")
 	partner.sync()
 	partner.send("REGISTERNICK 1 Moved")
 	partner.send("NICK *")
-	partner.expect(":Wrestler!XaaaaaaaaX|300@* NICK :Moved-gs")
-	partner.send("REGISTERNICK 7 *")
+	partner.expect(":Wrestler-thq!XaaaaaaaaX|300@* NICK :Moved-gs")
+	partner.send("REGISTERNICK 19 *")
 	partner.send("NICK *")
 	partner.expect(":s 432 Moved-gs * :Erroneous nickname")
 

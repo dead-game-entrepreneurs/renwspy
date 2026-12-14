@@ -133,7 +133,7 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 	key := peerchat.ToLower(nick)
 	if holder := so.nicks[key]; holder != nil && holder != u {
 		own := u.profileID != 0 && u.uniquenick != "" &&
-			(strings.EqualFold(nick, u.uniquenick) || strings.EqualFold(nick, u.uniquenick+gsSuffix))
+			(strings.EqualFold(nick, u.uniquenick) || strings.EqualFold(nick, u.loginNick()))
 		if !own {
 			so.numeric(u, 433, nick, "Nickname is already in use", true)
 			return
@@ -155,15 +155,16 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 	so.maybeRegistered(u)
 }
 
-const gsSuffix = "-gs"
+// partnerSuffixes are known partner namespaces' nick suffixes; other partner
+// namespaces get the bare uniquenick (docs/services/peerchat.md#login-nicks).
+var partnerSuffixes = map[int]string{7: "-thq"}
 
-// loginNick is the nick NICK * takes: GameSpy's namespaces get "-gs", partner
-// namespaces the bare uniquenick (docs/services/peerchat.md#login-nicks).
+// loginNick is the nick NICK * takes: GameSpy's namespaces get "-gs".
 func (u *user) loginNick() string {
-	if u.namespaceID > 1 {
-		return u.uniquenick
+	if u.namespaceID <= 1 {
+		return u.uniquenick + "-gs"
 	}
-	return u.uniquenick + gsSuffix
+	return u.uniquenick + partnerSuffixes[u.namespaceID]
 }
 
 // handleUser also accepts the empty username and realname of a plain
