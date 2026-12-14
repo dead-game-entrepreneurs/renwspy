@@ -169,6 +169,7 @@ session first sends CONNECTs; the session's `signal` is logged.
 | --- | --- | --- |
 | `report-failure` | A REPORT with result 3 for a cookie that got direct endpoints in the last 10 min | Candidate. The REPORT layout is read from upstream `structs.h`, but upstream only logs the result and never says what it means. Value 3 is `nr_pingtimeout` if the SDK sends its `NegotiateResult` enum (success 0); if it sends 1/0 for success/failure, 3 never occurs and the signal never fires. No false positive under either reading |
 | `retry` | The same pair negotiates again within 10 min of an earlier handoff, unless a game report or a QR join proved it connected, or one client is open (below) | Candidate: a failed join is typically retried by the player. A game that negotiates for every match (Spy vs Spy, below) and proves nothing gets its rematches relayed, which costs bandwidth but still connects |
+| `unusable-private` | Both clients are behind one public address and their private addresses are not distinct LAN addresses (either outside 10/8, 172.16/12, 192.168/16, or both the same), so exchanging them cannot connect ([one public address](#one-public-address)) | Observed 2026-12-14: two WWE SmackDown! vs. Raw 2006 consoles in PCSX2's Sockets mode behind one router both report 192.0.2.100 and dropped every match |
 | `symmetric-nat` | Direct predicted to fail: both clients map each destination to a new port, or one does and the other's filtering is port-restricted or unknown (below) | Mapping: upstream's symmetric verdict, or (candidate) NN1/NN2/NN3 INITs from one client reaching two different server sockets from different source ports; needs natneg1/2 on different addresses. Prediction: candidate, from the client behavior below |
 
 **Prediction.** A client whose NAT maps each destination to a new port
@@ -208,10 +209,17 @@ endpoint the mapping contacted, so its reply is not counted
 (`TestAdaptiveSharedIPProbe`). With `REOPENEDSPY_NATNEG_SKIP_ERT` filtering
 stays `unknown`.
 
+### One public address
+
 Two clients behind **one public address** are sent each other's private
 addresses, which their public filtering says nothing about, so the old rule
 holds for them: either one symmetric means relay. Two consoles on one LAN
-behind a NAT that is not symmetric still go direct.
+behind a NAT that is not symmetric still go direct, unless their private
+addresses are unusable (`unusable-private`): emulators in PCSX2's Sockets
+mode all report 192.0.2.100, which is no LAN address and the same for both.
+Such a pair is relayed, as Black Hawk Down's two-emulator LAN test was with
+the relay forced. The game must negotiate in the first place; see
+[server browsing private addresses](sb.md#private-addresses) for SvR 2006.
 
 **Black Hawk Down (PS2) client** (online overlay `MISC/ONLINE.ASR`, natneg
 code `0x284c8`-`0x295f8`, read from client code):

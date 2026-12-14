@@ -352,8 +352,12 @@ func (svc *Service) serverData(st *v2State, e entry, push, full bool) []byte {
 	}
 	var privIP [4]byte
 	if v, ok := e.kv["localip0"]; ok {
-		flags |= privateIPFlag
 		privIP = privateAddr(v, e.ip)
+		// Without a private address a client behind the host's public IP negotiates
+		// instead of dialling 0.0.0.0 (docs/services/sb.md#private-addresses).
+		if privIP != [4]byte{} || ip4(st.sess.Peer) != e.ip {
+			flags |= privateIPFlag
+		}
 	}
 	var privPort uint16
 	if v, ok := e.kv["localport"]; ok {

@@ -116,7 +116,20 @@ pushes see every key.
 
 A server's `localip0` goes out as its private IP (flag 2) when it is a LAN
 address (10/8, 172.16/12, 192.168/16) or the server's public IP; any other
-address goes out as 0.0.0.0, still with the private port.
+address goes out as 0.0.0.0, still with the private port. To a requester
+behind the server's own public IP, such an address is left out (no flag 2).
+
+**Client** (SvR 2006, `0x5abb80`, `gspyLobbyPeerIsMustNatnegotiate`): a
+joiner skips NAT negotiation and dials the listed private address only when
+the entry has one and the host's public IP equals its own; otherwise it
+negotiates. Two consoles behind one router would dial 0.0.0.0, so the entry
+they see has no private address, they negotiate, and natneg relays them
+([one public address](natneg.md#one-public-address)). Without flag 2 the
+SDK keeps the private IP at 0 (`0x621008`) and a joiner names the staging
+room with the public port instead of the private one, which matches the
+host's name while the NAT keeps the port (PCSX2 behind a home router does).
+**Observed** on 2026-12-14: such a pair joined and launched, then dropped
+the match with no natneg traffic, before this rule.
 
 **Client** (WWE SmackDown! vs. Raw 2006 `OnlineMenu.bin`, loaded at
 `0x5a3a80`): the Peer SDK names a staging room after its host,
@@ -243,6 +256,9 @@ GetGameInfo*, HandleServerEventMsg) and `filter/*`. Intentional differences:
   retail GameSpy Arcade-era client.
 - Group lists (send groups) for a lobby game such as THPS (PS2).
 - Whether any client relies on the ICMP flag carrying a real address.
+- **Candidate:** two SvR 2006 consoles behind one router negotiate, are
+  relayed and finish a match once the entry they list has no private
+  address ([private addresses](#private-addresses)).
 - **Candidate:** SvR 2006 joins work under PCSX2's Sockets mode with the
   [rewritten private address](#private-addresses); no game uses a listed
   0.0.0.0 private address to connect (same-network players under PCSX2

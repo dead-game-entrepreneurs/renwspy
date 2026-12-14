@@ -19,6 +19,7 @@ const (
 	signalReport    = "report-failure"
 	signalRetry     = "retry"
 	signalSymmetric = "symmetric-nat"
+	signalPrivate   = "unusable-private"
 )
 
 // pairKey is a pair's two public addresses, in order.
@@ -223,6 +224,16 @@ func (s *Service) directFails(c0, c1 *client) bool {
 	return f != filterOpen && f != filterAddress
 }
 
+// privateUnusable: clients behind one public address are sent each other's
+// private addresses, which must be distinct LAN addresses (docs/services/natneg.md#one-public-address).
+func privateUnusable(c0, c1 *client) bool {
+	if c0.publicIP != c1.publicIP {
+		return false
+	}
+	a, b := c0.private.Addr(), c1.private.Addr()
+	return !a.IsValid() || !b.IsValid() || a == b || !a.IsPrivate() || !b.IsPrivate()
+}
+
 // directWorks: one client admits strangers on a mapping it keeps for every
 // destination, so direct opens (docs/services/natneg.md#adaptive-signals).
 func (s *Service) directWorks(c0, c1 *client) bool {
@@ -266,6 +277,9 @@ func (s *Service) chooseRoute(sess *session, now time.Time) bool {
 		}
 		if _, proved := s.adaptive.connected[key]; sess.signal == "" && !proved && s.directFails(c0, c1) {
 			sess.signal = signalSymmetric
+		}
+		if sess.signal == "" && privateUnusable(c0, c1) {
+			sess.signal = signalPrivate
 		}
 		s.adaptive.attempt(now, key, sess.cookie)
 	}

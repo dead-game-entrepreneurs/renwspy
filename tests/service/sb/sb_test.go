@@ -260,6 +260,22 @@ func TestV2PrivateAddresses(t *testing.T) {
 	}
 }
 
+// A requester behind the host's public IP gets no unusable private address,
+// so its game negotiates (and can be relayed) instead of dialling 0.0.0.0.
+func TestV2PrivateAddressSamePublicIP(t *testing.T) {
+	f := start(t, sb.Options{})
+	f.add(t, 1, "127.0.0.1:6500", map[string]string{"hostname": "pcsx2", "localip0": "192.0.2.100"}, false)
+	f.add(t, 2, "127.0.0.1:6501", map[string]string{"hostname": "lan", "localip0": lanAddr}, false)
+	c := dialV2(t, f.v2)
+	c.write(listRequest("gmtest", "gmtest", c.chal, "", `\hostname`, 0))
+	_, _, servers := c.list(t)
+	require.Len(t, servers, 2)
+	assert.Equal(t, byte(64), servers[0].flags, "no private address")
+	assert.Empty(t, servers[0].extra)
+	assert.Equal(t, byte(64|16|2), servers[1].flags, "a LAN address stays")
+	assert.Equal(t, []byte{10, 0, 0, 7}, servers[1].extra)
+}
+
 // A probed server that supports NAT negotiation is listed for it with
 // PreferNatNeg: a probe from the master's network says little (docs/services/sb.md).
 func TestV2PreferNatNeg(t *testing.T) {

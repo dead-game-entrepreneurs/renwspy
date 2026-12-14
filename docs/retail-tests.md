@@ -8,7 +8,8 @@ candidate). Record results there, with the game, disc or build, and date.
 
 - [QR](services/qr.md#retail-tests) and [server browsing](services/sb.md#retail-tests):
   whether SvR 2006 joins work under PCSX2 with the private address listed
-  as 0.0.0.0
+  as 0.0.0.0, and whether two consoles behind one router are relayed into
+  a match
 - [NAT negotiation](services/natneg.md#retail-tests) and the [relay](services/relay.md#retail-tests):
   most important is whether games accept a relay endpoint in CONNECT
   (observed for Black Hawk Down, PS2); then the adaptive prediction's
