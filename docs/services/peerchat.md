@@ -223,6 +223,26 @@ Limits (upstream `Peer.h`): flood weight per command (`NICK` 150, `JOIN` and
 over 1024 bytes when no more input is buffered also disconnects. Registration
 timeout 60 s, ping timeout 300 s.
 
+### Staging rooms
+
+A new staging room (`#GSP!<gamename>!<name>`, at least two `!`) is `+r`
+unless chanprops set its modes. Under `+r` the creator's join adds the
+temporary "Staging room - Creator record" usermode, which makes every user
+from the creator's IP op (`MODE #room +o <creator>` from `SERVER`, `@` in
+`NAMES`). Chanprops for a matching mask replace the modes, so a record
+for `#GSP!*` must include `r` to keep this.
+
+The Peer SDK treats the staging room's op as the host. **Client:** the SvR
+2005 overlay accepts a launch (`GML` as a UTM, or `@@@GML ...` as a
+`PRIVMSG`, at `0x52fb10`) only from a player whose Peer flag `0x20` is set
+(`0x52f690` calling `0x536b30`), and sets that flag from chat op status
+(`0x536360`). **Observed** on 2026-12-14, before rooms were `+r`: hosts
+sent the launch (their `b_flags` became `srhg`), then left chat for the
+match, while joiners stayed in the room and went back to the room list. The
+hosts gave up after 25 to 85 s and signed in again. **Upstream:** a channel
+starts with no modes (`tasks/Channel.cpp`, `CreateChannel`) and only a
+chanprops record makes it `+r` (`tasks/Perform_UserJoinChannel.cpp`).
+
 ## Collaborators
 
 - **Accounts** (`Deps.Accounts`): `LoginUniquenick`, `LoginEmail`,
@@ -336,6 +356,8 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
 - `USER` without a username or realname registers, for GameSpy's plain
   `chatConnect`. Upstream answered `461` (`server/Peer.cpp`) or `468`
   (`server/commands/handle_user.cpp`).
+- Staging rooms are `+r` by default, so their creator is op
+  ([staging rooms](#staging-rooms)). Upstream needed a chanprops record.
 
 ## Retail tests
 
@@ -353,9 +375,11 @@ Candidates read from upstream code, not yet confirmed with a retail game:
 
 Candidates read from client code (WWE SmackDown! vs. Raw, `SLUS_210.60`):
 
-- **Candidate:** the original server accepted the empty `USER` of a plain
-  `chatConnect`, and SvR 2005 continues normally once welcomed. Which state
-  sends SvR 2005 down that path (after a match, and whether at sign-in) is
-  not traced.
+- **Observed** on 2026-12-14: once welcomed, the plain `chatConnect`
+  continues. A host opens it right after launching a match, sends nothing
+  on it, and quits it when the match ends. Matches with an op host are not
+  yet observed.
+- **Candidate:** once the host is op, the joiner follows the launch into the
+  match ([staging rooms](#staging-rooms)).
 - **Candidate:** consoles accept the generated `X<ip>X|0` username of such a
   user, for example when it hosts a staging room.

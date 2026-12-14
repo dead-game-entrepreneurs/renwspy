@@ -226,6 +226,30 @@ func TestReport(t *testing.T) {
 	assert.Empty(t, title.Lobbies)
 }
 
+// The staging room's creator is op, so the joiner's Peer SDK accepts its
+// launch; without chanprops for #GSP!, rooms were +r-less and nobody was op.
+func TestStagingRoomCreatorIsOp(t *testing.T) {
+	s := start(t, pc.Options{})
+	host, joiner := cryptClient(t, s), cryptClient(t, s)
+	host.register("Host")
+	joiner.register("Joiner")
+	host.send("JOIN #GSP!gmtest!Mroom")
+	host.until(" 366 ")
+	assert.Contains(t, host.line(), " MODE #gsp!gmtest!mroom +o Host")
+	host.send("MODE #GSP!gmtest!Mroom")
+	assert.Contains(t, host.line(), " 324 Host #gsp!gmtest!mroom +r")
+	joiner.send("JOIN #GSP!gmtest!Mroom")
+	names := joiner.until(" 353 ")
+	assert.Contains(t, names[len(names)-1], ":@Host ")
+
+	// Lobbies are not staging rooms.
+	joiner.send("JOIN #GSP!gmtest")
+	joiner.until(" 366 ")
+	joiner.send("MODE #GSP!gmtest")
+	mode := joiner.until(" 324 ")
+	assert.True(t, strings.HasSuffix(mode[len(mode)-1], " 324 Joiner #gsp!gmtest +"), mode[len(mode)-1])
+}
+
 // overlay serves fixed keys for profile 42, as the Peer SDK names it in the
 // username ("X<ip>X|42").
 type overlay map[string]string

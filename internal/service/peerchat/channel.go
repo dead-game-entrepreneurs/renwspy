@@ -172,7 +172,9 @@ func (so *Service) createChannel(name string, creator *user) *channel {
 			}
 		}
 	case strings.HasPrefix(c.name, "#gsp!") && strings.Count(c.name, "!") >= 2:
-		c.kind = roomStaging
+		// +r makes the creator op, which the Peer SDK reads as the host;
+		// chanprops may override it (docs/services/peerchat.md#staging-rooms).
+		c.kind, c.modes = roomStaging, cmUserCreated
 	}
 	if p := so.effectiveChanprops(c.name); p != nil {
 		so.applyChanprops(c, p, false)
