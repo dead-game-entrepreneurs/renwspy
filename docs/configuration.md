@@ -89,6 +89,7 @@ and none without the `web` service.
 | `REOPENEDSPY_BHD_STATS` | `true` | Black Hawk Down leaderboards, rank slots and snapshot processing ([leaderboards.md](games/blkhwkdnps2/leaderboards.md)) |
 | `REOPENEDSPY_MKA_STATS` | `true` | Mortal Kombat: Armageddon match stats and its stats site (rankings, player stats, news from `reopenedspy-news` or the admin API); `false` serves OpenSpy's stub pages ([mkarmps2](games/mkarmps2/README.md)) |
 | `REOPENEDSPY_MKA_PROOFS` | `true` | Count a Mortal Kombat: Armageddon report only when its `aut_0` proves its sender (needs `REOPENEDSPY_PASSWORD_KEY_FILE`; [proofs](games/mkarmps2/README.md#proofs)) |
+| `REOPENEDSPY_SVR06_STATS` | `true` | WWE SmackDown! vs. RAW 2006 match records, its My Record slot and rankings pages ([smackdn2ps2](games/smackdn2ps2/README.md)) |
 | `REOPENEDSPY_MKD_STATS` | `true` | Mortal Kombat: Deception match stats and its stats site; `false` serves OpenSpy's stub pages ([mkdeceptionps2](games/mkdeceptionps2/README.md)) |
 | `REOPENEDSPY_MKD_PROOFS` | `true` | Count a Mortal Kombat: Deception report only when its `auth_0` proves its sender (needs `REOPENEDSPY_PASSWORD_KEY_FILE`) |
 | `REOPENEDSPY_SNAPSTATS_POLL` | `30s` (else `REOPENEDSPY_BHD_STATS_POLL`) | Sweep for gstats snapshots the [stats processor](services/snapstats.md) was not pushed |

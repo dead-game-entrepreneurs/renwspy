@@ -22,6 +22,7 @@ import (
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/kombat"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkarmps2"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkdeceptionps2"
+	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/smackdn2ps2"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/srow2pc"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/ut2004"
@@ -510,6 +511,9 @@ func (p *process) wireSnapStats(w *wiring) {
 		}
 		maps.Copy(rules, mkarmps2.Rulesets(proofs))
 	}
+	if w.set.boolean("REOPENEDSPY_SVR06_STATS", true) {
+		maps.Copy(rules, smackdn2ps2.Rulesets())
+	}
 	if w.set.boolean("REOPENEDSPY_MKD_STATS", true) {
 		var proofs kombat.ProofChecker
 		if w.set.boolean("REOPENEDSPY_MKD_PROOFS", true) {
@@ -563,6 +567,12 @@ func (p *process) wireWeb(w *wiring) error {
 	if w.set.boolean("REOPENEDSPY_BHD_STATS", true) {
 		for _, site := range blkhwkdnps2.Sites {
 			statsPages[site.Path] = blkhwkdnps2.NewLeaderboard(rt.Log, p.o.Store, site)
+		}
+	}
+	if w.set.boolean("REOPENEDSPY_SVR06_STATS", true) {
+		rankings := smackdn2ps2.NewRankings(rt.Log, p.o.Store)
+		for _, path := range smackdn2ps2.Paths {
+			statsPages[path] = rankings
 		}
 	}
 	statsOpts := gamestats.Options{Pages: statsPages}
