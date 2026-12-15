@@ -236,14 +236,14 @@ func (Rules) Persist(data json.RawMessage) ([]snapstats.Slot, error) {
 	return []snapstats.Slot{{Type: RecordSlot.Type, Index: RecordSlot.Index, Data: RecordData(page)}}, nil
 }
 
-// RecordData is the My Record text: overall keys, then T-prefixed title-match
-// keys, ending in a NUL for the client's strlen (docs/games/smackdn2ps2/README.md#my-record).
+// RecordData is the My Record text: every key the client looks up and no
+// trailing backslash, or its lookup never ends (docs/games/smackdn2ps2/README.md#my-record).
 func RecordData(p Page) []byte {
 	var b strings.Builder
 	for _, block := range []struct {
 		prefix string
 		r      Record
-	}{{"", p.Overall}, {"T", p.Title}} {
+	}{{"", p.Overall}, {"T", p.Title}, {"P", Record{}}} {
 		r := block.r
 		for _, kv := range []struct {
 			key string
@@ -253,7 +253,6 @@ func RecordData(p Page) []byte {
 			fmt.Fprintf(&b, `\%s%s\%d`, block.prefix, kv.key, kv.n)
 		}
 	}
-	b.WriteString(`\`)
 	return append([]byte(b.String()), 0)
 }
 

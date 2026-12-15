@@ -1,6 +1,7 @@
 package smackdn2ps2_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"maps"
@@ -116,7 +117,76 @@ func TestRecords(t *testing.T) {
 		Type: 3, Index: 60}, time.Time{})
 	require.NoError(t, err)
 	assert.Equal(t, `\FNUM\4\PNT\24\WNUM\2\LNUM\0\ENUM\1\DNUM\0\TNUM\1\RNUM\0\MRNUM\2\WPER\500`+
-		`\TFNUM\0\TPNT\0\TWNUM\0\TLNUM\0\TENUM\0\TDNUM\0\TTNUM\0\TRNUM\0\TMRNUM\0\TWPER\0\`+"\x00", string(slot.Data))
+		`\TFNUM\0\TPNT\0\TWNUM\0\TLNUM\0\TENUM\0\TDNUM\0\TTNUM\0\TRNUM\0\TMRNUM\0\TWPER\0`+
+		`\PFNUM\0\PPNT\0\PWNUM\0\PLNUM\0\PENUM\0\PDNUM\0\PTNUM\0\PRNUM\0\PMRNUM\0\PWPER\0`+"\x00", string(slot.Data))
+}
+
+// clientLookup ports the client's key lookup (0x5dd4a0), reading past the
+// buffer as the console would; ok is false when it would not stop.
+func clientLookup(key string, buf []byte) (value string, found, ok bool) {
+	at := func(i int) byte {
+		if i >= 0 && i < len(buf) {
+			return buf[i]
+		}
+		return 'A'
+	}
+	p, n, inValue := 0, len(buf), true
+	for steps := 0; ; steps++ {
+		if steps > 10*len(buf)+100 {
+			return "", false, false
+		}
+		if n == 0 {
+			return "", false, true
+		}
+		if at(p) == '\\' {
+			p, n, inValue = p+1, n-1, !inValue
+		}
+		match := !inValue
+		for i := 0; match && i < len(key); i++ {
+			match = at(p+i) == key[i]
+		}
+		if match {
+			break
+		}
+		p, n = p+1, n-1
+	}
+	for at(p) != '\\' {
+		p, n = p+1, n-1
+	}
+	var out []byte
+	for {
+		p, n = p+1, n-1
+		c := at(p)
+		if c == '\\' || n < 1 || len(out) > 30 {
+			return string(out), true, true
+		}
+		out = append(out, c)
+	}
+}
+
+// TestRecordParses: every key the My Record parser (0x5e0250) reads is found,
+// and a key that is missing still ends the lookup (it hung on a trailing \).
+func TestRecordParses(t *testing.T) {
+	data := smackdn2ps2.RecordData(smackdn2ps2.Page{Overall: smackdn2ps2.Record{Matches: 12, Points: 34, Wins: 5, Losses: 6,
+		Draws: 1, DQs: 2, Disconnects: 3, Streak: 4, Longest: 7}})
+	text := data[:bytes.IndexByte(data, 0)] // the client passes strlen
+	want := map[string]string{"FNUM": "12", "PNT": "34", "WNUM": "5", "LNUM": "6", "ENUM": "1", "DNUM": "2",
+		"TNUM": "3", "RNUM": "4", "MRNUM": "7", "WPER": "416"}
+	for _, prefix := range []string{"", "T", "P"} {
+		for _, key := range []string{"FNUM", "PNT", "WNUM", "LNUM", "ENUM", "DNUM", "TNUM", "RNUM", "MRNUM", "WPER"} {
+			v, found, ok := clientLookup(prefix+key, text)
+			require.True(t, ok && found, prefix+key)
+			if prefix == "" {
+				assert.Equal(t, want[key], v, key)
+			} else {
+				assert.Equal(t, "0", v, prefix+key)
+			}
+		}
+	}
+	_, found, ok := clientLookup("XNUM", text)
+	assert.True(t, ok && !found, "a missing key ends")
+	_, _, ok = clientLookup("XNUM", append(text, '\\'))
+	assert.False(t, ok, "the port reproduces the hang on a trailing backslash")
 }
 
 // TestTitleDisconnectPair: a title match's disconnect sends BFLG 0 then BFLG 1;

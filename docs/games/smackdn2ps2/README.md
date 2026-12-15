@@ -88,15 +88,27 @@ server writes it from the page:
 ```
 \FNUM\<matches>\PNT\<points>\WNUM\<wins>\LNUM\<losses>\ENUM\<draws>\DNUM\<DQs>
 \TNUM\<disconnects>\RNUM\<streak>\MRNUM\<longest streak>\WPER\<win % x10>
-\TFNUM\...\TWPER\<the same for title matches>\ followed by a NUL
+\TFNUM\...\TWPER\<the same for title matches>
+\PFNUM\0...\PWPER\0 followed by a NUL
 ```
 
 The screen shows two blocks, "Overall Online Record" and "Online Title
 Match Record", each with W-L-D, DQ, Disconnect % (`TNUM`/`FNUM`), Winning
 Streak, Longest Win Streak and Win % (the client computes it itself up to 20
 matches). Star rank counts the win thresholds 15, 40, 70, 110 and 150. The
-client also parses a `P`-prefixed block it never shows; it is not sent.
-**Observed** on 2026-12-14: before this, the screen showed nothing.
+client also parses a `P`-prefixed block it never shows; it is sent as zeros.
+
+**Every key, no trailing backslash.** The parser looks up each of the 30
+keys with `0x5dd4a0`, which steps two bytes at a backslash and stops only
+when its remaining length is exactly 0 (**client**). A key that is missing
+scans to the end of the text, and if the last byte is a backslash the length
+goes from 1 to -1 and the scan runs on past the buffer: the console hangs.
+**Observed** on 2026-12-15: MY PROFILE froze with the `P` block left out and
+a trailing backslash. Lobby star ranks use the same parser on other players'
+slot 60. The tests carry a port of the lookup.
+
+**Observed** on 2026-12-14: before the server wrote slot 60, the screen
+showed nothing.
 
 ## Rankings
 
