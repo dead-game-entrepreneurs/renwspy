@@ -8,9 +8,9 @@ web service. `REOPENEDSPY_SVR06_STATS=false` turns all three off.
 
 Evidence labels: **client** = read from client code (online overlay
 `OnlineMenu.bin`, decompressed from `BIN/BIN.PAC` and loaded at `0x5a3a80`,
-unless marked `SLUS_212.86`); **text** = the game's US English text table in
-`misc_menu.bin`; **observed** = a production run; **candidate** = a
-server-side choice nothing in the client fixes. Chat, staging rooms and NAT
+unless marked `SLUS_212.86`) or its data (board names come from the US
+English text table in `misc_menu.bin`); **observed** = a production run;
+**candidate** = a server-side choice nothing in the client fixes. Chat, staging rooms and NAT
 negotiation for this game are on the service pages ([peerchat login
 nicks](../../services/peerchat.md#login-nicks), [member
 order](../../services/peerchat.md#member-order), [natneg one public
@@ -34,15 +34,22 @@ then per participant i: \PID<i>\..\RES<i>\..\PNT<i>\..\SID<i>\0\BNM0<i>\..\BPT0<
 | `MCNT` | participants |
 | `PID<i>` | profile ID; 0 for the empty partner of a disconnect report |
 | `RES<i>` | 1 win, 2 loss, 0 draw, 3 a one-point loss (taken as a DQ, **candidate**), 4 disconnect |
-| `PNT<i>` | points by result: 10 win, 2 loss, 4 draw, 1 for `RES` 3, 0 for a disconnect |
-| `BNM0<i>`, `BPT0<i>` | title matches: the name and prestige of the best championship that player staked; empty and 0 otherwise |
+| `PNT<i>` | points by result (table `0x635b10`): 10 win, 2 loss, 4 draw, 1 for `RES` 3, 0 for a disconnect |
+| `BNM0<i>`, `BPT0<i>` | title matches: the name and prestige of the highest-prestige championship that player staked (`0x5eeaf0`); empty and 0 otherwise |
 
-`PFLG`, `PPV` and `SID<i>` are always 0. MATCH_N_S is the only event.
+`PFLG`, `PPV` and `SID<i>` are always 0 (**client** `0x5c0240`, `0x5b1b20`,
+`0x5de320`). MATCH_N_S is the only event.
+
+A report is counted only if its `MCNT` is 1 to 8 and every participant's
+`RES` is 0 to 4, its `PNT` is the client's points for that `RES` and its
+`BPT0<i>` is not negative; anything else is marked processed and not counted.
+**Candidate:** the limit of 8 participants.
 
 **Disconnect reports.** On sign-in a console whose last match ended without
 a result reports it itself: `MCNT` 2, itself with `RES` 4 and a partner with
 `PID` 0 and `RES` 4, once more with `BFLG` 1 if it was a title match
-(**client** `0x5b1b20`). **Observed** on 2026-12-14: such reports, and full
+(**client** `0x5b1b20`). Such a pair is one match: the `BFLG` 1 copy
+counts in the title record only. **Observed** on 2026-12-14: such reports, and full
 reports from the host only (one per match, `PNT` 10 against 2 for a 1v1
 win; `RES` 3 with `PNT` 1 against a win).
 
@@ -58,14 +65,16 @@ disconnects as a share of matches).
 
 Title matches also keep **defenses**: a title match won while staking a
 championship (`BNM0<i>` set) is a defense; the current run resets when a
-staked title match is not won, the total never does. The championship last
-staked and its prestige are kept for the prestige ranking. **Candidate:**
-the client has two defense boards, "Title Defenses" and "Total Title
-Defenses", and nothing says how the server told them apart.
+staked title match is not won, the total never does. The championship in the
+player's latest staked report and its prestige are kept for the prestige
+ranking. **Candidate:** all of this; the client has two defense boards,
+"Title Defenses" and "Total Title Defenses", and nothing says how the server
+told them apart.
 
-A report naming the same participants, results and `BFLG` as one counted in
-the last two minutes is taken as the other console's copy and skipped.
-**Candidate:** only hosts have been seen reporting.
+A report naming the same participants and results as one counted in the
+last two minutes is taken as the other console's copy and skipped, unless it
+is the `BFLG` 1 half of a disconnect pair. **Candidate:** only hosts have
+been seen reporting.
 
 ## My Record
 
@@ -108,7 +117,7 @@ to `gamestats.gamespy.com`, always with `SNO=0&CNT=100`:
 | 10 | 11 | `TR_202.asp?RNO=4` | Total Title Defenses | all defenses (title record) | the defenses |
 | 11 | 12 | `TR_203.asp?RNO=1` | Title Value/Prestige | prestige | (tab row, below) |
 
-Ties are broken by wins, then profile ID, and share a rank. Boards list
+Ties are broken by wins, then profile ID, and share a rank (**candidate**). Boards list
 everyone with a match (title boards: a title match), the win percentage board
 those with at least 20.
 
@@ -147,3 +156,5 @@ Names are uniquenicks; spaces become `_` in space-separated rows.
   and the total.
 - **Candidate:** a 1v1 is reported by the host only (both consoles' reports
   would be merged within two minutes).
+- **Candidate:** a disconnect counts as a played match and ends the win
+  streak; ties share a rank, ordered by wins then profile ID.

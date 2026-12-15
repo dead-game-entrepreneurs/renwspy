@@ -153,7 +153,8 @@ func (h *Rankings) Body(ctx context.Context, typ int, pid int64, sno, cnt int) (
 	if cnt <= 0 || cnt > maxRows {
 		cnt = maxRows
 	}
-	rows := listed[min(sno, len(listed)):min(sno+cnt, len(listed))]
+	start := min(sno, len(listed))
+	rows := listed[start : start+min(cnt, len(listed)-start)]
 	for _, pl := range append([]*player{own}, rows...) {
 		pl.name = h.name(ctx, pl.pid)
 	}

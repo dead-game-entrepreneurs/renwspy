@@ -3,6 +3,7 @@ package smackdn2ps2_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -51,6 +52,12 @@ func setup(t *testing.T) *fixture {
 // now, so identical reports here are always one match reported twice.
 func (f *fixture) report(t *testing.T, title bool, entries ...string) {
 	t.Helper()
+	f.reportData(t, title, nil, entries...)
+}
+
+// reportData is report with keys overridden.
+func (f *fixture) reportData(t *testing.T, title bool, override map[string]string, entries ...string) {
+	t.Helper()
 	data := map[string]string{"EVENT": "MATCH_N_S", "PID": entries[0], "BFLG": "0", "PFLG": "0", "PPV": "0",
 		"MCNT": fmt.Sprint(len(entries) / 5)}
 	if title {
@@ -61,6 +68,7 @@ func (f *fixture) report(t *testing.T, title bool, entries ...string) {
 		data["PID"+n], data["RES"+n], data["PNT"+n], data["BNM0"+n], data["BPT0"+n] = entries[i], entries[i+1], entries[i+2], entries[i+3], entries[i+4]
 		data["SID"+n] = "0"
 	}
+	maps.Copy(data, override)
 	ctx := context.Background()
 	id, err := f.store.CreateGameSnapshot(ctx, smackdn2ps2.GameID, int(f.a), "192.0.2.10:6500", "")
 	require.NoError(t, err)
@@ -109,6 +117,38 @@ func TestRecords(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, `\FNUM\4\PNT\24\WNUM\2\LNUM\0\ENUM\1\DNUM\0\TNUM\1\RNUM\0\MRNUM\2\WPER\500`+
 		`\TFNUM\0\TPNT\0\TWNUM\0\TLNUM\0\TENUM\0\TDNUM\0\TTNUM\0\TRNUM\0\TMRNUM\0\TWPER\0\`+"\x00", string(slot.Data))
+}
+
+// TestTitleDisconnectPair: a title match's disconnect sends BFLG 0 then BFLG 1;
+// the pair is one match overall and one title match.
+func TestTitleDisconnectPair(t *testing.T) {
+	f := setup(t)
+	a := id(f.a)
+	f.report(t, false, a, "4", "0", "", "0", "0", "4", "0", "", "0")
+	f.report(t, true, a, "4", "0", "", "0", "0", "4", "0", "", "0")
+	f.report(t, true, a, "4", "0", "", "0", "0", "4", "0", "", "0") // repeated
+
+	p := f.page(t, f.a)
+	assert.Equal(t, smackdn2ps2.Record{Matches: 1, Disconnects: 1}, p.Overall)
+	assert.Equal(t, smackdn2ps2.Record{Matches: 1, Disconnects: 1}, p.Title)
+}
+
+// TestInvalidReports: results, points and prestige the client never sends are
+// not counted, and later reports still are.
+func TestInvalidReports(t *testing.T) {
+	f := setup(t)
+	a, b := id(f.a), id(f.b)
+	f.report(t, false, a, "1", "-10", "", "0", b, "2", "2", "", "0")
+	f.report(t, false, a, "99", "10", "", "0", b, "2", "2", "", "0")
+	f.report(t, false, a, "", "4", "", "0", b, "2", "2", "", "0")
+	f.report(t, true, a, "1", "10", "Synth Gold", "-5", b, "2", "2", "", "0")
+	f.reportData(t, false, map[string]string{"MCNT": "9"}, a, "1", "10", "", "0", b, "2", "2", "", "0")
+
+	_, err := f.store.PlayerProgress(context.Background(), smackdn2ps2.GameID, f.a, smackdn2ps2.PageKey)
+	require.Error(t, err, "nothing counted")
+
+	f.report(t, false, a, "1", "10", "", "0", b, "2", "2", "", "0")
+	assert.Equal(t, 1, f.page(t, f.a).Overall.Wins)
 }
 
 // TestTitleMatches: BFLG 1 reports fill the title record, defenses and belt.
@@ -181,6 +221,11 @@ func TestRankings(t *testing.T) {
 	header, rows = parse(t, f.get(t, smackdn2ps2.PathTR201+"?PID="+a+"&RNO=1&SNO=1&CNT=1"))
 	assert.Equal(t, []string{"3", "1", "1", "1"}, header)
 	assert.Equal(t, "2 "+a+" Alpha 2 1 1 0 1 0 500", rows[1])
+
+	// A start past any int sum is clamped, not overflowed.
+	header, rows = parse(t, f.get(t, smackdn2ps2.PathTR201+"?PID="+a+"&RNO=1&SNO=9223372036854775807&CNT=100"))
+	assert.Equal(t, []string{"3", "9223372036854775807", "100", "0"}, header)
+	assert.Len(t, rows, 1, "own row only")
 
 	assert.Equal(t, "ERROR:1\nCHKSUM:0\nLENGTH:0\n", f.get(t, smackdn2ps2.PathTR201+"?PID="+a+"&RNO=7&SNO=0&CNT=100"))
 }

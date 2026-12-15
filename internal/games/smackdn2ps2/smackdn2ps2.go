@@ -1,9 +1,9 @@
-// Package smackdn2ps2 is WWE SmackDown! vs. RAW 2006 (PS2): player records
-// summed from its MATCH_N_S reports, the My Record slot and the TR_20x
-// rankings (docs/games/smackdn2ps2/README.md).
+// Package smackdn2ps2 is WWE SmackDown! vs. RAW 2006 (PS2): match records, My
+// Record and rankings (docs/games/smackdn2ps2/README.md).
 package smackdn2ps2
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -30,6 +30,16 @@ const (
 	resLoss       = 2
 	resDQ         = 3 // a one-point loss, taken as a DQ
 	resDisconnect = 4
+)
+
+// pointsFor is the client's PNT for each RES (table 0x635b10; 0 for a disconnect).
+var pointsFor = map[int]int{resDraw: 4, resWin: 10, resLoss: 2, resDQ: 1, resDisconnect: 0}
+
+// maxPrestige bounds BPT0<i>, a championship's prestige; maxParticipants
+// bounds MCNT (a server choice).
+const (
+	maxPrestige     = 1 << 20
+	maxParticipants = 8
 )
 
 // duplicateWindow: a report naming the same players and results within it is
@@ -94,10 +104,12 @@ type Page struct {
 	Recent   []Seen `json:"recent,omitempty"`
 }
 
-// Seen is a recently counted match, for spotting a second report of it.
+// Seen is a recently counted match, for spotting a second report of it;
+// Title is set once its title record is counted.
 type Seen struct {
-	Key  string `json:"key"`
-	Time int64  `json:"time"`
+	Key   string `json:"key"`
+	Time  int64  `json:"time"`
+	Title bool   `json:"title,omitempty"`
 }
 
 // DecodePage reads a stored page; nil is an empty page.
@@ -125,13 +137,35 @@ func Rulesets() map[int]snapstats.Ruleset { return map[int]snapstats.Ruleset{Gam
 // PageKey is the record page.
 func (Rules) PageKey() string { return PageKey }
 
-// Accept counts match reports.
-func (Rules) Accept(r snapstats.Round) bool { return r.Game["EVENT"] == "MATCH_N_S" }
+// Accept counts match reports whose results, points and prestige are ones
+// the client sends.
+func (Rules) Accept(r snapstats.Round) bool {
+	if r.Game["EVENT"] != "MATCH_N_S" {
+		return false
+	}
+	n, ok := number(r.Game["MCNT"])
+	if !ok || n < 1 || n > maxParticipants {
+		return false
+	}
+	for i := range n {
+		s := strconv.Itoa(i)
+		res, okRes := number(r.Game["RES"+s])
+		pnt, okPnt := number(r.Game["PNT"+s])
+		want, known := pointsFor[res]
+		if !okRes || !okPnt || !known || pnt != want {
+			return false
+		}
+		if bpt, ok := number(cmp.Or(r.Game["BPT0"+s], "0")); !ok || bpt < 0 || bpt > maxPrestige {
+			return false
+		}
+	}
+	return true
+}
 
 // Players are the report's participants with a profile; a disconnect
 // report's partner (PID 0) is left out.
 func (Rules) Players(r snapstats.Round) []snapstats.Player {
-	n := min(atoi(r.Game["MCNT"]), 8)
+	n := min(atoi(r.Game["MCNT"]), maxParticipants)
 	var out []snapstats.Player
 	for i := range n {
 		s := strconv.Itoa(i)
@@ -155,16 +189,27 @@ func (rl Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) 
 	if err != nil {
 		return nil, err
 	}
-	t := r.Time.Unix()
-	key := matchKey(r, rl.Players(r))
-	for _, s := range page.Recent {
-		if s.Key == key && abs(t-s.Time) <= int64(duplicateWindow/time.Second) {
+	t, title := r.Time.Unix(), r.Game["BFLG"] == "1"
+	key, overall := matchKey(rl.Players(r)), true
+	for i := range page.Recent {
+		s := &page.Recent[i]
+		if s.Key != key || abs(t-s.Time) > int64(duplicateWindow/time.Second) {
+			continue
+		}
+		if s.Title || !title {
 			return json.Marshal(page)
 		}
+		// The BFLG 1 half of a disconnect pair: the title record only.
+		s.Title, overall = true, false
+		break
 	}
 	res, points := atoi(p.Keys["RES"]), atoi(p.Keys["PNT"])
-	page.Overall.add(res, points)
-	if r.Game["BFLG"] == "1" {
+	if overall {
+		page.Overall.add(res, points)
+		page.Recent = append(page.Recent, Seen{Key: key, Time: t, Title: title})
+		page.Recent = page.Recent[max(0, len(page.Recent)-8):]
+	}
+	if title {
 		page.Title.add(res, points)
 		if belt := strings.TrimSpace(p.Keys["BNM"]); belt != "" {
 			page.Belt, page.Prestige = belt, atoi(p.Keys["BPT"])
@@ -176,8 +221,6 @@ func (rl Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) 
 			}
 		}
 	}
-	page.Recent = append(page.Recent, Seen{Key: key, Time: t})
-	page.Recent = page.Recent[max(0, len(page.Recent)-8):]
 	return json.Marshal(page)
 }
 
@@ -215,18 +258,23 @@ func RecordData(p Page) []byte {
 }
 
 // matchKey names a report by its participants and their results.
-func matchKey(r snapstats.Round, players []snapstats.Player) string {
+func matchKey(players []snapstats.Player) string {
 	parts := make([]string, 0, len(players))
 	for _, p := range players {
 		parts = append(parts, strconv.FormatInt(p.ProfileID, 10)+":"+p.Keys["RES"])
 	}
 	slices.Sort(parts)
-	return r.Game["BFLG"] + "|" + strings.Join(parts, ",")
+	return strings.Join(parts, ",")
 }
 
 func atoi(s string) int {
-	n, _ := strconv.Atoi(strings.TrimSpace(s))
+	n, _ := number(s)
 	return n
+}
+
+func number(s string) (int, bool) {
+	n, err := strconv.Atoi(strings.TrimSpace(s))
+	return n, err == nil
 }
 
 func abs(n int64) int64 {
