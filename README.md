@@ -1,9 +1,11 @@
 # ReOpenedSpy
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/png/logo-horizontal-dark-1200.png">
-  <img src="assets/png/logo-horizontal-1200.png" alt="ReOpenedSpy multiplayer network" width="600">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/png/logo-horizontal-dark-1200.png">
+    <img src="assets/png/logo-horizontal-1200.png" alt="ReOpenedSpy multiplayer network" width="600">
+  </picture>
+</p>
 
 A revival of GameSpy's online services, so unmodified games can find
 servers, sign in, chat and play online again. The name says what it is:
