@@ -79,10 +79,26 @@ func (s *Service) nickEmail(ctx context.Context, l NickEmail) (storage.User, sto
 	return u, ps[0], nil
 }
 
-// AuthNickEmail checks a password for a nick and email (search \check\,
-// peerchat). Errors: ErrNoSuchUser, ErrNickInvalid, ErrInvalidCredentials.
+// autoNick creates the nick a proved nick@email sign-in named when the user
+// has no profile in its namespace; otherwise it returns p and err unchanged.
+func (s *Service) autoNick(ctx context.Context, u storage.User, l NickEmail, p storage.Profile, err error) (storage.Profile, error) {
+	np, ok, aerr := s.AutoProfile(ctx, u, l.NamespaceID, l.Nick)
+	switch {
+	case aerr != nil:
+		return storage.Profile{}, aerr
+	case ok:
+		return np, nil
+	}
+	return p, err
+}
+
+// AuthNickEmail checks a password for a nick and email (search \check\, peerchat),
+// with AutoProfile. Errors: ErrNoSuchUser, ErrNickInvalid, ErrInvalidCredentials.
 func (s *Service) AuthNickEmail(ctx context.Context, l NickEmail, password string) (storage.User, storage.Profile, error) {
 	u, p, err := s.nickEmail(ctx, l)
+	if errors.Is(err, ErrNickInvalid) && l.Nick != "" && PasswordMatches(u, password) {
+		p, err = s.autoNick(ctx, u, l, p, err)
+	}
 	if err != nil {
 		return storage.User{}, storage.Profile{}, err
 	}
@@ -163,10 +179,14 @@ func (s *Service) finish(u storage.User, p storage.Profile, pwMD5, user string, 
 		Session: s.NewSession(u.ID, p.ID, app, 0)}, nil
 }
 
-// ProofNickEmail is GP's nick@email login. Errors: ErrNoSuchUser,
-// ErrNickInvalid, ErrInvalidCredentials.
+// ProofNickEmail is GP's nick@email login, with AutoProfile once the proof holds.
+// Errors: ErrNoSuchUser, ErrNickInvalid, ErrInvalidCredentials.
 func (s *Service) ProofNickEmail(ctx context.Context, l NickEmail, c Challenge, app string) (GPLogin, error) {
 	u, p, err := s.nickEmail(ctx, l)
+	if errors.Is(err, ErrNickInvalid) && l.Nick != "" &&
+		gp.Proof(u.PasswordMD5, gp.NickEmailUser(u.PartnerCode, l.Nick, u.Email), c.Client, c.Server) == c.Response {
+		p, err = s.autoNick(ctx, u, l, p, err)
+	}
 	if err != nil {
 		return GPLogin{}, err
 	}

@@ -36,6 +36,8 @@ and none without the `web` service.
 | `REOPENEDSPY_PREAUTH_KEY_FILE` | generated per run | RSA key signing pre-auth tickets (PEM PKCS#1/PKCS#8, or base64 DER as upstream) |
 | `REOPENEDSPY_PASSWORD_KEY_FILE` | unset (MD5 only) | 32-byte key (raw, hex or base64) encrypting passwords for proofs that need them ([accounts](services/accounts.md#passwords)) |
 | `REOPENEDSPY_SESSION_TTL` | `6h` | Auth session lifetime |
+| `REOPENEDSPY_AUTO_PROFILES` | `true` | Create a missing profile when a signed-in user asks for a namespace they have none in ([accounts](services/accounts.md#automatic-profiles)) |
+| `REOPENEDSPY_PROFILE_NICK_SUFFIXES` | unset | `namespace:suffix` pairs, comma-separated (`17:-tk`): suffixes dropped from names copied into a new profile |
 
 ## Master server, NAT negotiation and relay
 

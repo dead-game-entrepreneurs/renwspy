@@ -16,7 +16,8 @@ candidate). Record results there, with the game, disc or build, and date.
   symmetric-mapping check, filtering classes and direct-failure prediction
   on real symmetric and carrier-grade NATs
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
-  [search](services/search.md#retail-tests)
+  [search](services/search.md#retail-tests): notably GameSpy Arcade with an
+  automatic profile, and whether Civilization IV adds `-tk` to names
 - [gstats](services/gstats.md#retail-tests) (notably which games send a
   password proof in `\authp\`, and SvR 2006's backslash keyed blob reads) and [CD key](services/cdkey.md#retail-tests)
 - [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.

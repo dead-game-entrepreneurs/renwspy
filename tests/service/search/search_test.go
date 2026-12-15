@@ -24,10 +24,12 @@ type env struct {
 	store *storage.Memory
 }
 
-func setup(t *testing.T) *env {
+func setup(t *testing.T) *env { return setupWith(t, accounts.Options{}) }
+
+func setupWith(t *testing.T, opts accounts.Options) *env {
 	store := storage.NewMemory()
 	rt := servicetest.Runtime(t, "presence", store)
-	acc, err := accounts.New(store, servicetest.Logger(), accounts.Options{})
+	acc, err := accounts.New(store, servicetest.Logger(), opts)
 	require.NoError(t, err)
 	svc := search.New(rt, search.Deps{Accounts: acc, Lists: store}, search.Options{})
 	return &env{t: t, addr: servicetest.ServeTCP(t, rt, svc), acc: acc, store: store}
@@ -113,6 +115,47 @@ func TestValidCheckNicks(t *testing.T) {
 	require.Equal(t, `\nr\260\ndone\`, reply)
 	reply, _ = e.ask(`\nicks\\email\aria@mail`)
 	require.Equal(t, `\error\\err\1\fatal\\errmsg\Unexpected data was received from the server.`, reply)
+}
+
+// TestNicksAutoProfile is GameSpy Arcade adding an account made in a game
+// with its own namespace (docs/services/accounts.md#automatic-profiles).
+func TestNicksAutoProfile(t *testing.T) {
+	e := setupWith(t, accounts.Options{AutoProfiles: true, NickSuffixes: map[int]string{17: "-tk"}})
+	civ := e.register("tails@mail", "tails-tk", "tails-tk", 17)
+	arcade := `\nicks\\email\tails@mail\passenc\` + gpwire.EncodePassword("secret1") +
+		`\namespaceid\1\partnerid\0\gamename\gslive`
+
+	reply, _ := e.ask(`\nicks\\email\tails@mail\pass\wrong\namespaceid\1`)
+	require.Equal(t, `\nr\260\ndone\`, reply)
+	ps, err := e.acc.ProfilesOfUser(context.Background(), civ.UserID, -1)
+	require.NoError(t, err)
+	require.Len(t, ps, 1, "nothing created without the password")
+
+	reply, _ = e.ask(arcade)
+	require.Equal(t, `\nr\0\nick\tails\uniquenick\tails\ndone\`, reply, "copied without the suffix")
+	reply, _ = e.ask(arcade)
+	require.Equal(t, `\nr\0\nick\tails\uniquenick\tails\ndone\`, reply, "made once")
+	ps, err = e.acc.ProfilesOfUser(context.Background(), civ.UserID, 1)
+	require.NoError(t, err)
+	require.Len(t, ps, 1)
+
+	e.register("held@mail", "x", "brom", 1)
+	e.register("brom@mail", "brom", "brom", 7)
+	reply, _ = e.ask(`\nicks\\email\brom@mail\pass\secret1\namespaceid\1`)
+	require.True(t, strings.HasPrefix(reply, `\nr\0\nick\brom\uniquenick\brom_`), "a taken uniquenick gets a free variant: "+reply)
+
+	reply, _ = e.ask(`\nicks\\email\brom@mail\pass\secret1\namespaceid\0`)
+	require.Equal(t, `\nr\0\nick\brom\uniquenick\\ndone\`, reply, "namespace 0 has no uniquenicks")
+
+	reply, _ = e.ask(`\check\\nick\cora\email\tails@mail\pass\secret1\namespaceid\13`)
+	require.True(t, strings.HasPrefix(reply, `\cur\0\pid\`), "check names the nick to create: "+reply)
+	reply, _ = e.ask(`\check\\nick\ghost\email\tails@mail\pass\secret1\namespaceid\13`)
+	require.Equal(t, `\cur\3586`, reply, "only the first profile in a namespace")
+
+	off := setup(t)
+	off.register("aria@mail", "aria", "aria", 17)
+	reply, _ = off.ask(`\nicks\\email\aria@mail\pass\secret1\namespaceid\1`)
+	require.Equal(t, `\nr\0\ndone\`, reply, "off: upstream's empty list")
 }
 
 func TestNewUserAndSuggestions(t *testing.T) {

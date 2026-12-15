@@ -89,6 +89,26 @@ func (s *settings) ip(name string, def netip.Addr) netip.Addr {
 	return a
 }
 
+// intMap reads "key:value" pairs separated by commas, such as "17:-tk,7:_x";
+// nil when unset.
+func (s *settings) intMap(name string) map[int]string {
+	v, ok := s.raw(name)
+	if !ok {
+		return nil
+	}
+	out := map[int]string{}
+	for _, pair := range strings.Split(v, ",") {
+		k, val, found := strings.Cut(strings.TrimSpace(pair), ":")
+		n, err := strconv.Atoi(k)
+		if !found || err != nil || n < 0 || val == "" {
+			s.fail(name, "comma-separated number:text pairs such as 17:-tk", v)
+			return nil
+		}
+		out[n] = val
+	}
+	return out
+}
+
 // file reads a text file named by a setting, or "" when unset.
 func (s *settings) file(name string) string {
 	path, ok := s.raw(name)

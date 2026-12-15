@@ -30,6 +30,7 @@ type Accounts interface {
 	Profile(ctx context.Context, id int64) (storage.Profile, error)
 	FindProfiles(ctx context.Context, q storage.ProfileQuery) ([]storage.Profile, error)
 	ProfilesOfUser(ctx context.Context, userID int64, namespaceID int) ([]storage.Profile, error)
+	AutoProfile(ctx context.Context, u storage.User, namespaceID int, nick string) (storage.Profile, bool, error)
 	SuggestUniquenicks(ctx context.Context, preferred string, namespaceID, n int) ([]string, error)
 }
 
@@ -306,6 +307,7 @@ func (sv *Service) nicks(ctx context.Context, s *service.Session, m kv.Message) 
 		return reply(s, `\nr\`+strconv.Itoa(int(gp.ErrLogin))+`\ndone\`, false)
 	}
 	var ps []storage.Profile
+	var uid int64
 	var aerr error
 	err := s.Storage(ctx, func(ctx context.Context) error {
 		u, err := sv.deps.Accounts.AuthUser(ctx, l, pw)
@@ -313,14 +315,22 @@ func (sv *Service) nicks(ctx context.Context, s *service.Session, m kv.Message) 
 			aerr = err
 			return nil
 		}
-		ps, err = sv.deps.Accounts.ProfilesOfUser(ctx, u.ID, ns)
+		uid = u.ID
+		if ps, err = sv.deps.Accounts.ProfilesOfUser(ctx, u.ID, ns); err != nil || len(ps) > 0 {
+			return err
+		}
+		p, ok, err := sv.deps.Accounts.AutoProfile(ctx, u, ns, "")
+		if ok {
+			ps = []storage.Profile{p}
+		}
 		return err
 	})
 	if err == nil {
 		err = aerr
 	}
 	if err != nil {
-		s.Log.Info("search nicks rejected", "user_id", l.ID, "reason", err.Error())
+		s.Log.Info("search nicks rejected", "user_id", l.ID, "namespaceid", ns, "partnercode", l.PartnerCode,
+			"reason", err.Error())
 		return reply(s, `\nr\`+strconv.Itoa(int(loginCode(err)))+`\ndone\`, false)
 	}
 	var b strings.Builder
@@ -329,7 +339,7 @@ func (sv *Service) nicks(ctx context.Context, s *service.Session, m kv.Message) 
 		b.WriteString(`\nick\` + p.Nick + `\uniquenick\` + p.Uniquenick)
 	}
 	b.WriteString(`\ndone\`)
-	s.Log.Info("search nicks", "user_id", l.ID, "profiles", len(ps))
+	s.Log.Info("search nicks", "user_id", uid, "namespaceid", ns, "partnercode", l.PartnerCode, "profiles", len(ps))
 	return reply(s, b.String(), false)
 }
 

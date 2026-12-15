@@ -155,7 +155,9 @@ func (p *process) adminNews(features map[int]*news.Posts) error {
 // wireAccounts creates the process's one accounts service, shared by every
 // runtime that signs players in.
 func (p *process) wireAccounts(w *wiring) error {
-	opts := accounts.Options{SessionTTL: w.set.duration("REOPENEDSPY_SESSION_TTL", 0)}
+	opts := accounts.Options{SessionTTL: w.set.duration("REOPENEDSPY_SESSION_TTL", 0),
+		AutoProfiles: w.set.boolean("REOPENEDSPY_AUTO_PROFILES", true),
+		NickSuffixes: w.set.intMap("REOPENEDSPY_PROFILE_NICK_SUFFIXES")}
 	if path, ok := w.set.raw("REOPENEDSPY_PREAUTH_KEY_FILE"); ok {
 		signer, err := accounts.LoadSigner(path)
 		if err != nil {
