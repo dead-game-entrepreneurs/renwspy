@@ -39,6 +39,12 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(inspect(images / "header.jpg"), [])
             (images / "header.png").write_bytes(b"\xff\xd8\xff\xe0" + bytes(range(256)))
             self.assertEqual(inspect(images / "header.png"), [(0, "image content does not match its extension")])
+            brand = root / "assets" / "png"
+            brand.mkdir(parents=True)
+            (brand / "emblem.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(range(256)))
+            self.assertEqual(inspect(brand / "emblem.png"), [])
+            (brand / "emblem.jpg").write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(range(256)))
+            self.assertEqual(inspect(brand / "emblem.jpg"), [(0, "image content does not match its extension")])
             (root / "header.jpg").write_bytes(b"\xff\xd8\xff\xe0" + bytes(range(256)))
             self.assertEqual(inspect(root / "header.jpg"), [(0, "unreadable or non-text artifact")])
             fixture.write_text("Use documentation address 192.0.2.10 and loopback 127.0.0.1.")

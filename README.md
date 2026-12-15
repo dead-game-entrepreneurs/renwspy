@@ -1,5 +1,10 @@
 # ReOpenedSpy
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/png/logo-horizontal-dark-1200.png">
+  <img src="assets/png/logo-horizontal-1200.png" alt="ReOpenedSpy multiplayer network" width="600">
+</picture>
+
 A revival of GameSpy's online services, so unmodified games can find
 servers, sign in, chat and play online again. The name says what it is:
 [OpenSpy](https://github.com/openspy), the long-running GameSpy replacement,
@@ -43,6 +48,9 @@ Games with their own code:
 | Saints Row 2 | PC | `srow2pc` | SAKE upload hook |
 
 [Adding a game](docs/architecture.md#adding-a-game) is usually one catalog row.
+
+Patches and launchers that point a game at ReOpenedSpy can use the logos and
+"powered by" badges in [assets](assets/README.md).
 
 ## Running a server
 

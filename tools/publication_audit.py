@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 
-PUBLIC_DIRS = ("cmd", "internal", "tests", "scripts", "tools", "deploy", "docs", ".github")
+PUBLIC_DIRS = ("cmd", "internal", "tests", "scripts", "tools", "deploy", "docs", "assets", ".github")
 PUBLIC_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", ".coderabbit.yaml", "THIRD_PARTY_NOTICES.md", "LICENSE",
                 "compose.yaml", "Dockerfile", ".dockerignore", ".gitignore", ".env.example", "go.mod", "go.sum")
 PATTERNS = {
@@ -33,7 +33,7 @@ DOCUMENTATION_NETWORKS = tuple(ipaddress.IPv4Network(value) for value in
                               "10.0.0.0/24",
                               # Multicast: rejected-address test cases, never infrastructure.
                               "224.0.0.0/4"))
-# README and documentation images: docs/images/*.jpg|*.png whose bytes are that format.
+# README, documentation and brand images (docs/images/, assets/): *.jpg|*.png whose bytes are that format.
 IMAGE_SIGNATURES = {".jpg": b"\xff\xd8\xff", ".jpeg": b"\xff\xd8\xff", ".png": b"\x89PNG\r\n\x1a\n"}
 FORBIDDEN_SUFFIXES = (".pem", ".key", ".pfx", ".p12", ".iso", ".ovl", ".umd", ".ps2", ".pcap", ".pcapng", ".log", ".raw", ".pyc", ".bin", ".irx", ".img", ".p2s", ".elf", ".soz", ".unpacked", ".lin", ".data")
 
@@ -58,7 +58,8 @@ def inspect(path: Path) -> list[tuple[int, str]]:
     if path.is_symlink():
         return [(0, "symlink requires separate review")]
     signature = IMAGE_SIGNATURES.get(path.suffix.lower())
-    if signature and path.parent.name == "images" and path.parent.parent.name == "docs":
+    image_dir = (path.parent.name == "images" and path.parent.parent.name == "docs") or "assets" in path.parts[:-1]
+    if signature and image_dir:
         with path.open("rb") as image:
             if image.read(len(signature)) == signature:
                 return []
