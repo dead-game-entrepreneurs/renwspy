@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 AQUA, EMERALD = (6, 167, 226), (45, 196, 105)
 ROOT = Path(__file__).resolve().parent.parent / "assets"
@@ -98,11 +98,24 @@ def for_dark(img: Image.Image, keep_left: int = 0) -> Image.Image:
     gray = (hi - lo) < 0.62 * np.maximum(hi, 1)
     gray[:, :keep_left] = False
     lum = rgb @ np.array([0.299, 0.587, 0.114])
-    light = np.clip(205 + (lum - 40) * 0.7, 0, 255)[..., None] * np.array([0.93, 0.97, 1.0])
-    rgb = np.where(gray[..., None], np.clip(light, 0, 255), rgb)
-    # Soft grey shadows would turn into a glow once lightened; fade them instead.
-    a = np.where(gray & (a < 140), a * 0.35, a)
-    return Image.fromarray(np.dstack([rgb, a]).round().astype(np.uint8), "RGBA")
+    # Only the opaque slate strokes and a thin band around them change; shadows and the
+    # aqua and green letters' edges keep their colors, so nothing grows a light halo.
+    body = gray & (a >= 230) & (lum < 170)
+    band = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+    tint = np.array([0.93, 0.97, 1.0])
+    light = np.clip(205 + (lum - 40) * 0.7, 0, 255)[..., None] * tint
+    slate = band & (gray | (lum < 110))  # the strokes' dark navy outline is slate too
+    core = slate & (a >= 230)
+    edge = slate & (a < 230)  # anti-aliasing: one even silver, not amplified JPEG noise
+    rgb = np.where(core[..., None], light, rgb)
+    rgb = np.where(edge[..., None], 222 * tint, rgb)
+    # The letters' light bevel rim vanishes on white but outlines them on dark: pull the edge in 2 px.
+    eroded = np.asarray(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(float)
+    rows = np.nonzero((a[:, keep_left:] > 40).any(axis=1))[0]
+    gaps = np.nonzero(np.diff(rows) > 4)[0]
+    stop = rows[gaps[0]] + 3 if len(gaps) else a.shape[0]  # the thin tagline stays as it is
+    a[:stop, keep_left:] = eroded[:stop, keep_left:]
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).round().astype(np.uint8), "RGBA")
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
