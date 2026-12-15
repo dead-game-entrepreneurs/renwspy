@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Saves the game service container's logs, which Docker deletes with the container; installed as
+# ~/reopenedspy-service/bin/save-logs and run before every recreate (docs/deployment.md#logs).
+set -euo pipefail
+umask 077
+base=$(cd -- "$(dirname -- "$0")/.." && pwd)
+logs=$base/shared/logs
+keep_days=14
+id=$(docker inspect --format '{{.Id}}' reopenedspy-game-service-1 2>/dev/null) || {
+  echo 'No game service container; no logs to save'
+  exit 0
+}
+install -d -m 0700 "$logs"
+short=${id:0:12}
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+# A container saved before continues from its last save's start: files overlap by seconds at most.
+since=()
+last=$({ ls -- "$logs"/game-service-*Z-"$short".jsonl.gz 2>/dev/null || true; } | sort | tail -n 1)
+if [[ -n $last ]]; then
+  t=${last##*/game-service-}
+  since=(--since "${t:0:4}-${t:4:2}-${t:6:2}T${t:9:2}:${t:11:2}:${t:13:2}Z")
+fi
+saved=$logs/game-service-$stamp-$short.jsonl.gz
+if [[ -e $saved ]]; then
+  echo "Game service logs already saved this second: $saved"
+  exit 0
+fi
+partial=$(mktemp "$logs/.partial.XXXXXX")
+trap 'rm -f -- "$partial"' EXIT
+docker logs "${since[@]}" "$id" 2>&1 | gzip > "$partial"
+mv -- "$partial" "$saved"
+find "$logs" -maxdepth 1 -name 'game-service-*.jsonl.gz' -mtime +$((keep_days - 1)) -delete
+echo "Saved game service logs: $saved"

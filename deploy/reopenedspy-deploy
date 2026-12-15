@@ -104,6 +104,15 @@ if [[ -n $external || -L $base/current ]] || docker volume inspect reopenedspy_r
   partial=
   echo "Pre-deploy backup: $predeploy/reopenedspy.dump"
 fi
+# Recreating the game service deletes its container's logs: bin/save-logs keeps them in shared/logs.
+save_logs() {
+  if [[ -x $base/bin/save-logs ]]; then
+    "$base/bin/save-logs" || echo 'Could not save the game service logs' >&2
+  else
+    echo "$base/bin/save-logs is not installed; the game service logs are not saved" >&2
+  fi
+}
+save_logs
 if running=$(docker inspect --format '{{.Image}}' reopenedspy-game-service-1 2>/dev/null); then
   docker tag "$running" reopenedspy-game-service:rollback
 fi
@@ -111,6 +120,7 @@ docker tag "reopenedspy-game-service:$revision" reopenedspy-game-service:local
 if ! compose "$release" up -d --no-build --wait --wait-timeout 120; then
   echo "Deployment of $revision failed; restoring $(basename "$previous")" >&2
   restored=
+  save_logs
   if docker image inspect reopenedspy-game-service:rollback >/dev/null 2>&1; then
     docker tag reopenedspy-game-service:rollback reopenedspy-game-service:local
     compose "$previous" up -d --no-build --wait --wait-timeout 120 && restored=1

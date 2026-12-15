@@ -8,7 +8,8 @@ why it ended. Packet-level detail is one setting away.
 `REOPENEDSPY_LOG_LEVEL` selects `debug`, `info` (default), `warn` or `error`.
 
 Logs contain client IP addresses and account names (nicks, unique nicks,
-profile IDs). Treat them like the database: keep them private. Passwords,
+profile IDs). Treat them like the database: keep them private (a deployed host
+keeps old game service logs for 14 days: [deployment](deployment.md#logs)). Passwords,
 password hashes, encrypted passwords and login proofs, players' e-mail addresses, message text, CD keys,
 keys, auth tokens (the admin token included) and tickets are never logged at any level. The one
 e-mail address logged is an admin's: the admin API's `actor`, which the

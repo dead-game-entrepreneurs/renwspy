@@ -42,6 +42,7 @@ secrets. On the host, generate the token there and never print it:
 cd ~/reopenedspy-service
 openssl rand -hex 32 | sudo install -o 10001 -g 10001 -m 0400 /dev/stdin shared/secrets/admin_token
 echo 'REOPENEDSPY_ADMIN_TOKEN_FILE=/secrets/admin_token' >> shared/.env
+bin/save-logs    # recreating the container deletes its logs (see Logs)
 bin/reopenedspy up -d --no-build --wait game-service
 ```
 
@@ -121,10 +122,12 @@ root-owned as `/usr/local/sbin/reopenedspy-deploy`. The script:
    `pg-client` instead, on every deployment. A revision that would switch
    between the bundled and an external database is refused: switch with
    `bin/reopenedspy` as described there;
-5. tags the running image `:rollback`, makes the new one `:local`, and runs
+5. saves the game service's logs with `bin/save-logs` (see [Logs](#logs)),
+   tags the running image `:rollback`, makes the new one `:local`, and runs
    `docker compose up -d --no-build --wait`;
-6. if the service is not healthy within 120 s, brings the previous release
-   back up. If that also fails, or there is no previous image, it writes
+6. if the service is not healthy within 120 s, saves the failed container's
+   logs and brings the previous release back up. If that also fails, or
+   there is no previous image, it writes
    `shared/recovery-required` naming the dump, and refuses every deployment
    until an operator restores it and removes the file. On success it points `current` at the release and keeps
    the ten newest pre-deploy dumps.
@@ -133,7 +136,7 @@ A deploy that changes the image restarts the game service: GP, peerchat and
 server-browsing connections drop and reconnect, and listed servers re-register
 with their next heartbeat. Games already connected peer to peer keep playing.
 After changing `deploy/reopenedspy-deploy`, copy it to `/usr/local/sbin/reopenedspy-deploy`
-by hand.
+by hand (and `deploy/reopenedspy-save-logs` to `bin/save-logs`).
 
 To restore after a failed migration, stop the game service, restore the
 pre-deploy dump the failed deployment printed (not the newest daily backup,
@@ -164,7 +167,8 @@ to (the previous image is `reopenedspy-game-service:rollback`).
 ### Host layout
 
 `~/reopenedspy-service/{releases/<revision>, current, shared/.env,
-shared/compose.local.yaml, bin/reopenedspy, bin/backup, backups/}`:
+shared/compose.local.yaml, shared/logs/, bin/reopenedspy, bin/backup,
+bin/save-logs, backups/}`:
 
 - [`bin/reopenedspy`](../deploy/reopenedspy) runs `docker compose --project-name reopenedspy
   --env-file shared/.env -f current/compose.yaml -f shared/compose.local.yaml`,
@@ -178,14 +182,17 @@ shared/compose.local.yaml, bin/reopenedspy, bin/backup, backups/}`:
 - `shared/compose.local.yaml` holds host-only Compose overrides. Production
   logs at `debug` (`REOPENEDSPY_LOG_LEVEL=debug`), so it raises the game service's
   log rotation to 10 files of 50 MB.
+- [`bin/save-logs`](../deploy/reopenedspy-save-logs) copies the game
+  service container's logs into `shared/logs/` before it is recreated (see
+  [Logs](#logs)).
 
 To set up a new host, as the deploy user (in the `docker` group):
 
 1. `mkdir -m 700 -p ~/reopenedspy-service/{releases,shared,bin,backups}`.
 2. Write `shared/.env` (mode 0600, as under [Configuration](#configuration))
    and `shared/compose.local.yaml`.
-3. Install `deploy/reopenedspy` as `bin/reopenedspy` and `deploy/reopenedspy-backup` as `bin/backup`,
-   and a cron entry such as
+3. Install `deploy/reopenedspy` as `bin/reopenedspy`, `deploy/reopenedspy-backup` as `bin/backup`
+   and `deploy/reopenedspy-save-logs` as `bin/save-logs`, and a cron entry such as
    `57 3 * * * <user> ~/reopenedspy-service/bin/backup >> ~/reopenedspy-service/shared/backup.log 2>&1`
    in `/etc/cron.d/reopenedspy-backup`.
 4. Install `deploy/reopenedspy-deploy` as root-owned `/usr/local/sbin/reopenedspy-deploy`,
@@ -198,6 +205,32 @@ To set up a new host, as the deploy user (in the `docker` group):
    `REOPENEDSPY_RACK_USER`.
 
 The first push to `main` after that deploys.
+
+### Logs
+
+The game service logs to Docker's `json-file` driver, rotated at 10 files
+of 50 MB in production, and `bin/reopenedspy logs game-service` reads them.
+Docker deletes those files with the container, and every deployment that
+changes the image recreates it, so before `docker compose up` (and again
+before a rollback) the deploy script runs `bin/save-logs`. It writes the
+container's logs, as `docker logs` prints them (one JSON object per line),
+to `shared/logs/game-service-<UTC save time>-<container ID>.jsonl.gz`. A
+container that was saved before is saved again only from that save's time
+on, so each file holds one stretch of logs; read a period with `zcat` or
+`zgrep`:
+
+```sh
+zgrep -h '"ip":"198.51.100.7"' shared/logs/game-service-20261215*.jsonl.gz | less
+```
+
+The saved files are kept for 14 days (each run of `bin/save-logs` deletes
+older ones); the running container's logs reach back to its creation or
+500 MB, whichever is shorter. Anything else that recreates or removes the
+container (`bin/reopenedspy up` after changing `shared/.env` or
+`compose.local.yaml`, `down`, `rm`) also deletes its logs: run
+`bin/save-logs` first. Logs contain client IPs and account names
+([logging](logging.md)): `shared/logs` is mode 0700 and its files 0600;
+never copy them into the repository.
 
 ## Using an external PostgreSQL
 
