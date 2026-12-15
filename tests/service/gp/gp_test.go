@@ -215,18 +215,28 @@ func TestNewUser(t *testing.T) {
 	require.Equal(t, "KEY1", e.keys.keys[pid])
 	c.login("aria", "aria@mail", "")
 
-	c2 := e.dial()
-	c2.send(`\newuser\\email\aria@mail\nick\x\password\secret1\uniquenick\ariau\namespaceid\1\id\3`)
-	m = c2.read()
+	// Each refusal is fatal and closes the connection (docs/services/gp.md#upstream).
+	refused := func(msg string) kv.Message {
+		t.Helper()
+		c := e.dial()
+		c.send(msg)
+		m := c.read()
+		require.True(t, m.Has("fatal"), m)
+		c.closed()
+		return m
+	}
+	m = refused(`\newuser\\email\aria@mail\nick\x\password\secret1\uniquenick\ariau\namespaceid\1\id\3`)
 	require.Equal(t, "516", m.Value("err"))
 	require.Equal(t, strconv.FormatInt(pid, 10), m.Value("pid"))
 	require.Equal(t, "3", m.Value("id"))
-	c2.send(`\newuser\\email\aria@mail\nick\y\password\wrong\namespaceid\1\id\4`)
-	require.Equal(t, "514", c2.read().Value("err"))
-	c2.send(`\newuser\\email\b@mail\nick\b\password\x\uniquenick\#no\namespaceid\1\id\5`)
-	require.Equal(t, "515", c2.read().Value("err"))
-	c2.send(`\newuser\\nick\b\password\x`)
-	require.Equal(t, "1", c2.read().Value("err"))
+	require.Equal(t, "514", refused(`\newuser\\email\aria@mail\nick\y\password\wrong\namespaceid\1\id\4`).Value("err"))
+	require.Equal(t, "515", refused(`\newuser\\email\b@mail\nick\b\password\x\uniquenick\#no\namespaceid\1\id\5`).Value("err"))
+	require.Equal(t, "1", refused(`\newuser\\nick\b\password\x`).Value("err"))
+
+	// After a refused name, a new connection registers another (TOCA Race Driver 3's retry).
+	c2 := e.dial()
+	c2.send(`\newuser\\email\b@mail\nick\B1234\password\x\uniquenick\B1234\namespaceid\1\id\1`)
+	require.Equal(t, "nur", c2.read().Command())
 
 	c3 := e.dial()
 	c3.send(`\newuser\\email\c@mail\nick\c\password\x\cdkey\K\gamename\nosuchgame\id\6`)
