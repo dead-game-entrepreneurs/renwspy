@@ -3,6 +3,7 @@ package gp_test
 import (
 	"bufio"
 	"context"
+	"io"
 	"net"
 	"strconv"
 	"strings"
@@ -109,11 +110,12 @@ func (c *client) readRaw() string {
 	return strings.TrimSuffix(s, `\final\`)
 }
 
+// closed requires the server to have closed the connection (EOF), not a timeout.
 func (c *client) closed() {
 	c.t.Helper()
 	c.c.SetReadDeadline(time.Now().Add(2 * time.Second))
 	_, err := c.r.ReadByte()
-	require.Error(c.t, err)
+	require.ErrorIs(c.t, err, io.EOF)
 }
 
 // login signs in with nick@email and checks the server's proof.

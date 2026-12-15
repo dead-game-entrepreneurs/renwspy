@@ -142,14 +142,26 @@ Differences on purpose:
   second `\pic\`).
 - **newuser** maps "email in use with another password" to 514 like
   search (upstream sent fatal 4).
-- **newuser errors are fatal** (upstream: 513 to 516 were not, and kept the
-  connection). The GP SDK sends `newuser` from inside `gpConnectNewUser`.
-  After a non-fatal error it drops the operation but leaves the connection
-  negotiating, so the next connect fails locally with `Invalid connection.`
-  and `gpGetErrorCode` still returns the old code. Only a `\fatal\` error
-  resets it. Read from client code: TOCA Race Driver 3 (PS2, SLUS-21182)
-  never calls `gpDisconnect`, so it shows the first error on every retry
-  without contacting the server.
+- **newuser errors are fatal**: 513 to 516 carry `\fatal\` and close the
+  connection. Upstream marks them non-fatal and keeps the connection
+  (read from upstream code: `code/SharedTasks/src/OS/GPShared.cpp`,
+  `gp_error_data`). Why, read from client code (TOCA Race Driver 3, PS2,
+  SLUS-21182, its GP SDK):
+  - The game registers with `gpConnectNewUser` (call at 0x004241b8), which
+    sends `\newuser\` during the connect handshake.
+  - On a non-fatal error the connect reply handler (0x0042b0c8) drops the
+    operation; only `\fatal\` sets the fatal flag that makes `gpiProcess`
+    (0x004287e8) disconnect. The connection stays negotiating (state 2).
+  - `gpiConnect` (0x0042a920) starts only from state 0 or 4 (4 resets
+    first). Otherwise it fails with `Invalid connection.` and sets the error
+    string, not the error code.
+  - On that failure the game reads `gpGetErrorCode` and reports it. Its
+    connect callback (0x00424bf0) also reads only the code, not the fatal
+    flag, so a fatal 516 shows the same message.
+
+  Observed under PCSX2 with SLUS-21182 on 2026-12-15, before this change:
+  after a 516, the game showed "in use" for two other names, and the server
+  received no traffic for them. Its GP connection stayed open.
 - **newprofile** creates the profile in the login's namespace (upstream:
   namespace 0); `replace` renames `oldnick` to `nick` (upstream deleted
   `oldnick` and renamed the current profile), creating when absent.

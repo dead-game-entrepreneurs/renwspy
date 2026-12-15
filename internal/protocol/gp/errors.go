@@ -140,8 +140,8 @@ var errorTable = map[ErrorCode]errorInfo{
 	ErrLoginBadLoginTicket:     {"The login ticket was unable to be validated.", true},
 	ErrLoginExpiredLoginTicket: {"The login ticket had expired and could not be used.", true},
 
-	// 513-516 are fatal here, not upstream: the GP SDK cannot retry otherwise
-	// (docs/services/gp.md#upstream).
+	// 513-516 are fatal here, not upstream (GPShared.cpp): the GP SDK cannot
+	// retry otherwise; evidence in docs/services/gp.md#upstream.
 	ErrNewUser:                  {"There was an error creating a new user.", true},
 	ErrNewUserBadNick:           {"A profile with that nick already exists.", true},
 	ErrNewUserBadPassword:       {"The password does not match the email address.", true},
