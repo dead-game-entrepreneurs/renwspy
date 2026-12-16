@@ -56,7 +56,7 @@ if [[ -n $bundled ]]; then
   docker volume create --label com.docker.compose.project=renwspy \
     --label com.docker.compose.volume=renwspy-postgres renwspy_renwspy-postgres > /dev/null
   docker run --rm --network none --entrypoint sh -v reopenedspy_reopenedspy-postgres:/from:ro \
-    -v renwspy_renwspy-postgres:/to postgres:18 -c 'cp -a /from/. /to/'
+    -v renwspy_renwspy-postgres:/to mirror.gcr.io/library/postgres:18 -c 'cp -a /from/. /to/'
 fi
 
 previous=$(readlink "$old/current")

@@ -10,7 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18
+        # Docker Hub's official images through Google's mirror: anonymous Hub pulls from runners get 429s.
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_PASSWORD: renwspy-test
         ports: ["5432:5432"]
@@ -73,7 +74,7 @@ jobs:
           compose=(docker compose -f compose.yaml --project-name renwspy-ci-external --env-file .env.example)
           trap '"${compose[@]}" logs --no-color game-service | tail -50; "${compose[@]}" down --volumes; docker rm -f renwspy-ci-external' EXIT
           docker run -d --name renwspy-ci-external -e POSTGRES_PASSWORD=superuser-fixture \
-            -p 127.0.0.1:55430:5432 postgres:18
+            -p 127.0.0.1:55430:5432 mirror.gcr.io/library/postgres:18
           for _ in $(seq 60); do docker exec renwspy-ci-external pg_isready -h 127.0.0.1 -U postgres -q && break; sleep 1; done
           docker exec -i renwspy-ci-external psql -v ON_ERROR_STOP=1 -q -U postgres <<'SQL'
           CREATE ROLE renwspy LOGIN PASSWORD 'role-fixture';

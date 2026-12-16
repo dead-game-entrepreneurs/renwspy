@@ -21,7 +21,7 @@ name: renwspy
 
 services:
   postgres:
-    image: postgres:18
+    image: mirror.gcr.io/library/postgres:18
     profiles: [postgres]
     restart: unless-stopped
     environment:
@@ -147,7 +147,7 @@ services:
   #   docker compose run --rm --no-deps -T pg-client \
   #     sh -c 'exec pg_dump -d "$RENWSPY_DATABASE_URL" -Fc' > renwspy.dump
   pg-client:
-    image: postgres:18
+    image: mirror.gcr.io/library/postgres:18
     network_mode: host
     profiles: [pg-client]
     user: postgres
