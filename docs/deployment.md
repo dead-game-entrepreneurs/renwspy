@@ -253,8 +253,9 @@ breaks before the host is moved. Move it once:
    - copies the bundled volume `reopenedspy_reopenedspy-postgres` to
      `renwspy_renwspy-postgres`, leaving the old one untouched;
    - moves `~/reopenedspy-service` to `~/renwspy-service`, renames the
-     `REOPENEDSPY_` keys in `shared/.env` and `shared/compose.local.yaml`
-     (keeping `*.pre-rename` copies), installs `bin/renwspy`, `bin/backup` and
+     `REOPENEDSPY_` keys in `shared/.env` and `shared/compose.local.yaml`, and
+     paths under `~/reopenedspy-service` in their values (keeping
+     `*.pre-rename` copies), installs `bin/renwspy`, `bin/backup` and
      `bin/save-logs`, and points `current` at the new revision;
    - renames the bundled database and role to `renwspy` (setting the role's
      password again from `POSTGRES_PASSWORD`) and starts the stack; on first

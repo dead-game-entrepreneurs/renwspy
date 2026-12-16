@@ -64,10 +64,10 @@ mv -- "$old" "$new"
 stage=$new/${stage##*/}
 printf '%s\n' "$previous" > "$new/shared/pre-rename-current"
 cp -p "$new/shared/.env" "$new/shared/.env.pre-rename"
-sed -i 's/REOPENEDSPY_/RENWSPY_/g' "$new/shared/.env"
+sed -i -e 's/REOPENEDSPY_/RENWSPY_/g' -e 's#/reopenedspy-service\([/"]\|$\)#/renwspy-service\1#g' "$new/shared/.env"
 if [[ -f $new/shared/compose.local.yaml ]]; then
   cp -p "$new/shared/compose.local.yaml" "$new/shared/compose.local.yaml.pre-rename"
-  sed -i 's/REOPENEDSPY_/RENWSPY_/g' "$new/shared/compose.local.yaml"
+  sed -i -e 's/REOPENEDSPY_/RENWSPY_/g' -e 's#/reopenedspy-service\([/"]\|$\)#/renwspy-service\1#g' "$new/shared/compose.local.yaml"
 fi
 install -m 0755 "$stage/deploy/renwspy" "$new/bin/renwspy"
 install -m 0755 "$stage/deploy/renwspy-backup" "$new/bin/backup"
