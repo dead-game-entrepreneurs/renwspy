@@ -5,5 +5,7 @@
 !cmd/**
 !internal/
 !internal/**
+!pkg/
+!pkg/**
 !LICENSE
 !THIRD_PARTY_NOTICES.md
