@@ -126,11 +126,15 @@ type Processor struct {
 	flush chan flushed
 }
 
-// flushed is a Flush request; done closes once the game is drained.
+// flushed is a Flush request; done gets the drain's outcome.
 type flushed struct {
 	gameID int
-	done   chan struct{}
+	done   chan error
 }
+
+// ErrNotFlushed is Flush's answer when a snapshot of the game failed to
+// apply (logged by the processor), so its pages may be behind.
+var ErrNotFlushed = errors.New("snapstats: snapshots not applied")
 
 // pushed is a completed snapshot handed over by gstats.
 type pushed struct {
@@ -187,20 +191,21 @@ func (p *Processor) SnapshotCompleted(_ context.Context, s storage.GameSnapshot)
 }
 
 // Flush has Run apply gameID's completed snapshots now, on its goroutine,
-// and waits until it has or ctx ends; a page read after it sees them.
+// and waits until it has (nil: a page read after it sees them), one fails
+// (ErrNotFlushed) or ctx ends.
 func (p *Processor) Flush(ctx context.Context, gameID int) error {
 	if !p.Handles(gameID) {
 		return nil
 	}
-	f := flushed{gameID: gameID, done: make(chan struct{})}
+	f := flushed{gameID: gameID, done: make(chan error, 1)}
 	select {
 	case p.flush <- f:
 	case <-ctx.Done():
 		return ctx.Err()
 	}
 	select {
-	case <-f.done:
-		return nil
+	case err := <-f.done:
+		return err
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -242,8 +247,11 @@ func (p *Processor) Run(ctx context.Context) error {
 			}
 			goto wait
 		case f := <-p.flush:
-			p.drain(ctx, f.gameID)
-			close(f.done)
+			if p.drain(ctx, f.gameID) {
+				f.done <- nil
+			} else {
+				f.done <- ErrNotFlushed
+			}
 			goto wait
 		case <-t.C:
 		}

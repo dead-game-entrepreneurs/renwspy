@@ -30,7 +30,8 @@ host ──\updgame\ done──▶ gstats ──push──▶ snapstats.Processo
   drain that game's backlog now and waits for it, for a web page that must
   show a result the client has just sent
   ([Sniper Elite](../games/sniperelpc/README.md#which-rows)). The caller bounds
-  the wait with ctx.
+  the wait with ctx; `ErrNotFlushed` reports a snapshot that failed to apply
+  (logged by the processor), so the game's pages may be behind.
 - **Unfinished snapshots.** A snapshot without a `done` update is kept for
   6 hours (`Options.Abandon`) and then marked processed without being
   applied. Games call `NewGame` at every round start but send the final

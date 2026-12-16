@@ -431,6 +431,9 @@ func TestFailingOlderBehindUnfinishedWindow(t *testing.T) {
 // returns, so a read right after sees them (Sniper Elite's own-row request).
 func TestFlush(t *testing.T) {
 	f := setup(t, countRules{})
+	// Only Flush may apply snapshots here: no sweep runs during the test.
+	f.proc = snapstats.New(nil, snapstats.Deps{Snapshots: f.store, Pages: f.flaky, Profiles: f.store, Persist: f.flaky},
+		snapstats.Options{Rulesets: map[int]snapstats.Ruleset{gameID: countRules{}}, PollInterval: time.Hour})
 	stopped, cancelStopped := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancelStopped()
 	require.NoError(t, f.proc.Flush(stopped, gameID+1), "a game without a ruleset needs nothing")
@@ -440,7 +443,11 @@ func TestFlush(t *testing.T) {
 	errc := make(chan error, 1)
 	go func() { errc <- f.proc.Run(ctx) }()
 	t.Cleanup(func() { cancel(); <-errc })
+	require.NoError(t, f.proc.Flush(ctx, gameID)) // Run is past its startup drain
+	f.flaky.failPersist.Store(1)
 	id := f.snapshot(t, map[string]string{"pid_0": strconv.FormatInt(f.a, 10), "k_0": "6"}, true) // not pushed
+	require.ErrorIs(t, f.proc.Flush(ctx, gameID), snapstats.ErrNotFlushed, "a snapshot that fails to apply is reported")
+	require.False(t, f.processed(t, id))
 	require.NoError(t, f.proc.Flush(ctx, gameID))
 	require.True(t, f.processed(t, id))
 	require.Equal(t, page{K: 6, Rounds: 1}, f.page(t, f.a))

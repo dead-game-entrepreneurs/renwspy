@@ -119,7 +119,10 @@ for, else the nearest end of the list (`0x4bbc5c`):
   none is) and every row tied with it, then returns that run of equal totals
   with one row either side. The aimed-for rank can be anywhere in such a
   run, so the reply widens past `rows` (up to 100) when the run is longer.
-  It pads to `rows` otherwise.
+  It pads to `rows` otherwise. A run of more than 98 equal totals cannot be
+  paged through: the client sends only a score, so every request inside it
+  gets the same first 100 rows. Totals are sums of mission points, so such
+  ties are not expected.
 - Windows move to stay inside the board. `rows` is capped at 100 (default
   20).
 - Pull request 27 returned the rows from S downward, so page up selected the
@@ -128,8 +131,10 @@ for, else the nearest end of the list (`0x4bbc5c`):
 **Fresh rows:** a request naming a player (`pid=P`, P > 0) first has the
 stats processor apply Sniper Elite's completed snapshots (`Flush`, waiting
 up to 2 s). That covers the row the results screen asks for right after
-sending its snapshot, the war record and own score. Board requests read
-what the processor has applied so far.
+sending its snapshot, the war record and own score. When a snapshot fails to
+apply or the wait runs out, the request answers HTTP 503, a failed download
+the player can retry, rather than a row that may miss the run just sent.
+Board requests read what the processor has applied so far.
 
 **War record** (`0x4b75a0`): each reply must be empty (`SnipeMission|`: no
 score, shown as "-") or exactly one row; anything after the first row trips

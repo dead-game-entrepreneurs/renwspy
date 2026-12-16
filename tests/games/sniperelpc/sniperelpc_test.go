@@ -297,3 +297,67 @@ func TestOwnRowAfterRun(t *testing.T) {
 	require.Equal(t, fmt.Sprintf("SnipeMission|1|Alpha|%d|1|2|3|4|5|6|7|8|9|10|11|12|13|14|321|", a),
 		f.get(t, fmt.Sprintf("%s?pid=%d&mission=6&rows=1", sniperelpc.PathMission, a)))
 }
+
+// failedFlush stands for a flush that failed or ran out of time.
+type failedFlush struct{ err error }
+
+func (f failedFlush) Flush(context.Context, int) error { return f.err }
+
+// TestOwnRowNotFlushed: a request naming a player answers 503, not a row
+// that may miss the run just sent, when the flush fails or times out.
+func TestOwnRowNotFlushed(t *testing.T) {
+	f := setup(t, "Alpha")
+	a := f.pids["Alpha"]
+	f.send(t, 0, run(a, 6, 321))
+	for _, err := range []error{snapstats.ErrNotFlushed, context.DeadlineExceeded} {
+		f.serve(t, f.store, failedFlush{err})
+		res := webtest.Do(t, http.MethodGet, fmt.Sprintf("%s%s?pid=%d&mission=6&rows=1", f.url, sniperelpc.PathMission, a), "")
+		require.Equal(t, http.StatusServiceUnavailable, res.Status, err.Error())
+		require.Equal(t, "SnipeScore|1|Alpha|"+id(a)+"|321|", f.get(t, sniperelpc.PathScore+"?pid=-1&rows=20"),
+			"boards that name no player read without a flush")
+	}
+}
+
+// TestPagingLongTies: a run of equal totals is returned whole with its
+// neighbours up to 100 rows. Past that the client, which sends only a score,
+// cannot page through it: the reply stays at the run's first 100 rows.
+func TestPagingLongTies(t *testing.T) {
+	scores := func(f *fixture, query string) (ranks []string) {
+		fields := strings.Split(strings.TrimPrefix(f.get(t, sniperelpc.PathScore+"?"+query), "SnipeScore|"), "|")
+		for i := 0; i+3 < len(fields); i += 4 {
+			ranks = append(ranks, fields[i])
+		}
+		return ranks
+	}
+	seq := func(from, to int) (out []string) {
+		for i := from; i <= to; i++ {
+			out = append(out, strconv.Itoa(i))
+		}
+		return out
+	}
+	nicks := func(n int) (out []string) {
+		for i := range n {
+			out = append(out, "P"+strconv.Itoa(i+1))
+		}
+		return out
+	}
+
+	f := setup(t, nicks(99)...)
+	for i := 1; i <= 99; i++ {
+		total := int64(300)
+		switch i {
+		case 1:
+			total = 500
+		case 99:
+			total = 100
+		}
+		f.send(t, 0, run(f.pids["P"+strconv.Itoa(i)], 1, total))
+	}
+	require.Equal(t, seq(1, 99), scores(f, "rows=20&score=300"), "97 tied: the run and both neighbours")
+
+	f = setup(t, nicks(101)...)
+	for i := 1; i <= 101; i++ {
+		f.send(t, 0, run(f.pids["P"+strconv.Itoa(i)], 1, 100))
+	}
+	require.Equal(t, seq(1, 100), scores(f, "rows=20&score=100"), "101 tied: capped at 100 rows")
+}

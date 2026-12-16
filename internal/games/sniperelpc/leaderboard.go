@@ -65,18 +65,13 @@ func NewLeaderboard(log *slog.Logger, store StatsStore, flush Flusher) *Leaderbo
 func (h *Leaderboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	h.log.Debug("sniper elite leaderboard request", "path", r.URL.Path, "query", r.URL.RawQuery)
-	if pid, err := strconv.ParseInt(q.Get("pid"), 10, 64); err == nil && pid > 0 && h.flush != nil {
-		ctx, cancel := context.WithTimeout(r.Context(), flushWait)
-		if err := h.flush.Flush(ctx, GameID); err != nil {
-			h.log.Debug("sniper elite runs not flushed", "err", err.Error())
-		}
-		cancel()
-	}
 	var body string
-	var err error
-	if r.URL.Path == PathMission {
+	err := h.fresh(r.Context(), q)
+	switch {
+	case err != nil:
+	case r.URL.Path == PathMission:
 		body, err = h.Mission(r.Context(), q)
-	} else {
+	default:
 		body, err = h.Score(r.Context(), q)
 	}
 	if err != nil {
@@ -86,6 +81,19 @@ func (h *Leaderboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/plain")
 	w.Write([]byte(body))
+}
+
+// fresh flushes the runs players just sent before a request naming a player.
+// A failed or slow flush is an error, answered 503 (a failed download the
+// player can retry), rather than a row that may miss the run just sent.
+func (h *Leaderboard) fresh(ctx context.Context, q url.Values) error {
+	pid, err := strconv.ParseInt(q.Get("pid"), 10, 64)
+	if err != nil || pid <= 0 || h.flush == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, flushWait)
+	defer cancel()
+	return h.flush.Flush(ctx, GameID)
 }
 
 // entry is one profile on a board.
