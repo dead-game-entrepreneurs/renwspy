@@ -116,6 +116,7 @@ PostgreSQL and memory implementations and one migration:
 | fesl | `0005_fesl.sql` | entitlements, object inventory |
 | sake | `0006_sake.sql` | web services: SAKE records, competition, stats sites |
 | news | `0008_news.sql`, `0010_news_admin.sql` | operator messages games fetch (announcements, MOTDs) with their language and last change, managed with `renwspy-news` or the admin API |
+| clubs | `0011_clubs.sql` | games' player clubs, their members and each profile's last club request ([Midnight Club 3](games/mclub3ps2/README.md#clubs)) |
 
 Profile and user IDs can be set on insert so an import of OpenSpy's
 database keeps the IDs games stored. Passwords are kept as their hex MD5,

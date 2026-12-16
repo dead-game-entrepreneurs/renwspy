@@ -92,6 +92,8 @@ and none without the `web` service.
 | `RENWSPY_MKD_STATS` | `true` | Mortal Kombat: Deception match stats and its stats site; `false` serves OpenSpy's stub pages ([mkdeceptionps2](games/mkdeceptionps2/README.md)) |
 | `RENWSPY_MKD_PROOFS` | `true` | Count a Mortal Kombat: Deception report only when its `auth_0` proves its sender (needs `RENWSPY_PASSWORD_KEY_FILE`) |
 | `RENWSPY_SVR06_STATS` | `true` | WWE SmackDown! vs. RAW 2006 match records, its My Record slot and rankings pages ([smackdn2ps2](games/smackdn2ps2/README.md)) |
+| `RENWSPY_MC3_STATS` | `true` | Midnight Club 3: DUB Edition stats from gstats snapshots and its `customgamequery.asp` leaderboards ([mclub3ps2](games/mclub3ps2/README.md)) |
+| `RENWSPY_MC3_CLUBS` | `true` | Midnight Club 3: DUB Edition clubs on `clanquery.asp` ([clubs](games/mclub3ps2/README.md#clubs)) |
 | `RENWSPY_SNAPSTATS_POLL` | `30s` (else `RENWSPY_BHD_STATS_POLL`) | Sweep for gstats snapshots the [stats processor](services/snapstats.md) was not pushed |
 
 Ports are listed in [ports.md](ports.md).

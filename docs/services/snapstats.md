@@ -96,6 +96,7 @@ type Ruleset interface {
 | Black Hawk Down, Team Sabre (PS2) | `blkhwkdnps2.Rules` | `stats` | rank, merit and medals, type 2 index 0 ([rank slot](../games/blkhwkdnps2/leaderboards.md#rank-slot)) |
 | Mortal Kombat: Armageddon (PS2, NTSC and PAL) | `kombat.Rules` with `mkarmps2.Game` | `mkstats` | none: the game reads its stats over HTTP ([stats site](../games/mkarmps2/README.md#stats-site)) |
 | WWE SmackDown! vs. RAW 2006 (PS2) | `smackdn2ps2.Rules` | `svr06_record` | My Record, type 3 index 60 ([smackdn2ps2](../games/smackdn2ps2/README.md#my-record)) |
+| Midnight Club 3: DUB Edition (PS2) | `mclub3ps2.Rules` | `mc3_stats` | none: the game reads its leaderboards over HTTP ([mclub3ps2](../games/mclub3ps2/README.md#stats)) |
 | Mortal Kombat: Deception (PS2, NTSC and PAL) | `kombat.Rules` with `mkdeceptionps2.Game` | `mkstats` | none, as Armageddon ([mkdeceptionps2](../games/mkdeceptionps2/README.md)) |
 
 BF2142 keeps its own processor (`internal/games/bf2142/stats`) for its

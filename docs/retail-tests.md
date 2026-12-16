@@ -52,6 +52,9 @@ candidate). Record results there, with the game, disc or build, and date.
   and the lobby shows the overlay's current stats; that every sign-in sends
   a profile snapshot; the stats screens and news; and the PAL disc
   (`mkdeceppalps2`)
+- [Midnight Club 3: DUB Edition](games/mclub3ps2/README.md#retail-tests):
+  the leaderboard screens with served values, the stat actions, every club
+  task, on the original disc and on Remix
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting

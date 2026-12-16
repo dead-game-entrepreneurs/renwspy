@@ -28,6 +28,7 @@ it unchanged and the mux routes by `Host` and path.
 | BF2142 stella | `games/bf2142/stats` | Stats site (`*.aspx`) and news XML |
 | Black Hawk Down news | `games/blkhwkdnps2` | ANNOUNCEMENTS list and messages (text) |
 | SvR 2006 rankings | `games/smackdn2ps2` | Rankings boards (text) |
+| Midnight Club 3 | `games/mclub3ps2` | Leaderboards and clubs (text) |
 | Mortal Kombat sites | `games/kombat` (Armageddon `games/mkarmps2`, Deception `games/mkdeceptionps2`) | Server info, player stats, rankings and news (XML and text) |
 
 ## Host names and routes
@@ -44,7 +45,7 @@ comments in gsa-motd-web `index.js`). A `*.` pattern matches any subdomain
 | `*.comp.pubsvs.gamespy.com` | all (`/ATLAS/...`) | `competition` |
 | `*.sake.gamespy.com` | `/SakeFileServer/upload.aspx`, `/SakeFileServer/download.aspx`, any other path for SOAP (`/SakeStorageServer/StorageServer.asmx`) | `sake` |
 | `motd.gamespy.com`, `*.motd.gamespy.com`, `gamespyarcade.com`, `www.gamespyarcade.com`, `www.gamespyid.com`, `webservices.gamespyid.com` | `/thug/`, `/thug2/`, `/thps7ps2/web/thaw_`, `/thugpc/`, `/thug2pc/`, `/thawpc/web/thaw_`, and the Mortal Kombat folders whose site is off (`/mkarmps2/`, `/mkarmpalps2/` with `RENWSPY_MKA_STATS=false`; `/mkdeceptionps2/`, `/mkdeceppalps2/` with `RENWSPY_MKD_STATS=false`) | `gamestats` |
-| `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | the same prefixes, `/blkhwkdnps2/bhd_score2.asp`, `/blkhwkdntsps2/bhdts_score2.asp`, `/smackdn2ps2/web/TR_201.asp`, `TR_202.asp` and `TR_203.asp` ([smackdn2ps2](../games/smackdn2ps2/README.md#rankings)) (on the MOTD hosts too) | `gamestats` |
+| `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | the same prefixes, `/blkhwkdnps2/bhd_score2.asp`, `/blkhwkdntsps2/bhdts_score2.asp`, `/smackdn2ps2/web/TR_201.asp`, `TR_202.asp` and `TR_203.asp` ([smackdn2ps2](../games/smackdn2ps2/README.md#rankings)), `/mclub3ps2/customgamequery.asp` and `clanquery.asp` ([mclub3ps2](../games/mclub3ps2/README.md)) (on the MOTD hosts too) | `gamestats` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkarmps2/`, `/mkarmpalps2/` | Mortal Kombat: Armageddon's site ([mkarmps2](../games/mkarmps2/README.md#stats-site)), through `Handlers.Extra` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkdeceptionps2/`, `/mkdeceppalps2/` | Mortal Kombat: Deception's site ([mkdeceptionps2](../games/mkdeceptionps2/README.md#stats-site)), through `Handlers.Extra` |
 | MOTD hosts | everything else (`/motd/`, `/software/`, `/users/`, `/aunit1.asp`, `/bundle.asp`, `/`) | `gsa` |

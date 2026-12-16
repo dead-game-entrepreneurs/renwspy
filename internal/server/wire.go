@@ -20,6 +20,7 @@ import (
 	bfstats "github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/blkhwkdnps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/kombat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mclub3ps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkdeceptionps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/smackdn2ps2"
@@ -514,6 +515,9 @@ func (p *process) wireSnapStats(w *wiring) {
 	if w.set.boolean("RENWSPY_SVR06_STATS", true) {
 		maps.Copy(rules, smackdn2ps2.Rulesets())
 	}
+	if w.set.boolean("RENWSPY_MC3_STATS", true) {
+		maps.Copy(rules, mclub3ps2.Rulesets())
+	}
 	if w.set.boolean("RENWSPY_MKD_STATS", true) {
 		var proofs kombat.ProofChecker
 		if w.set.boolean("RENWSPY_MKD_PROOFS", true) {
@@ -574,6 +578,12 @@ func (p *process) wireWeb(w *wiring) error {
 		for _, path := range smackdn2ps2.Paths {
 			statsPages[path] = rankings
 		}
+	}
+	if w.set.boolean("RENWSPY_MC3_STATS", true) {
+		statsPages[mclub3ps2.PathLeaderboard] = mclub3ps2.NewLeaderboard(rt.Log, p.o.Store)
+	}
+	if w.set.boolean("RENWSPY_MC3_CLUBS", true) {
+		statsPages[mclub3ps2.PathClubs] = mclub3ps2.NewClubs(rt.Log, p.o.Store)
 	}
 	statsOpts := gamestats.Options{Pages: statsPages}
 	if games := w.kombatGames(); len(games) > 0 {
