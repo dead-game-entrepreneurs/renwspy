@@ -174,9 +174,6 @@ func TestClubs(t *testing.T) {
 	require.Equal(t, "C 0 3 0\n", f.task(t, f.a, "task", "3", "version", "3", "clanname", "Night Crew",
 		"clanuniq", tag, "clanmotto", "ride", "clanurl", "example.net"))
 	require.Equal(t, "C 0 3 0\n", f.get(t, fmt.Sprintf("%s?event=5&pid=%d", mclub3ps2.PathClubs, f.a)), "answered again, not redone")
-	// The club was created but its result was never saved: the retry still succeeds.
-	require.NoError(t, f.store.SetClubTask(ctx, storage.ClubTask{GameID: mclub3ps2.GameID, ProfileID: f.a, Request: "lost"}))
-	require.Equal(t, "C 0 3 0\n", f.get(t, fmt.Sprintf("%s?event=5&pid=%d", mclub3ps2.PathClubs, f.a)), "create retried")
 	require.Equal(t, fmt.Sprintf("C 0 0 %d \"Alpha\" 5 \"Night Crew\" %d %s 1 \"ride\" \"example.net\"\n", f.a, f.a, tag),
 		f.get(t, fmt.Sprintf("%s?event=0&pid=%d", mclub3ps2.PathClubs, f.a)))
 
@@ -212,6 +209,41 @@ func TestClubs(t *testing.T) {
 		"the owner deletes the club instead")
 	require.Equal(t, "C 0 7 0\n", f.task(t, f.a, "task", "7", "version", "3"))
 	require.Equal(t, "C 0 0 -1\n", f.get(t, fmt.Sprintf("%s?event=0&pid=%d", mclub3ps2.PathClubs, f.a)))
+}
+
+// failingTasks fails SetClubTask while fail is set.
+type failingTasks struct {
+	*storage.Memory
+	fail bool
+}
+
+func (s *failingTasks) SetClubTask(ctx context.Context, t storage.ClubTask) error {
+	if s.fail {
+		return fmt.Errorf("synthetic: result not saved")
+	}
+	return s.Memory.SetClubTask(ctx, t)
+}
+
+func TestClubCreateRetry(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	store := &failingTasks{Memory: f.store, fail: true}
+	h := mclub3ps2.NewClubs(nil, store)
+	_, err := f.store.SetPersistValues(ctx, mclub3ps2.TaskSlot(f.a), []storage.PersistValue{
+		{Key: "task", Value: []byte("3")}, {Key: "version", Value: []byte("3")}, {Key: "clanname", Value: []byte("Night Crew")}})
+	require.NoError(t, err)
+
+	_, err = h.Task(ctx, f.a)
+	require.Error(t, err, "the club is created but its result is not saved")
+	require.Equal(t, mclub3ps2.StatusOwner, f.status(t, f.a))
+
+	store.fail = false
+	got, err := h.Task(ctx, f.a)
+	require.NoError(t, err)
+	require.Equal(t, "C 0 3 0\n", got, "the retry answers the original success")
+	again, err := h.Task(ctx, f.a)
+	require.NoError(t, err)
+	require.Equal(t, got, again)
 }
 
 func TestClubFull(t *testing.T) {
