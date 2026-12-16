@@ -24,6 +24,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkdeceptionps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/smackdn2ps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/sniperelpc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/srow2pc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
@@ -525,6 +526,13 @@ func (p *process) wireSnapStats(w *wiring) {
 		}
 		maps.Copy(rules, mkdeceptionps2.Rulesets(proofs))
 	}
+	if w.set.boolean("RENWSPY_SNIPER_STATS", true) {
+		var proofs sniperelpc.ProofChecker
+		if w.set.boolean("RENWSPY_SNIPER_PROOFS", true) {
+			proofs = mkProofs{w.accounts}
+		}
+		maps.Copy(rules, sniperelpc.Rulesets(proofs))
+	}
 	if len(rules) == 0 {
 		return
 	}
@@ -584,6 +592,11 @@ func (p *process) wireWeb(w *wiring) error {
 	}
 	if w.set.boolean("RENWSPY_MC3_CLUBS", true) {
 		statsPages[mclub3ps2.PathClubs] = mclub3ps2.NewClubs(rt.Log, p.o.Store)
+	}
+	if w.set.boolean("RENWSPY_SNIPER_STATS", true) {
+		board := sniperelpc.NewLeaderboard(rt.Log, p.o.Store)
+		statsPages[sniperelpc.PathScore] = board
+		statsPages[sniperelpc.PathMission] = board
 	}
 	statsOpts := gamestats.Options{Pages: statsPages}
 	if games := w.kombatGames(); len(games) > 0 {

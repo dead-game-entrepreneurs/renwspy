@@ -322,9 +322,8 @@ func (u utPublisher) ServerRemoved(l utmaster.Listing) {
 	}
 }
 
-// mkProofs checks Mortal Kombat's report proofs (Armageddon aut_0, Deception
-// auth_0) with the same check as gstats' \authp\ by profile ID
-// (docs/games/mkarmps2/README.md#proofs).
+// mkProofs checks GenerateAuth report proofs (Mortal Kombat aut_0/auth_0,
+// Sniper Elite auth_0) as gstats' \authp\ by profile ID (docs/games/mkarmps2/README.md#proofs).
 type mkProofs struct{ a *accounts.Service }
 
 func (m mkProofs) CheckProof(ctx context.Context, profileID int64, challenge, proof string) (bool, error) {

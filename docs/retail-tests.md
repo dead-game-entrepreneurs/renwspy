@@ -55,6 +55,10 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Midnight Club 3: DUB Edition](games/mclub3ps2/README.md#retail-tests):
   the leaderboard screens with served values, the stat actions, every club
   task, on the original disc and on Remix
+- [Sniper Elite (PC)](games/sniperelpc/README.md#retail-tests): both
+  leaderboards with served rows, paging both ways and the war record; that
+  snapshot mission numbers match the boards'; that `auth_0` verifies; that
+  the row fetched right after a mission shows that run; the multiplayer side
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting

@@ -98,6 +98,7 @@ type Ruleset interface {
 | WWE SmackDown! vs. RAW 2006 (PS2) | `smackdn2ps2.Rules` | `svr06_record` | My Record, type 3 index 60 ([smackdn2ps2](../games/smackdn2ps2/README.md#my-record)) |
 | Midnight Club 3: DUB Edition (PS2) | `mclub3ps2.Rules` | `mc3_stats` | none: the game reads its leaderboards over HTTP ([mclub3ps2](../games/mclub3ps2/README.md#stats)) |
 | Mortal Kombat: Deception (PS2, NTSC and PAL) | `kombat.Rules` with `mkdeceptionps2.Game` | `mkstats` | none, as Armageddon ([mkdeceptionps2](../games/mkdeceptionps2/README.md)) |
+| Sniper Elite (PC) | `sniperelpc.Rules` | `sniper_missions` | none: the game reads its leaderboards over HTTP ([sniperelpc](../games/sniperelpc/README.md)) |
 
 BF2142 keeps its own processor (`internal/games/bf2142/stats`) for its
 Stella stats site.
@@ -118,8 +119,9 @@ under (empty for snapshots stored before migration `0009`). Games make
 their players' proofs with it (the SDK's `GetChallenge`).
 
 Mortal Kombat: Armageddon checks `aut_0`
-([proofs](../games/mkarmps2/README.md#proofs)), Deception the same proof
-as `auth_0` ([proofs](../games/mkdeceptionps2/README.md#proofs)). That Black Hawk Down's
+([proofs](../games/mkarmps2/README.md#proofs)), Deception and Sniper Elite
+the same proof as `auth_0` ([proofs](../games/mkdeceptionps2/README.md#proofs),
+[sniperelpc](../games/sniperelpc/README.md#stats)). That Black Hawk Down's
 `auth_<n>` keys are the same kind of proof is a **candidate** (not read from
 its client yet), and nothing checks them.
 
@@ -147,7 +149,7 @@ Error: processing and persist sync failures. Snapshot contents are not logged.
   the players already added and the snapshot unprocessed. The retry finishes
   it without adding anyone twice (above), as long as fewer than 32 other
   snapshots reached those pages in between.
-- Only Mortal Kombat: Armageddon checks its proofs ([above](#proofs)). For
+- Only Mortal Kombat and Sniper Elite check their proofs ([above](#proofs)). For
   other games the `auth_<n>` proofs hosts send with each player are not
   checked, so a
   modified host could report rounds for any profile.

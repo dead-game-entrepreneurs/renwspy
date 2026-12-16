@@ -35,4 +35,8 @@ web-backend calls became storage calls or calls into the accounts service.
 - **The web backend's admin API** (API keys, CRUD for games, groups,
   usermodes and chanprops): the catalog is code, peerchat settings are set
   by operators in IRC, and maintenance is done in SQL.
+- **openspy-core pull request 27** (Sniper Elite leaderboards, closed
+  unmerged): renwspy's [sniperelpc](games/sniperelpc/README.md) was written
+  from the client instead, with different best-score, overall and paging
+  rules.
 - **E-mail verification and password reset** (SendGrid): no frontend.
