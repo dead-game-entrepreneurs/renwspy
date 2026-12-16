@@ -1,6 +1,6 @@
 # UT master server (utmaster)
 
-Packages `internal/service/utmaster` (service) and `internal/protocol/unreal`
+Packages `internal/service/utmaster` (service) and `pkg/protocol/unreal`
 (wire format). Per-game data: `internal/games/ut2004`, `internal/games/ut2003`
 ([game notes](../games/ut2004/README.md)).
 

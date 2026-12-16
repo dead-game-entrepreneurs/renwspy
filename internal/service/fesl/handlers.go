@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strconv"
 
-	wire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	wire "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kv"
 )
 
 // Error codes (upstream FESLPeer.h FESL_ERROR, plus 121 from its code list).

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gp"
 )
 
 // UserLookup selects a user by ID or by email and partner code

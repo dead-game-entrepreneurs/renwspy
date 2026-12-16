@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsxor"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gsxor"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kv"
 )
 
 // Port is the well-known CD key UDP port.

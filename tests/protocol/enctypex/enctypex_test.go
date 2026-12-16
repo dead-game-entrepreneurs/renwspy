@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/enctypex"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/enctypex"
 )
 
 func unhex(t *testing.T, s string) []byte {

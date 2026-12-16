@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/sslv3"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/sslv3test"
 )
 

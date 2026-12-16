@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	pc "github.com/dead-game-entrepreneurs/renwspy/internal/service/peerchat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/peerchat"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

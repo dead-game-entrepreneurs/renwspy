@@ -1,6 +1,6 @@
 # NAT negotiation
 
-Package `internal/service/natneg`, wire format `internal/protocol/natneg`.
+Package `internal/service/natneg`, wire format `pkg/protocol/natneg`.
 Runtime `natneg` (shared with the [relay](relay.md)). No persistent storage.
 
 ## Role

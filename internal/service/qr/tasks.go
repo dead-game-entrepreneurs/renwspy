@@ -7,10 +7,10 @@ import (
 	"strconv"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsmsalg"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/qr2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gsmsalg"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kvreader"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/qr2"
 )
 
 // v1ChallengeLen bounds QR version 1 challenges: old Unreal-engine games

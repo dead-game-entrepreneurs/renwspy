@@ -70,9 +70,11 @@ lock, `Runtime.Mu`.
 `internal/service` gives each TCP service a `Protocol` (`Open`, `Read`
 without the lock, `Handle` with it, `Close`), sessions with typed per-service
 state (`service.State`), the outbox, and `ServeUDP` for datagram services.
-`internal/protocol/<name>` holds wire formats and GameSpy's crypto
+`pkg/protocol/<name>` holds wire formats and GameSpy's crypto
 (`gsmsalg`, `enctype1`, `enctype2`, `enctypex`, `qr2`, `natneg`, `gp`,
-`gstats`, `gsxor`, `peerchat`, `fesl`, `sslv3`, `unreal`, `kv`).
+`gstats`, `gsxor`, `peerchat`, `fesl`, `sslv3`, `unreal`, `kv`). It is the
+module's only public package tree: game clients and tools in other modules
+import it, so it never imports `internal/`.
 
 **A shared service never checks a gamename.** Game differences are catalog
 data (secret keys, backend flags, availability, default keys, groups),

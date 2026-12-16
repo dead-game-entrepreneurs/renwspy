@@ -1,7 +1,7 @@
 # Peerchat
 
 Package `internal/service/peerchat`, wire helpers in
-`internal/protocol/peerchat`, storage domain `peerchat`
+`pkg/protocol/peerchat`, storage domain `peerchat`
 (`internal/storage/peerchat.go`, migration `0004_peerchat.sql`).
 
 ## Role

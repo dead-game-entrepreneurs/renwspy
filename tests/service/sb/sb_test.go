@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/enctypex"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/sb"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/enctypex"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

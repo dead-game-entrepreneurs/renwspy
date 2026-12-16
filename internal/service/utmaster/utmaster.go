@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/unreal"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/unreal"
 )
 
 // DefaultPort is the master server's TCP port.

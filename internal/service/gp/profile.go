@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gp"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gp"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kv"
 )
 
 // getProfile is \getprofile\: \pi\ with the fields the owner's public mask

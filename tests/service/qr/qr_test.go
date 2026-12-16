@@ -15,11 +15,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsmsalg"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/qr"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gsmsalg"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

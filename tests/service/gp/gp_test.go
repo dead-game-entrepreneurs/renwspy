@@ -12,13 +12,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	gpwire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gp"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	gpwire "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gp"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kv"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

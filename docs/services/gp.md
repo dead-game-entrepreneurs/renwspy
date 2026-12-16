@@ -1,6 +1,6 @@
 # GP (Presence)
 
-Package `internal/service/gp`, wire helpers in `internal/protocol/gp`.
+Package `internal/service/gp`, wire helpers in `pkg/protocol/gp`.
 Listener: TCP 29900 (`RENWSPY_GP_PORT`), runtime `presence` (shared with
 [search](search.md)). Accounts come from the [account service](accounts.md).
 
@@ -24,7 +24,7 @@ without `\final\` closes the connection.
 Errors are `\error\\err\CODE[\fatal\]\errmsg\TEXT[extra]`; fatal ones close
 the connection after sending. Codes and texts are upstream's
 (`GPShared.cpp`, verbatim with its trailing spaces and swapped newprofile
-texts); `internal/protocol/gp/errors.go` has the table.
+texts); `pkg/protocol/gp/errors.go` has the table.
 
 ## Messages
 
@@ -64,7 +64,7 @@ C: client. "Login" marks commands ignored before a login.
 
 `passenc`, `passwordenc` and `cdkeyenc` are GameSpy base64 (`[` `]` for 62
 and 63, `_` padding) of the text XORed with the "gspy" Park-Miller
-keystream (`gamespy.cpp` `gspassenc`, `internal/protocol/gp/password.go`).
+keystream (`gamespy.cpp` `gspassenc`, `pkg/protocol/gp/password.go`).
 
 The login proof is described in [accounts](accounts.md#gp-proof).
 

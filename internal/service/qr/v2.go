@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"errors"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/qr2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/qr2"
 )
 
 var errShort = errors.New("qr2: short packet")

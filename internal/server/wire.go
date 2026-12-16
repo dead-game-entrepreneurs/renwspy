@@ -28,8 +28,6 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/srow2pc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
-	feslwire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/cdkey"
@@ -54,6 +52,8 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gsa"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gscert"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/sake"
+	feslwire "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/sslv3"
 )
 
 // wiring holds what one service group hands the next.

@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kvreader"
 )
 
 // handleV1 dispatches a QR version 1 text datagram (upstream V1Handler.cpp).

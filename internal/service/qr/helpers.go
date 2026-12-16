@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/qr2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/qr2"
 )
 
 // probe is one new server the prober is querying (qr.service ProbeInfo).

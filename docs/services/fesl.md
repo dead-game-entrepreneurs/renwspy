@@ -1,7 +1,7 @@
 # FESL
 
-Packages `internal/service/fesl` (service), `internal/protocol/fesl` (wire
-format, string crypter), `internal/protocol/sslv3` (SSL 3.0 server).
+Packages `internal/service/fesl` (service), `pkg/protocol/fesl` (wire
+format, string crypter), `pkg/protocol/sslv3` (SSL 3.0 server).
 Per-title options live in `internal/games/<slug>`; Battlefield 2142 is the
 only title upstream configured ([bf2142](../games/bf2142/fesl.md)).
 
@@ -33,7 +33,7 @@ a failed handshake closes the connection with the SSL error as the reason.
 
 BF2142-era clients use EA's ProtoSSL, which speaks SSL 3.0 (upstream
 `core/SSL/OpenSSL/SSL/SSLTCPDriver.cpp`: "MOHPA uses SSL2, BF2142 uses SSL3").
-Go's `crypto/tls` has no SSL 3.0, so `internal/protocol/sslv3` implements the
+Go's `crypto/tls` has no SSL 3.0, so `pkg/protocol/sslv3` implements the
 server side of RFC 6101 with only what these clients need:
 
 - record layer (types 20 to 23, version 3.0, 16 KiB fragments);

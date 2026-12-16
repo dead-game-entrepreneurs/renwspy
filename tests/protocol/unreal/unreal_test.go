@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/unreal"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/unreal"
 )
 
 func TestCompactIntKnownBytes(t *testing.T) {

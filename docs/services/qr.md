@@ -63,12 +63,12 @@ The challenge is 20 characters: 6 random alphanumerics, one hex digit
 `8`-`f` when the game has `catalog.FlagQueryChallenge` (backend flag 128,
 upstream `QR2_OPTION_USE_QUERY_CHALLENGE`) or `0`-`7` otherwise, one random
 hex digit, then the sender's IPv4 address (8 upper-case hex digits) and port
-(4). Implemented in `internal/protocol/qr2.NewChallenge`.
+(4). Implemented in `pkg/protocol/qr2.NewChallenge`.
 
 ## QR version 1
 
 Text in `\key\value` form, parsed with upstream KVReader rules
-(`internal/protocol/kvreader`). Errors are never sent: upstream disabled
+(`pkg/protocol/kvreader`). Errors are never sent: upstream disabled
 `\error\` replies because some games answer them with more errors.
 
 | First key | From | Effect | Reply |

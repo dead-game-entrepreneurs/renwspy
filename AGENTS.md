@@ -24,7 +24,7 @@ then the [service page](docs/services/README.md), and
 | `internal/service` | Framework: `Runtime` and `Runtime.Mu`, `Session`, `Protocol`, UDP serving, the bounded outbox |
 | `internal/service/<name>` | One service's behavior and its options or hooks |
 | `internal/games/<slug>` | A game that needs its own code (FESL titles, UT master clients, stats sites) |
-| `internal/protocol/<name>` | Wire formats and GameSpy crypto (`kv`, `enctypex`, `gsmsalg`, `peerchat`, ...) |
+| `pkg/protocol/<name>` | Wire formats and GameSpy crypto (`kv`, `enctypex`, `gsmsalg`, `peerchat`, ...); public, so clients such as the Arcade client import it |
 | `internal/storage` | Store interfaces per domain, PostgreSQL and memory stores, embedded migrations |
 | `tests/` | Public-API suites mirroring the source path; harnesses in `tests/support` |
 | `tools/` | Catalog conversion and the publication audit |
@@ -36,6 +36,8 @@ Rules for placing code:
   shared service never checks a gamename: add an option or a hook instead.
 - **Dependencies.** Services depend on each other and on storage through
   small consumer-side interfaces declared in the consuming package.
+- **Public wire packages.** `pkg/protocol` is imported by other modules, so
+  it never imports `internal/` and holds no server state, storage or logging.
 - **Locking.** A runtime's state is guarded by `Runtime.Mu`, released only
   around storage calls (`Session.Storage`, `Session.Unlocked`) and socket
   writes. Handlers re-check what they depend on after a storage call.

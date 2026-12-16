@@ -12,12 +12,12 @@ import (
 	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/enctype1"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/enctype2"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsmsalg"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/sb/filter"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/enctype1"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/enctype2"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gsmsalg"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kvreader"
 )
 
 // maxUnprocessed bounds buffered text without \final\ (MAX_UNPROCESSED_DATA).

@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/peerchat"
 )
 
 // Port is peerchat's well-known TCP port.

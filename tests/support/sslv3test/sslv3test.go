@@ -1,5 +1,5 @@
 // Package sslv3test is a small SSL 3.0 client for tests, written from
-// RFC 6101 independently of internal/protocol/sslv3, and a generator of
+// RFC 6101 independently of pkg/protocol/sslv3, and a generator of
 // throwaway certificates.
 package sslv3test
 

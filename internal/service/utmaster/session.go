@@ -3,8 +3,8 @@ package utmaster
 import (
 	"net/netip"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/unreal"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/unreal"
 )
 
 type connState uint8

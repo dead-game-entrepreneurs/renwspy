@@ -16,10 +16,10 @@ import (
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/unreal"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/utmaster"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/unreal"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

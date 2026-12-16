@@ -1,6 +1,6 @@
 # CD key
 
-Package `internal/service/cdkey` (encoding: `internal/protocol/gsxor`,
+Package `internal/service/cdkey` (encoding: `pkg/protocol/gsxor`,
 storage: `storage.CDKeys`). Index: [services](README.md).
 
 ## Role

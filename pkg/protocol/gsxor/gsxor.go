@@ -1,7 +1,7 @@
 // Package gsxor is GameSpy's repeating-key XOR obfuscation. The CD key
 // service encodes every datagram with the key "gamespy" (upstream
 // core/OS/gamespy/gamespy.cpp gamespyxor); gstats uses its own variant with
-// \final\ framing (internal/protocol/gstats).
+// \final\ framing (pkg/protocol/gstats).
 package gsxor
 
 // GameSpy is the CD key service's key.

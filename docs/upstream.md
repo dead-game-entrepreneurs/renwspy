@@ -16,7 +16,7 @@ web-backend calls became storage calls or calls into the accounts service.
 | openspy-core `gamestats`; web backend persist | `internal/service/gstats` | [gstats](services/gstats.md#upstream) |
 | openspy-core `cdkey`; web backend CD keys | `internal/service/cdkey` | [cdkey](services/cdkey.md#upstream) |
 | openspy-core `peerchat`; web backend peerchat | `internal/service/peerchat` | [peerchat](services/peerchat.md#upstream) |
-| openspy-core `FESL`, `core/SSL`; web backend FESL | `internal/service/fesl`, `internal/protocol/sslv3` | [fesl](services/fesl.md#upstream) |
+| openspy-core `FESL`, `core/SSL`; web backend FESL | `internal/service/fesl`, `pkg/protocol/sslv3` | [fesl](services/fesl.md#upstream) |
 | openspy-core `utmaster`, `utmaster.xml` | `internal/service/utmaster`, `internal/games/ut200{3,4}` | [utmaster](services/utmaster.md#upstream) |
 | webservices, bf2142-stella_stats, bf2142-snapshot-processor, os-gamestats-web, gsa-motd-web | `internal/service/web`, `internal/games/bf2142/stats` | [web](services/web.md#upstream) |
 | OpenSpy's MySQL data (GameTracker, KeyMaster, Peerchat) | `cmd/renwspy-import-openspy` | [import](import.md) |

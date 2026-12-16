@@ -20,12 +20,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
-	wire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	wire "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/sslv3"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/sslv3test"
 )

@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 
-PUBLIC_DIRS = ("cmd", "internal", "tests", "scripts", "tools", "deploy", "docs", "assets", ".github")
+PUBLIC_DIRS = ("cmd", "internal", "pkg", "tests", "scripts", "tools", "deploy", "docs", "assets", ".github")
 PUBLIC_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", ".coderabbit.yaml", "THIRD_PARTY_NOTICES.md", "LICENSE",
                 "compose.yaml", "Dockerfile", ".dockerignore", ".gitignore", ".env.example", "go.mod", "go.sum")
 PATTERNS = {

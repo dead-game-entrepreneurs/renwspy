@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kvreader"
 )
 
 // Server is one game server (upstream's "gamename:id:" Redis hashes).

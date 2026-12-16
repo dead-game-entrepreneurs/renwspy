@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	nn "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/natneg"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/natneg"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/relay"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	nn "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/natneg"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/nattest"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
@@ -21,6 +20,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/utmaster"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kvreader"
 )
 
 // The adapters below fit the shared accounts service and storage to each

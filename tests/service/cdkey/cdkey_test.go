@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsxor"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/cdkey"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gsxor"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 

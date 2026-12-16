@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gstats"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/gstats"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/kv"
 )
 
 func TestEncodeKnownAnswer(t *testing.T) {

@@ -48,8 +48,8 @@ Encryption (`enctype`):
 | Enctype | Behavior |
 | --- | --- |
 | 0 | Plain |
-| 1 | The whole response is held and sent at the end, encrypted: `internal/protocol/enctype1` (58-byte header: u32 BE total length, 42, 218, 13 random, 16 key bytes as indexes into the enctype 1 table, 1 random, 4-byte encshare seed, 18 random; then data) |
-| 2 | After validation the first packet starts with `13 ^ 0xEC` and 13 random key bytes XOR the secret key; everything after is `internal/protocol/enctype2` (GameSpy C Engine SDK cipher) |
+| 1 | The whole response is held and sent at the end, encrypted: `pkg/protocol/enctype1` (58-byte header: u32 BE total length, 42, 218, 13 random, 16 key bytes as indexes into the enctype 1 table, 1 random, 4-byte encshare seed, 18 random; then data) |
+| 2 | After validation the first packet starts with `13 ^ 0xEC` and 13 random key bytes XOR the secret key; everything after is `pkg/protocol/enctype2` (GameSpy C Engine SDK cipher) |
 
 ## Version 2
 
@@ -79,7 +79,7 @@ the source game has `catalog.FlagQueryChallenge`, cleared otherwise),
 `25 ^ 0xEA`, 25 random bytes (server challenge). The key is the client's
 8-byte challenge mixed with the secret key and server challenge
 (`enctypex.ListKey`); everything after the header is GOACrypt
-(`internal/protocol/enctypex`). Before the game is known (an info request
+(`pkg/protocol/enctypex`). Before the game is known (an info request
 first) upstream encrypted with a zeroed state, which leaves bytes unchanged;
 renwspy does the same.
 

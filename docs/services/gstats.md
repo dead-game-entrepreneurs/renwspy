@@ -1,6 +1,6 @@
 # gstats
 
-Package `internal/service/gstats` (wire format: `internal/protocol/gstats`,
+Package `internal/service/gstats` (wire format: `pkg/protocol/gstats`,
 storage: `storage.Persist`, `storage.CDKeys`). Index: [services](README.md).
 
 ## Role

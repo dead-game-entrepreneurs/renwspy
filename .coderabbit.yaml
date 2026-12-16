@@ -24,7 +24,7 @@ reviews:
         a gamename. Flag new or edited handwritten code comments longer than
         two lines; put longer protocol rationale in docs/services/<name>.md or
         docs/games/<slug>/ and link to it.
-    - path: "{cmd/**,internal/**}"
+    - path: "{cmd/**,internal/**,pkg/**}"
       instructions: |
         Check input and frame bounds, session and game authorization, and safe
         defaults. Logging follows docs/logging.md: client IPs and account names
@@ -34,7 +34,7 @@ reviews:
         logs, code or fixtures. For persistence changes, check parameterized
         queries, one migration per storage domain change numbered without gaps,
         transaction boundaries, and retried writes.
-    - path: "{tests/**,internal/**/*_test.go,cmd/**/*_test.go}"
+    - path: "{tests/**,internal/**/*_test.go,pkg/**/*_test.go,cmd/**/*_test.go}"
       instructions: |
         Tests use testify (require by default, assert only where a test keeps
         going on purpose). Suites that use only a package's public API belong
@@ -90,8 +90,8 @@ knowledge_base:
     enabled: true
     filePatterns:
       - files: "docs/architecture.md"
-        applyTo: "internal/**"
+        applyTo: "{internal/**,pkg/**}"
       - files: "docs/logging.md"
-        applyTo: "{cmd/**,internal/**}"
+        applyTo: "{cmd/**,internal/**,pkg/**}"
       - files: "docs/ports.md"
         applyTo: "{internal/service/{natneg,relay}/**,compose.yaml,.env.example}"

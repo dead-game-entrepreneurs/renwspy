@@ -3,7 +3,7 @@ package natneg
 import (
 	"net/netip"
 
-	nn "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/natneg"
+	nn "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/natneg"
 )
 
 // serverType is where an address was observed (natneg-helper NNServerType).
