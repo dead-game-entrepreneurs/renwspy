@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -55,11 +57,26 @@ func setup(t *testing.T, nicks ...string) *fixture {
 		f.pids[nick] = p.ID
 	}
 	f.proc = snapstats.New(nil, snapstats.Deps{Snapshots: f.store, Pages: f.store, Profiles: f.store, Persist: f.store},
-		snapstats.Options{Rulesets: sniperelpc.Rulesets(passwords{})})
-	board := sniperelpc.NewLeaderboard(nil, f.store)
+		snapstats.Options{Rulesets: sniperelpc.Rulesets(passwords{}), PollInterval: time.Hour})
+	f.serve(t, f.store, nil)
+	return f
+}
+
+// serve points f.url at the leaderboards reading store, flushing with flush.
+func (f *fixture) serve(t *testing.T, store sniperelpc.StatsStore, flush sniperelpc.Flusher) {
+	board := sniperelpc.NewLeaderboard(nil, store, flush)
 	pages := map[string]http.Handler{sniperelpc.PathScore: board, sniperelpc.PathMission: board}
 	f.url = webtest.Serve(t, gamestats.New(servicetest.Runtime(t, "web", nil), f.store, gamestats.Options{Pages: pages}))
-	return f
+}
+
+// save stores a completed snapshot without processing it.
+func (f *fixture) save(t *testing.T, data map[string]string) {
+	t.Helper()
+	ctx := context.Background()
+	sid, err := f.store.CreateGameSnapshot(ctx, sniperelpc.GameID, 0, "192.0.2.40:6500", challenge)
+	require.NoError(t, err)
+	require.NoError(t, f.store.AppendGameSnapshot(ctx, sid, storage.GameSnapshotUpdate{GameID: sniperelpc.GameID,
+		Data: data, Completed: true}))
 }
 
 // run is a mission-end snapshot as the client builds it (0x4bb6bf): game
@@ -186,8 +203,8 @@ func TestPaging(t *testing.T) {
 	}
 	require.Equal(t, []int{1, 2, 3, 4}, ranks("pid=-1&rows=4"))
 	require.Equal(t, []int{3, 4, 5, 6}, ranks(fmt.Sprintf("pid=%d&rows=4", f.pids["P5"])), "own row, centred")
-	require.Equal(t, []int{2, 3, 4, 5}, ranks("rows=4&score=300"), "page down from rank 4 reaches rank 5")
-	require.Equal(t, []int{1, 2, 3, 4}, ranks("rows=4&score=400"), "page up from rank 3 reaches rank 2")
+	require.Equal(t, []int{3, 4, 5, 6}, ranks("rows=4&score=300"), "page down from rank 4 reaches rank 5")
+	require.Equal(t, []int{2, 3, 4, 5}, ranks("rows=4&score=400"), "page up from rank 3 reaches rank 2")
 	require.Equal(t, []int{3, 4, 5, 6}, ranks("rows=4&score=50"))
 	require.Equal(t, []int{1, 2, 3, 4}, ranks("pid=999999&rows=4"), "not on the board: the top")
 }
@@ -198,4 +215,85 @@ func TestFieldsFitTheClient(t *testing.T) {
 	f.send(t, 0, run(f.pids[long], 2, 10))
 	want := ("Pipe" + strings.Repeat("x", 40))[:29]
 	require.Equal(t, fmt.Sprintf("SnipeScore|1|%s|%d|10|", want, f.pids[long]), f.get(t, sniperelpc.PathScore+"?pid=-1&rows=20"))
+}
+
+// TestPagingTies: a page that ends inside a run of equal totals must still
+// reach the rank after it (and before it, paging up).
+func TestPagingTies(t *testing.T) {
+	f := setup(t, "P1", "P2", "P3", "P4", "P5", "P6")
+	totals := []int64{600, 300, 300, 300, 300, 100}
+	for i, total := range totals {
+		f.send(t, 0, run(f.pids["P"+strconv.Itoa(i+1)], 1, total))
+	}
+	ranks := func(query string) []string {
+		fields := strings.Split(strings.TrimPrefix(f.get(t, sniperelpc.PathScore+"?"+query), "SnipeScore|"), "|")
+		var out []string
+		for i := 0; i+3 < len(fields); i += 4 {
+			out = append(out, fields[i])
+		}
+		return out
+	}
+	require.Equal(t, []string{"1", "2", "3", "4"}, ranks("pid=-1&rows=4"))
+	require.Equal(t, []string{"1", "2", "3", "4", "5", "6"}, ranks("rows=4&score=300"),
+		"page down from rank 4 (300) reaches rank 5, tied at 300; the tie and its neighbours exceed rows")
+	require.Equal(t, []string{"3", "4", "5", "6"}, ranks("rows=4&score=100"))
+	require.Equal(t, []string{"1", "2", "3", "4"}, ranks("rows=4&score=600"))
+}
+
+// TestTieKeepsEarlierRun: snapshots are processed in ID order, which need
+// not be completion order; an equal total completed earlier wins.
+func TestTieKeepsEarlierRun(t *testing.T) {
+	const pid = 7
+	round := func(at time.Time, total int64, headshots string) snapstats.Round {
+		keys := map[string]string{"pid": id(pid), "total": id(total), "headshot": headshots}
+		return snapstats.Round{GameID: sniperelpc.GameID, Time: at, Game: map[string]string{"mission": "2"},
+			Players: []snapstats.Player{{Index: 0, ProfileID: pid, Keys: keys}}}
+	}
+	rules := sniperelpc.Rules{}
+	later, earlier := time.Unix(2_000, 0), time.Unix(1_000, 0)
+	page, err := rules.Add(nil, round(later, 50, "1"), snapstats.Player{ProfileID: pid})
+	require.NoError(t, err)
+	page, err = rules.Add(page, round(earlier, 50, "2"), snapstats.Player{ProfileID: pid})
+	require.NoError(t, err)
+	page, err = rules.Add(page, round(time.Unix(500, 0), 40, "3"), snapstats.Player{ProfileID: pid})
+	require.NoError(t, err)
+	p, err := sniperelpc.DecodePage(page)
+	require.NoError(t, err)
+	best := p.Mission(2)
+	require.Equal(t, int64(50), best.Total)
+	require.Equal(t, earlier.Unix(), best.Set)
+	require.Equal(t, int64(2), best.Stats[7])
+	require.Equal(t, 3, best.Runs)
+}
+
+// failingProfiles fails profile lookups other than "not found".
+type failingProfiles struct{ *storage.Memory }
+
+func (failingProfiles) ProfileByID(context.Context, int64) (storage.Profile, error) {
+	return storage.Profile{}, errors.New("database unavailable")
+}
+
+func TestProfileLookupFailure(t *testing.T) {
+	f := setup(t, "Alpha")
+	f.send(t, 0, run(f.pids["Alpha"], 1, 10))
+	f.serve(t, failingProfiles{f.store}, nil)
+	res := webtest.Do(t, http.MethodGet, f.url+sniperelpc.PathScore+"?pid=-1&rows=20", "")
+	require.Equal(t, http.StatusServiceUnavailable, res.Status)
+}
+
+// TestOwnRowAfterRun: the client asks for its own mission row right after
+// sending the snapshot (0x4bb918); the read waits for the processor.
+func TestOwnRowAfterRun(t *testing.T) {
+	f := setup(t, "Alpha")
+	a := f.pids["Alpha"]
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- f.proc.Run(ctx) }()
+	t.Cleanup(func() { cancel(); <-done })
+	require.NoError(t, f.proc.Flush(ctx, sniperelpc.GameID)) // Run is past its startup drain
+	f.serve(t, f.store, f.proc)
+
+	f.save(t, run(a, 6, 321)) // not pushed: only the flush applies it before the hourly sweep
+	require.Equal(t, fmt.Sprintf("SnipeMission|1|Alpha|%d|1|2|3|4|5|6|7|8|9|10|11|12|13|14|321|", a),
+		f.get(t, fmt.Sprintf("%s?pid=%d&mission=6&rows=1", sniperelpc.PathMission, a)))
 }

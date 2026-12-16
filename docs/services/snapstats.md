@@ -26,6 +26,11 @@ host ──\updgame\ done──▶ gstats ──push──▶ snapstats.Processo
   snapshot, first drains the game's backlog oldest first, batch after
   batch, so results apply in play order. While an older snapshot keeps
   failing, newer ones of that game wait for it.
+- **Flush.** `Processor.Flush(ctx, gameID)` has the processor's goroutine
+  drain that game's backlog now and waits for it, for a web page that must
+  show a result the client has just sent
+  ([Sniper Elite](../games/sniperelpc/README.md#which-rows)). The caller bounds
+  the wait with ctx.
 - **Unfinished snapshots.** A snapshot without a `done` update is kept for
   6 hours (`Options.Abandon`) and then marked processed without being
   applied. Games call `NewGame` at every round start but send the final

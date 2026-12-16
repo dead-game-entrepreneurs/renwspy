@@ -123,6 +123,13 @@ type Processor struct {
 	deps  Deps
 	opts  Options
 	queue chan pushed
+	flush chan flushed
+}
+
+// flushed is a Flush request; done closes once the game is drained.
+type flushed struct {
+	gameID int
+	done   chan struct{}
 }
 
 // pushed is a completed snapshot handed over by gstats.
@@ -148,7 +155,8 @@ func New(log *slog.Logger, deps Deps, opts Options) *Processor {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Processor{log: log.With("component", "snapstats"), deps: deps, opts: opts, queue: make(chan pushed, queueSize)}
+	return &Processor{log: log.With("component", "snapstats"), deps: deps, opts: opts, queue: make(chan pushed, queueSize),
+		flush: make(chan flushed)}
 }
 
 // Handles reports whether gameID has a ruleset.
@@ -175,6 +183,26 @@ func (p *Processor) SnapshotCompleted(_ context.Context, s storage.GameSnapshot)
 	case p.queue <- pushed{s.ID, s.GameID}:
 	default:
 		p.log.Debug("snapshot queue full; left for the sweep", "snapshot", s.ID)
+	}
+}
+
+// Flush has Run apply gameID's completed snapshots now, on its goroutine,
+// and waits until it has or ctx ends; a page read after it sees them.
+func (p *Processor) Flush(ctx context.Context, gameID int) error {
+	if !p.Handles(gameID) {
+		return nil
+	}
+	f := flushed{gameID: gameID, done: make(chan struct{})}
+	select {
+	case p.flush <- f:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	select {
+	case <-f.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 
@@ -212,6 +240,10 @@ func (p *Processor) Run(ctx context.Context) error {
 			if err := p.ProcessSnapshot(ctx, s.id); err != nil && ctx.Err() == nil {
 				p.log.Error("snapshot processing failed", "snapshot", s.id, "err", err.Error())
 			}
+			goto wait
+		case f := <-p.flush:
+			p.drain(ctx, f.gameID)
+			close(f.done)
 			goto wait
 		case <-t.C:
 		}

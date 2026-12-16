@@ -594,7 +594,11 @@ func (p *process) wireWeb(w *wiring) error {
 		statsPages[mclub3ps2.PathClubs] = mclub3ps2.NewClubs(rt.Log, p.o.Store)
 	}
 	if w.set.boolean("RENWSPY_SNIPER_STATS", true) {
-		board := sniperelpc.NewLeaderboard(rt.Log, p.o.Store)
+		var flush sniperelpc.Flusher
+		if w.snapstats != nil {
+			flush = w.snapstats
+		}
+		board := sniperelpc.NewLeaderboard(rt.Log, p.o.Store, flush)
 		statsPages[sniperelpc.PathScore] = board
 		statsPages[sniperelpc.PathMission] = board
 	}

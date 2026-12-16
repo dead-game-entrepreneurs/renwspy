@@ -58,7 +58,12 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Sniper Elite (PC)](games/sniperelpc/README.md#retail-tests): both
   leaderboards with served rows, paging both ways and the war record; that
   snapshot mission numbers match the boards'; that `auth_0` verifies; that
-  the row fetched right after a mission shows that run; the multiplayer side
+  the row fetched right after a mission shows that run; the multiplayer side.
+  Server candidates to confirm: a mission's best is its highest total (equal
+  totals: the run completed first); the overall score is the sum of mission
+  bests; rank is board position; `pid=` windows centre on the player and
+  `score=` windows hold the run of equal totals with a neighbour each side;
+  replies may exceed `rows` for long ties
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting

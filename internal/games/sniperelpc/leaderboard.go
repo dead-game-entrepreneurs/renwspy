@@ -3,12 +3,14 @@ package sniperelpc
 import (
 	"cmp"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
@@ -20,6 +22,8 @@ const (
 	defaultRows = 20
 	maxRows     = 100
 	fieldSize   = 29
+	// flushWait bounds how long an own-row request waits for runs just sent.
+	flushWait = 2 * time.Second
 )
 
 // Reply headers, the first field the client checks.
@@ -34,24 +38,40 @@ type StatsStore interface {
 	ProfileByID(ctx context.Context, id int64) (storage.Profile, error)
 }
 
+// Flusher applies a game's completed snapshots before a read
+// (snapstats.Processor satisfies it).
+type Flusher interface {
+	Flush(ctx context.Context, gameID int) error
+}
+
 // Leaderboard serves score.asp (overall: the sum of mission bests) and
 // mission.asp (one mission's bests with their stats).
 type Leaderboard struct {
 	log   *slog.Logger
 	store StatsStore
+	flush Flusher
 }
 
-// NewLeaderboard returns the handler for both pages.
-func NewLeaderboard(log *slog.Logger, store StatsStore) *Leaderboard {
+// NewLeaderboard returns the handler for both pages; flush (nil: none) runs
+// before requests for the player's own row, which the client sends right
+// after a mission (docs/games/sniperelpc/README.md#which-rows).
+func NewLeaderboard(log *slog.Logger, store StatsStore, flush Flusher) *Leaderboard {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Leaderboard{log: log, store: store}
+	return &Leaderboard{log: log, store: store, flush: flush}
 }
 
 func (h *Leaderboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	h.log.Debug("sniper elite leaderboard request", "path", r.URL.Path, "query", r.URL.RawQuery)
+	if pid, err := strconv.ParseInt(q.Get("pid"), 10, 64); err == nil && pid > 0 && h.flush != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), flushWait)
+		if err := h.flush.Flush(ctx, GameID); err != nil {
+			h.log.Debug("sniper elite runs not flushed", "err", err.Error())
+		}
+		cancel()
+	}
 	var body string
 	var err error
 	if r.URL.Path == PathMission {
@@ -100,19 +120,18 @@ func (h *Leaderboard) board(ctx context.Context, pick func(Page) (entry, bool)) 
 
 // window picks the rows a request asks for, as [start, end) of a sorted
 // board: pid=P centres on P's row (only it when rows=1), score=S on the
-// first total at or below S, and neither (or pid=-1) is the top.
+// rows tied at the first total at or below S, and neither (or pid=-1) is
+// the top.
 func window(es []entry, q url.Values) (int, int) {
 	rows := defaultRows
 	if n, err := strconv.Atoi(q.Get("rows")); err == nil && n > 0 {
 		rows = min(n, maxRows)
 	}
-	centre := -1
 	if s, err := strconv.ParseInt(q.Get("score"), 10, 64); err == nil && q.Has("score") {
-		centre = len(es) - 1
-		if i := slices.IndexFunc(es, func(e entry) bool { return e.total <= s }); i >= 0 {
-			centre = i
-		}
-	} else if pid, err := strconv.ParseInt(q.Get("pid"), 10, 64); err == nil && pid > 0 {
+		return scoreWindow(es, s, rows)
+	}
+	centre := -1
+	if pid, err := strconv.ParseInt(q.Get("pid"), 10, 64); err == nil && pid > 0 {
 		centre = slices.IndexFunc(es, func(e entry) bool { return e.pid == pid })
 		if rows == 1 {
 			if centre < 0 {
@@ -128,6 +147,31 @@ func window(es []entry, q url.Values) (int, int) {
 	return start, min(start+rows, len(es))
 }
 
+// scoreWindow serves paging: the client sends the score of its first or last
+// row and selects the rank before or after it, which may sit anywhere in a
+// run of equal totals. The reply holds that run and one row either side,
+// widened to rows (beyond rows, up to maxRows, when the run is longer).
+func scoreWindow(es []entry, s int64, rows int) (int, int) {
+	if len(es) == 0 {
+		return 0, 0
+	}
+	a := slices.IndexFunc(es, func(e entry) bool { return e.total <= s })
+	if a < 0 {
+		a = len(es) - 1
+	}
+	b := a
+	for b+1 < len(es) && es[b+1].total == es[a].total {
+		b++
+	}
+	lo, hi := max(a-1, 0), min(b+2, len(es))
+	size := min(max(rows, hi-lo), maxRows)
+	start := min(max(lo-(size-(hi-lo))/2, 0), max(len(es)-size, 0))
+	if hi-lo > size {
+		start = lo
+	}
+	return start, min(start+size, len(es))
+}
+
 // Score is "SnipeScore|" then rank|nick|pid|total| per row.
 func (h *Leaderboard) Score(ctx context.Context, q url.Values) (string, error) {
 	es, err := h.board(ctx, func(p Page) (entry, bool) {
@@ -137,7 +181,7 @@ func (h *Leaderboard) Score(ctx context.Context, q url.Values) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return h.reply(ctx, HeaderScore, es, q, false), nil
+	return h.reply(ctx, HeaderScore, es, q, false)
 }
 
 // Mission is "SnipeMission|" then rank|nick|pid|<Stats>|total| per row of
@@ -157,16 +201,20 @@ func (h *Leaderboard) Mission(ctx context.Context, q url.Values) (string, error)
 	if err != nil {
 		return "", err
 	}
-	return h.reply(ctx, HeaderMission, es, q, true), nil
+	return h.reply(ctx, HeaderMission, es, q, true)
 }
 
-func (h *Leaderboard) reply(ctx context.Context, header string, es []entry, q url.Values, stats bool) string {
+func (h *Leaderboard) reply(ctx context.Context, header string, es []entry, q url.Values, stats bool) (string, error) {
 	var b strings.Builder
 	b.WriteString(header + "|")
 	start, end := window(es, q)
 	for i := start; i < end; i++ {
 		e := es[i]
-		fields := []string{strconv.Itoa(i + 1), h.nick(ctx, e.pid), strconv.FormatInt(e.pid, 10)}
+		nick, err := h.nick(ctx, e.pid)
+		if err != nil {
+			return "", err
+		}
+		fields := []string{strconv.Itoa(i + 1), nick, strconv.FormatInt(e.pid, 10)}
 		if stats {
 			for j := range Stats {
 				var v int64
@@ -181,16 +229,19 @@ func (h *Leaderboard) reply(ctx context.Context, header string, es []entry, q ur
 			b.WriteString(field(f) + "|")
 		}
 	}
-	return b.String()
+	return b.String(), nil
 }
 
-// nick is the profile's uniquenick, else its nick.
-func (h *Leaderboard) nick(ctx context.Context, pid int64) string {
+// nick is the profile's uniquenick, else its nick; empty for a profile
+// that no longer exists.
+func (h *Leaderboard) nick(ctx context.Context, pid int64) (string, error) {
 	p, err := h.store.ProfileByID(ctx, pid)
-	if err != nil {
-		return ""
+	if errors.Is(err, storage.ErrNotFound) {
+		return "", nil
+	} else if err != nil {
+		return "", err
 	}
-	return cmp.Or(p.Uniquenick, p.Nick)
+	return cmp.Or(p.Uniquenick, p.Nick), nil
 }
 
 // field fits s into one client field: no separators or control bytes, at

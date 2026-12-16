@@ -426,3 +426,22 @@ func TestFailingOlderBehindUnfinishedWindow(t *testing.T) {
 	require.NoError(t, json.Unmarshal(pg.Data, &got))
 	require.Equal(t, []int64{older, live, next}, got.IDs)
 }
+
+// Flush applies a game's completed snapshots on Run's goroutine before it
+// returns, so a read right after sees them (Sniper Elite's own-row request).
+func TestFlush(t *testing.T) {
+	f := setup(t, countRules{})
+	stopped, cancelStopped := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancelStopped()
+	require.NoError(t, f.proc.Flush(stopped, gameID+1), "a game without a ruleset needs nothing")
+	require.ErrorIs(t, f.proc.Flush(stopped, gameID), context.DeadlineExceeded, "nothing runs it without Run")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errc := make(chan error, 1)
+	go func() { errc <- f.proc.Run(ctx) }()
+	t.Cleanup(func() { cancel(); <-errc })
+	id := f.snapshot(t, map[string]string{"pid_0": strconv.FormatInt(f.a, 10), "k_0": "6"}, true) // not pushed
+	require.NoError(t, f.proc.Flush(ctx, gameID))
+	require.True(t, f.processed(t, id))
+	require.Equal(t, page{K: 6, Rounds: 1}, f.page(t, f.a))
+}

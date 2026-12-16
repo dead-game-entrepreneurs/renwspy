@@ -49,9 +49,14 @@ Server rules:
   `total`, and, when the session proved a profile with `\authp\`, that
   profile is `pid_0`. With `RENWSPY_SNIPER_PROOFS` on (the default),
   `auth_0` must verify against the profile's password; snapshots stored
-  without a challenge count unchecked, as for the other games.
+  without a challenge count unchecked, as for the other games. The check
+  needs the password's encrypted copy (`RENWSPY_PASSWORD_KEY_FILE`, which
+  accounts get when created or imported with the key set). A run from an
+  account without one is rejected for good: GP sign-in on PC proves only
+  the password's MD5, so nothing stores the copy later.
 - **Candidate:** each mission keeps its best run, the highest `total`; an
-  equal total keeps the earlier run. The run's 14 stats are kept with it,
+  equal total keeps the run completed first (snapshots are applied in ID
+  order, which need not be completion order). The run's 14 stats are kept with it,
   and `runs` counts every run reported. (Pull request 27 replaced the score
   with every run, so a worse run erased a best.)
 - **Candidate:** the overall score is the sum of the mission bests, the
@@ -106,12 +111,25 @@ for, else the nearest end of the list (`0x4bbc5c`):
   The request is the same, so one rule must put both neighbours in the reply.
 - **Own score** asks `pid=<own>` and aims for the player's rank.
 
-**Candidate** server rule: `pid=P` returns `rows` rows centred on P's row;
-`score=S` centres on the first row whose total is at most S (the last row
-when none is); either window is moved to stay inside the board. `pid=-1`, no
-`pid`, or a `pid` not on the board returns the top `rows`. `rows` is capped
-at 100 (default 20). (Pull request 27 returned the rows from S downward, so
-page up selected the same first row again and never moved.)
+**Candidate** server rule:
+
+- `pid=P` returns `rows` rows centred on P's row. `pid=-1`, no `pid`, or a
+  `pid` not on the board returns the top `rows`.
+- `score=S` finds the first row whose total is at most S (the last row when
+  none is) and every row tied with it, then returns that run of equal totals
+  with one row either side. The aimed-for rank can be anywhere in such a
+  run, so the reply widens past `rows` (up to 100) when the run is longer.
+  It pads to `rows` otherwise.
+- Windows move to stay inside the board. `rows` is capped at 100 (default
+  20).
+- Pull request 27 returned the rows from S downward, so page up selected the
+  same first row again and never moved.
+
+**Fresh rows:** a request naming a player (`pid=P`, P > 0) first has the
+stats processor apply Sniper Elite's completed snapshots (`Flush`, waiting
+up to 2 s). That covers the row the results screen asks for right after
+sending its snapshot, the war record and own score. Board requests read
+what the processor has applied so far.
 
 **War record** (`0x4b75a0`): each reply must be empty (`SnipeMission|`: no
 score, shown as "-") or exactly one row; anything after the first row trips
@@ -120,8 +138,10 @@ the player's, and the war record shows its last field. The screen steps
 through a mission table at `0x758654` (its first entries are 1, 3-9, 2, 10).
 With `rows=1`, the server returns only the player's own row, or none.
 
-An unknown or missing `mission` returns `SnipeMission|`. A storage failure
-answers HTTP 503, which the client treats as a failed download.
+An unknown or missing `mission` returns `SnipeMission|`. A storage failure,
+including a failed nick lookup, answers HTTP 503, which the client treats as
+a failed download. A profile that no longer exists is listed with an empty
+nick.
 
 ## Multiplayer
 
@@ -167,9 +187,11 @@ The catalog's empty key list for `sniperelpc` matters only with
   `mission.asp` boards ask for (table at `0x758654`).
 - That `auth_0` verifies against the player's GP password and the session
   challenge.
-- That the row fetched right after a mission already shows that run: the
-  stats processor applies pushed snapshots on its own goroutine, so a fast
-  request could still read the old best.
+- That the row fetched right after a mission shows that run (the flush
+  waits up to 2 s; the snapshot must already be stored when the request
+  arrives).
+- Whether the client copes with replies longer than `rows` (a `score=`
+  reply across a long run of equal totals).
 - Whether a field longer than 29 bytes was ever possible on GameSpy's server
   (the server cuts every field to fit).
 - Multiplayer, read from client code only so far: the group room counts,

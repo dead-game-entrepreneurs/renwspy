@@ -155,7 +155,8 @@ func (rl Rules) Verify(ctx context.Context, r snapstats.Round) (snapstats.Verdic
 	return snapstats.Rejected, nil
 }
 
-// Add keeps the run when it beats the sender's best of that mission.
+// Add keeps the run when it beats the sender's best of that mission: a
+// higher total, or the same total completed earlier.
 func (Rules) Add(old json.RawMessage, r snapstats.Round, _ snapstats.Player) (json.RawMessage, error) {
 	page, err := DecodePage(old)
 	if err != nil {
@@ -172,8 +173,8 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, _ snapstats.Player) (js
 		page.Missions[key] = b
 	}
 	b.Runs++
-	if run.Total > b.Total {
-		b.Total, b.Stats, b.Set = run.Total, run.Stats, r.Time.Unix()
+	if t := r.Time.Unix(); run.Total > b.Total || (run.Total == b.Total && t < b.Set) {
+		b.Total, b.Stats, b.Set = run.Total, run.Stats, t
 	}
 	return json.Marshal(page)
 }
