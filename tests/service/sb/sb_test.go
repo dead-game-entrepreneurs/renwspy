@@ -343,19 +343,20 @@ func TestV2PushUpdatesAndInfo(t *testing.T) {
 
 func TestV2Groups(t *testing.T) {
 	f := start(t, sb.Options{})
-	f.add(t, 1, "192.0.2.30:6500", map[string]string{"groupid": "3"}, false)
+	f.add(t, 1, "192.0.2.30:6500", map[string]string{"groupid": "3", "numplayers": "2"}, false)
+	f.add(t, 2, "192.0.2.31:6500", map[string]string{"groupid": "3", "numplayers": "5"}, false)
 	c := dialV2(t, f.v2)
-	c.write(listRequest("gmtest", "gmtest", c.chal, "", `\hostname\numservers\test`, 32))
+	c.write(listRequest("gmtest", "gmtest", c.chal, "", `\hostname\numservers\numplayers\test`, 32))
 	_, fields, groups := c.list(t)
-	assert.Equal(t, []string{"hostname", "numservers", "test"}, fields)
+	assert.Equal(t, []string{"hostname", "numservers", "numplayers", "test"}, fields)
 	require.GreaterOrEqual(t, len(groups), 4)
 	byID := map[uint32][]string{}
 	for _, g := range groups {
 		assert.Equal(t, byte(64), g.flags)
 		byID[binary.BigEndian.Uint32(g.ip[:])] = g.keys
 	}
-	assert.Equal(t, []string{"Experts", "1", "2"}, byID[3])
-	assert.Equal(t, []string{"Newbies", "0", "1"}, byID[2])
+	assert.Equal(t, []string{"Experts", "2", "7", "2"}, byID[3], "numplayers sums the group's servers")
+	assert.Equal(t, []string{"Newbies", "0", "0", "1"}, byID[2])
 	// Groups come in the byte order of "gamename:groupid:".
 	assert.Equal(t, uint32(1369), binary.BigEndian.Uint32(groups[0].ip[:]))
 }

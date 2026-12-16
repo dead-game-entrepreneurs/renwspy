@@ -88,7 +88,7 @@ func TestV1Groups(t *testing.T) {
 	got := string(readAll(t, c))
 	assert.True(t, strings.HasPrefix(got,
 		`\fieldcount\8\groupid\hostname\numplayers\maxwaiting\numwaiting\numservers\password\other`+
-			`\1369\TestGroupRoom\\100\\0\\`+"\x01test\x014"+`\2\Newbies\\100\\0\\`+"\x01ranked\x012\x01test\x011"), got)
+			`\1369\TestGroupRoom\0\100\\0\\`+"\x01test\x014"+`\2\Newbies\0\100\\0\\`+"\x01ranked\x012\x01test\x011"), got)
 	assert.True(t, strings.HasSuffix(got, `\final\`))
 }
 
@@ -103,8 +103,8 @@ func TestV1GroupsWaiting(t *testing.T) {
 	_, err := c.Write([]byte(login("0", gsmsalg.Response(chal, secret, 0)) + `\list\groups\gamename\gmtest\final\`))
 	require.NoError(t, err)
 	got := string(readAll(t, c))
-	assert.Contains(t, got, `\1369\TestGroupRoom\\100\\0\\`, "no count, no key")
-	assert.Contains(t, got, `\2\Newbies\\100\3\0\\`)
+	assert.Contains(t, got, `\1369\TestGroupRoom\0\100\\0\\`, "no count, no key")
+	assert.Contains(t, got, `\2\Newbies\0\100\3\0\\`)
 }
 
 func TestV1Enctype2(t *testing.T) {

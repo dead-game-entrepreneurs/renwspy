@@ -16,7 +16,7 @@ server-side choice nothing in the client fixes. Addresses are virtual
 stamp `0x49a53bd7`), which keeps Asura's source file names in its asserts.
 The 2005 retail build `SniperElite.exe` has the same URLs, reply headers and
 snapshot keys. GP, peerchat group rooms, QR2 and server browsing go through
-the shared services unchanged.
+the shared services unchanged ([multiplayer](#multiplayer)).
 
 ## Stats
 
@@ -123,6 +123,42 @@ With `rows=1`, the server returns only the player's own row, or none.
 An unknown or missing `mission` returns `SnipeMission|`. A storage failure
 answers HTTP 503, which the client treats as a failed download.
 
+## Multiplayer
+
+**Client:** multiplayer runs entirely through GameSpy's SDKs, so the shared
+services serve it with no game-specific code:
+
+- **GP:** `gpInitialize` with product 952 and namespace 1 (`0x4456ce`).
+- **Patch check:** product 10579 (`0x2953`), version string `Sniper Elite PC
+  20050915` (the 2005 build sends `20050303`), distribution 1173-1176
+  (`0x625c30`, table `0x7597b4`), on `motd.gamespy.com/motd/vercheck.asp`.
+  The GameSpy Arcade web service answers `\newver\0`, so no patch is
+  offered ([web](../../services/web.md)).
+- **Chat:** `peerSetTitle` with `sniperelpc` and `hP58dm` for both chat and
+  QR (`0x4491a1`). The connect is a plain `NICK`/`USER`. The Peer SDK's
+  `CDKEY` sender (`0x66b990`) and `LOGIN`/`LOGINPREAUTH` senders
+  (`0x650500`) are never called, so peerchat checks no CD key.
+- **Group rooms:** the lobby lists the catalog's groups (1250-1258, eight
+  rooms; the client keeps at most 16, `0x448485`). It asks for `\regionid`
+  (`0x4492c5`), but the PC build's region check (`0x500450`) accepts every
+  room, so these groups need no `regionid` (the PS2 game's have one). The
+  list shows each room's name with waiting plus playing; the room panel
+  shows games, waiting, playing and max waiting (`0x4b8e5c`-`0x4b8f19`), all
+  filled by [SB](../../services/sb.md#groups).
+- **Staging rooms and QR2:** a host opens a staging room and reports
+  through the Peer SDK: `gamemode` (`openstaging`, `closedplaying`, ...),
+  `hostname`, `gamever`, `gametype`, `mapname`, `numplayers`, `maxplayers`,
+  and the custom keys `gametypeid` and `mapid` (`0x449cb5`).
+- **Server list:** the client keeps only servers whose `gamever` is its own
+  (`0x44aaa4`). Both builds report 3 (`0x4fffa0`), so they see each other.
+- **Play:** peer to peer over GT2. The host checks password, version and
+  free slots itself. Players behind NAT meet through
+  [NAT negotiation](../../services/natneg.md) (`natneg1`/`natneg2`, the
+  cookie arriving as a QR2 client message).
+
+The catalog's empty key list for `sniperelpc` matters only with
+`RENWSPY_SB_PUSH_KEYS`, which is off by default.
+
 ## Retail tests
 
 - Both boards, paging both ways and own score with served rows; that the
@@ -136,6 +172,6 @@ answers HTTP 503, which the client treats as a failed download.
   request could still read the old best.
 - Whether a field longer than 29 bytes was ever possible on GameSpy's server
   (the server cuts every field to fit).
-- The multiplayer side: hosting (QR2; the catalog has no key list for
-  `sniperelpc`), the server browser, NAT negotiation and the peerchat group
-  rooms (groups 1250-1258).
+- Multiplayer, read from client code only so far: the group room counts,
+  hosting and joining a staging room, a game between the 2005 and 2009
+  builds, and NAT negotiation between two players behind NAT.

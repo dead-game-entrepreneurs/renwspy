@@ -187,8 +187,12 @@ A game's lobby groups come from the catalog (`groups.tsv`): `groupid`,
 `hostname` (the group's name), `maxwaiting` and the group's other keys.
 `numwaiting` is the number of users in the group's chat room `#GPG!<id>`
 ([peerchat group rooms](peerchat.md#group-rooms)), present whenever
-peerchat runs in the same process. `numservers` and `numplayers` are not
-filled.
+peerchat runs in the same process. `numservers` counts the game's listed
+servers whose `groupid` is the group's and `numplayers` sums their
+`numplayers` keys, both live from the registry. Peer SDK lobbies read all
+four counts for each room (**client**: Sniper Elite's Peer SDK `0x67087b`
+reads `numwaiting`, `maxwaiting`, `numservers`, `numplayers`; its lobby
+shows them as waiting, games and playing, [sniperelpc](../games/sniperelpc/README.md#multiplayer)).
 
 ## Filter language
 
@@ -233,6 +237,8 @@ GetGameInfo*, HandleServerEventMsg) and `filter/*`. Intentional differences:
 - **Push keys**: upstream's key table was commented out, so no `PUSH_KEYS`
   message was ever sent; `Options.PushKeys` sends the catalog's default keys,
   off by default.
+- **numplayers** for groups was never loaded upstream (`GetGroups.cpp`'s
+  basic keys stop at `numservers`); here it sums the group's servers.
 - **numwaiting** was never filled upstream; here peerchat's group rooms
   provide it through `Deps.Waiting` ([groups](#groups)).
 - The ICMP address keeps upstream's encoding: the prober stored `ip:port`,

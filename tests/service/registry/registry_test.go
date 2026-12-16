@@ -24,6 +24,7 @@ func TestIndexesAndPurge(t *testing.T) {
 	srv := reg.Ensure("gmtest:1:")
 	srv.ID, srv.Game, srv.LastHeartbeat = 1, g, now
 	srv.Keys["groupid"] = "3"
+	srv.Keys["numplayers"] = "4"
 	reg.SetAddr(a, srv.Key)
 	reg.SetInstance([4]byte{1}, a, srv.Key)
 	reg.SetQR1(a, srv.Key)
@@ -32,7 +33,8 @@ func TestIndexesAndPurge(t *testing.T) {
 	assert.Same(t, srv, reg.ByInstance([4]byte{1}, a))
 	assert.Same(t, srv, reg.ByQR1(a))
 	assert.Nil(t, reg.ByInstance([4]byte{2}, a))
-	assert.Equal(t, 1, reg.GroupServers(g.ID, 3))
+	servers, players := reg.GroupServers(g.ID, 3)
+	assert.Equal(t, [2]int{1, 4}, [2]int{servers, players})
 	assert.Equal(t, []*registry.Server{srv}, reg.Servers(g.ID))
 
 	assert.Empty(t, reg.Purge(now.Add(599*time.Second), 600*time.Second))
