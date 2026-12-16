@@ -54,7 +54,7 @@ func (h *Leaderboard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			int(num("pos")), int(num("rows")))
 	}
 	if err != nil {
-		h.log.Warn("mc3 leaderboard failed", "query", r.URL.RawQuery, "err", err.Error())
+		h.log.Error("mc3 leaderboard failed", "query", r.URL.RawQuery, "err", err.Error())
 		body = "0 1\n"
 	}
 	w.Header().Set("Content-Type", "text/plain")

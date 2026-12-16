@@ -174,6 +174,9 @@ func TestClubs(t *testing.T) {
 	require.Equal(t, "C 0 3 0\n", f.task(t, f.a, "task", "3", "version", "3", "clanname", "Night Crew",
 		"clanuniq", tag, "clanmotto", "ride", "clanurl", "example.net"))
 	require.Equal(t, "C 0 3 0\n", f.get(t, fmt.Sprintf("%s?event=5&pid=%d", mclub3ps2.PathClubs, f.a)), "answered again, not redone")
+	// The club was created but its result was never saved: the retry still succeeds.
+	require.NoError(t, f.store.SetClubTask(ctx, storage.ClubTask{GameID: mclub3ps2.GameID, ProfileID: f.a, Request: "lost"}))
+	require.Equal(t, "C 0 3 0\n", f.get(t, fmt.Sprintf("%s?event=5&pid=%d", mclub3ps2.PathClubs, f.a)), "create retried")
 	require.Equal(t, fmt.Sprintf("C 0 0 %d \"Alpha\" 5 \"Night Crew\" %d %s 1 \"ride\" \"example.net\"\n", f.a, f.a, tag),
 		f.get(t, fmt.Sprintf("%s?event=0&pid=%d", mclub3ps2.PathClubs, f.a)))
 

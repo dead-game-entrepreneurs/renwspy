@@ -74,7 +74,8 @@ type ClubStore interface {
 type Clubs struct {
 	log   *slog.Logger
 	store ClubStore
-	// mu serializes changes, so a club never passes MaxMembers.
+	// mu serializes tasks and club-info refreshes, from reading their inputs
+	// to writing their results, so neither acts on a stale read.
 	mu sync.Mutex
 }
 
@@ -103,7 +104,7 @@ func (h *Clubs) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		body = fmt.Sprintf("C 0 %d %d\n", event, ResultError)
 	}
 	if err != nil {
-		h.log.Warn("mc3 club query failed", "event", event, "query", r.URL.RawQuery, "err", err.Error())
+		h.log.Error("mc3 club query failed", "event", event, "query", r.URL.RawQuery, "err", err.Error())
 		body = "C 0 -1\n" // the client ignores it
 	}
 	w.Header().Set("Content-Type", "text/plain")
@@ -150,6 +151,8 @@ func (h *Clubs) Roster(ctx context.Context, id int64) (string, error) {
 // club returns a club with its members, after taking up any motto and URL an
 // officer wrote since (task 4 is only a persist write).
 func (h *Clubs) club(ctx context.Context, id int64) (storage.Club, []storage.ClubMember, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	c, err := h.store.Club(ctx, GameID, id)
 	if err != nil {
 		return storage.Club{}, nil, err
@@ -217,6 +220,8 @@ func (h *Clubs) Task(ctx context.Context, pid int64) (string, error) {
 	if pid <= 0 {
 		return "C 0 -1\n", nil
 	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	vals, err := h.store.PersistValues(ctx, TaskSlot(pid), taskKeys, time.Time{})
 	if err != nil {
 		return "", err
@@ -235,8 +240,6 @@ func (h *Clubs) Task(ctx context.Context, pid int64) (string, error) {
 	if err != nil {
 		return "C 0 -1\n", nil
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
 	prev, err := h.store.ClubTask(ctx, GameID, pid)
 	if err != nil && !errors.Is(err, storage.ErrNotFound) {
 		return "", err
@@ -267,6 +270,15 @@ func (h *Clubs) run(ctx context.Context, pid int64, task int, t map[string]strin
 	switch task {
 	case TaskCreate:
 		if inClub {
+			// A retry after the result was lost: this club is the one asked for.
+			c, err := h.store.Club(ctx, GameID, self.ClubID)
+			if err != nil && !errors.Is(err, storage.ErrNotFound) {
+				return 0, err
+			}
+			if err == nil && c.ID == pid && self.Status == StatusOwner &&
+				strings.EqualFold(c.Name, strings.TrimSpace(t["clanname"])) {
+				return ResultOK, nil
+			}
 			return ResultError, nil
 		}
 		tag, _ := strconv.ParseInt(t["clanuniq"], 10, 32)
