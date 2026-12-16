@@ -11,9 +11,10 @@ behavior and the game catalog (converted from OpenSpy's Gamemaster
 database) were ported from them. [What was ported](docs/upstream.md) lists
 the correspondence and the deliberate differences.
 
-The OpenSpy repositories carry no license file. renwspy is licensed under
-the GNU General Public License, version 3 (see [LICENSE](LICENSE)); record
-the OpenSpy maintainer's permission for that here before publishing.
+The OpenSpy repositories carry no license file. Their maintainer, CHC,
+gave permission in December 2026 for renwspy, including the code and data
+ported from OpenSpy, to be licensed under the GNU General Public License,
+version 3 (see [LICENSE](LICENSE)).
 
 ## Go modules in the image
 

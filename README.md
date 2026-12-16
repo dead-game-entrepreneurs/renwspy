@@ -153,5 +153,6 @@ No game assets, captures, credentials or deployment secrets are distributed.
 
 ## License
 
-Original project code is licensed under **GPLv3**. Ported code and the Go
-modules shipped in the image keep their [third-party notices](THIRD_PARTY_NOTICES.md).
+renwspy is licensed under **GPLv3**, including the code ported from OpenSpy,
+with its maintainer's permission. The Go modules shipped in the image keep
+their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
