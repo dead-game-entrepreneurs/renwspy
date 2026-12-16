@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // PageKey is the player progress page holding a profile's stats.

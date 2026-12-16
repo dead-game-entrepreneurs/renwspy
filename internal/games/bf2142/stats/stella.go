@@ -12,10 +12,10 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/jsvalue"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/jsvalue"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Profile is the profile data the site prints.

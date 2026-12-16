@@ -243,7 +243,7 @@ points ladder documented by a reader on
 0, 1, 101, 351, 851, 1751, 3001, 5751, 9401, 14551, 21701, 31351, 44501,
 61201, 83801, 114001, 153001, 205001, 270001. It does not say what earns a
 point, and its ranks do not line up with PS2's.
-ReOpenedSpy's **candidate**, `Mode.Merit` in `internal/games/blkhwkdnps2/stats.go`
+renwspy's **candidate**, `Mode.Merit` in `internal/games/blkhwkdnps2/stats.go`
 (10 points per kill, `MeritScale`, to fit that ladder):
 
 ```
@@ -289,7 +289,7 @@ blob as text:
 
 Because keys are found with `strstr`, a key contained in a longer key must
 come first: `tag_*` before `ttag_*`, `sm` before `dssm` and `msm`.
-ReOpenedSpy writes:
+renwspy writes:
 
 ```
 \overallrank\<r>\overallmerit\<m>\tdm_rank\<r>\tdm_merit\<m>\ ... \ttag_merit\<m>\dsc\<lvl>\dsc_time\<unix>\ ... \dc2_time\<unix>NUL
@@ -365,8 +365,8 @@ points) is above the client's 3; the client's table is used.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `REOPENEDSPY_BHD_STATS` | `true` | Serve both leaderboards, process their snapshots and write rank slots |
-| `REOPENEDSPY_SNAPSTATS_POLL` | `30s` | Sweep interval for snapshots not pushed by gstats (`REOPENEDSPY_BHD_STATS_POLL` still works) |
+| `RENWSPY_BHD_STATS` | `true` | Serve both leaderboards, process their snapshots and write rank slots |
+| `RENWSPY_SNAPSTATS_POLL` | `30s` | Sweep interval for snapshots not pushed by gstats (`RENWSPY_BHD_STATS_POLL` still works) |
 
 ## Not done
 

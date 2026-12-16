@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/commerce"
-	"github.com/dead-game-entrepreneurs/reopenedspy/tests/service/web/webtest"
-	"github.com/dead-game-entrepreneurs/reopenedspy/tests/support/servicetest"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/commerce"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/service/web/webtest"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 
 type named string

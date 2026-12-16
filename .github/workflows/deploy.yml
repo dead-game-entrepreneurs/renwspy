@@ -1,7 +1,7 @@
 name: Deploy
 
 # Deploys each push to main to RackNerd once "Test and audit" has passed on it. The deploy
-# key may only run /usr/local/sbin/reopenedspy-deploy, which builds the revision, takes a
+# key may only run /usr/local/sbin/renwspy-deploy, which builds the revision, takes a
 # pg_dump, and rolls back if the new service does not become healthy (docs/deployment.md).
 on:
   workflow_run:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: reopenedspy-production
+  group: renwspy-production
   cancel-in-progress: false
 
 jobs:
@@ -51,23 +51,23 @@ jobs:
       - name: Configure restricted deployment key
         if: steps.fresh.outputs.current == 'true'
         env:
-          DEPLOY_KEY: ${{ secrets.REOPENEDSPY_DEPLOY_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.REOPENEDSPY_KNOWN_HOSTS }}
+          DEPLOY_KEY: ${{ secrets.RENWSPY_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.RENWSPY_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           umask 077
           test -n "$DEPLOY_KEY" && test -n "$DEPLOY_KNOWN_HOSTS"
           mkdir -p "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/reopenedspy-deploy"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/renwspy-deploy"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
       - name: Deploy to RackNerd
         if: steps.fresh.outputs.current == 'true'
         env:
-          DEPLOY_HOST: ${{ secrets.REOPENEDSPY_RACK_HOST }}
-          DEPLOY_USER: ${{ secrets.REOPENEDSPY_RACK_USER }}
+          DEPLOY_HOST: ${{ secrets.RENWSPY_RACK_HOST }}
+          DEPLOY_USER: ${{ secrets.RENWSPY_RACK_USER }}
         run: |
           set -euo pipefail
           test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER"
-          git archive --format=tar "$DEPLOY_REVISION" | ssh -i "$HOME/.ssh/reopenedspy-deploy" \
+          git archive --format=tar "$DEPLOY_REVISION" | ssh -i "$HOME/.ssh/renwspy-deploy" \
             -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             "deploy $DEPLOY_REVISION"

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/peerchat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Special usermode game IDs (upstream Usermode.cpp UsermodeMatchesUser).

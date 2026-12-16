@@ -3,7 +3,7 @@ package blkhwkdnps2
 import (
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
 )
 
 // Totals are a profile's summed round stats, stored as its stats page.
@@ -254,7 +254,7 @@ func (m *Mode) add(o Mode) {
 	m.ZoneKills += o.ZoneKills
 }
 
-// Merit is ReOpenedSpy's candidate formula (leaderboards.md#merit-and-rank).
+// Merit is renwspy's candidate formula (leaderboards.md#merit-and-rank).
 func (m *Mode) Merit() int {
 	v := m.Kills + 3*m.FlagsCaptured + m.FlagsSaved + 2*m.PSPCaptures + m.MedicSaves +
 		m.ZoneKills + 5*m.Won - 2*m.Teamkills - m.Suicides

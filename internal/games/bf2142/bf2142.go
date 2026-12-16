@@ -6,7 +6,7 @@ package bf2142
 import (
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
 )
 
 const (

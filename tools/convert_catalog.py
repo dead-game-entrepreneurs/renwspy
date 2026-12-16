@@ -54,7 +54,7 @@ for path in src.split(','):
 def clean(s):
     assert '\t' not in s and '\n' not in s, s
     return s
-# Games OpenSpy marked unavailable that ReOpenedSpy serves (see docs/upstream.md).
+# Games OpenSpy marked unavailable that renwspy serves (see docs/upstream.md).
 ENABLED = {'coldwinter'}
 with open(out_games, 'w', encoding='utf-8') as f:
     f.write('# id\tgamename\tsecretkey\tqueryport\tbackendflags\tdisabledservices\tdescription\tkeylist\tkeytypelist\n')

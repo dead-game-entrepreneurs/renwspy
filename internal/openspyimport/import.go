@@ -1,6 +1,6 @@
 // Package openspyimport copies an OpenSpy MySQL database, given as mysqldump
-// files, into ReOpenedSpy's storage once, at cutover (docs/import.md). It keeps
-// upstream IDs, skips and counts rows that break ReOpenedSpy's rules, and never
+// files, into renwspy's storage once, at cutover (docs/import.md). It keeps
+// upstream IDs, skips and counts rows that break renwspy's rules, and never
 // prints emails, passwords, CD keys or hashes.
 package openspyimport
 
@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/openspyimport/mysqldump"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/openspyimport/mysqldump"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Store is the storage the import writes through (storage.Postgres in
@@ -53,7 +53,7 @@ type Options struct {
 	// Report, when set, receives each table's summary as it finishes.
 	Report io.Writer
 	// Seal, when set, encrypts each imported password for proofs that need
-	// it (the server's REOPENEDSPY_PASSWORD_KEY_FILE vault).
+	// it (the server's RENWSPY_PASSWORD_KEY_FILE vault).
 	Seal func(password string) []byte
 }
 
@@ -65,7 +65,7 @@ type Result struct {
 	DryRun bool
 	Tables []TableResult
 	// IgnoredTables lists, per dump, tables it holds that have no place in
-	// ReOpenedSpy.
+	// renwspy.
 	IgnoredTables map[string][]string
 }
 
@@ -203,7 +203,7 @@ func Import(ctx context.Context, store Store, opts Options) (*Result, error) {
 			}
 		}
 		if ignored := res.IgnoredTables[ds.name]; len(ignored) > 0 && opts.Report != nil {
-			fmt.Fprintf(opts.Report, "%s: tables not imported (no place in ReOpenedSpy): %s\n", ds.name,
+			fmt.Fprintf(opts.Report, "%s: tables not imported (no place in renwspy): %s\n", ds.name,
 				strings.Join(ignored, ", "))
 		}
 	}

@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/bf2142"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
 )
 
 func TestCatalogGame(t *testing.T) {

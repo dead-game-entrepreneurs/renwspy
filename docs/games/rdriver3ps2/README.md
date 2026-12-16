@@ -3,7 +3,7 @@
 TOCA Race Driver 3 on PlayStation 2 (`rdriver3ps2`, game 1280; the demo is
 `rdriver3ps2d`, 1281) uses GameSpy for GP sign-in and account creation, the
 master server (QR2 hosting and server browsing), NAT negotiation, and gstats
-persistent storage. ReOpenedSpy serves it with the shared services and
+persistent storage. renwspy serves it with the shared services and
 catalog data only: there is no `internal/games` package for it.
 
 Evidence labels:
@@ -17,7 +17,7 @@ Evidence labels:
 
 **Client:** the GP SDK keeps a refused `\newuser\` connection in the
 negotiating state unless the error is fatal, and the next attempt then fails
-locally with a stale "username is in use". ReOpenedSpy makes the newuser
+locally with a stale "username is in use". renwspy makes the newuser
 errors fatal for that reason ([GP differences](../../services/gp.md#upstream)).
 
 ## Ratings

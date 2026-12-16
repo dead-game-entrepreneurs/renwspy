@@ -1,7 +1,7 @@
 package kombat
 
 import (
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin/news"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin/news"
 )
 
 // NewsModule is the engine's news for the admin API: the site's index shows

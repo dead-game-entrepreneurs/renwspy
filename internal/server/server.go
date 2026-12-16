@@ -1,5 +1,5 @@
 // Package server runs the process: the service runtimes enabled by
-// REOPENEDSPY_SERVICES, their listeners, and the loopback HTTP listener (health and
+// RENWSPY_SERVICES, their listeners, and the loopback HTTP listener (health and
 // stats). It binds every listener before serving any of them.
 package server
 
@@ -15,16 +15,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/app"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/stats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // StatsService is this service's name in the stats document.
-const StatsService = "reopenedspy"
+const StatsService = "renwspy"
 
 // Options are the process-wide dependencies.
 type Options struct {
@@ -235,7 +235,7 @@ func (p *process) health() error {
 }
 
 // stats serves the stats document to loopback clients only, whatever
-// REOPENEDSPY_HTTP_BIND is, snapshotting each runtime under its lock.
+// RENWSPY_HTTP_BIND is, snapshotting each runtime under its lock.
 func (p *process) stats(w http.ResponseWriter, r *http.Request) {
 	if peer, err := netip.ParseAddrPort(r.RemoteAddr); err != nil || !peer.Addr().Unmap().IsLoopback() {
 		http.NotFound(w, r)

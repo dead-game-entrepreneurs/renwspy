@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
 )
 
 // GameID is smackdn2ps2 in the catalog.

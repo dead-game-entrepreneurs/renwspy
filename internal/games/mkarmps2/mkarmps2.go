@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/kombat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/kombat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Catalog game IDs and the player progress page holding a profile's stats.

@@ -12,8 +12,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/sslv3"
-	"github.com/dead-game-entrepreneurs/reopenedspy/tests/support/sslv3test"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/support/sslv3test"
 )
 
 func seq(from, to byte) []byte {

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/peerchat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
 )
 
 func unhex(t *testing.T, s string) []byte {

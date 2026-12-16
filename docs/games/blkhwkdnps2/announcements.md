@@ -62,7 +62,7 @@ The date becomes a sort key (`day + (month-1)×31 - 1 + year×400`).
 
 **Client** (`0x2dbe50`): a fetched EULA is used only when it starts with the
 UTF-16 byte order mark. Otherwise, or when the fetch fails, the game shows
-its built-in text (entry `0x46e`). ReOpenedSpy does not serve one (404), so
+its built-in text (entry `0x46e`). renwspy does not serve one (404), so
 the built-in text appears, as it did before the host resolved at all.
 
 ## Server
@@ -89,7 +89,7 @@ Black Hawk Down's paths read game 1135's messages, Team Sabre's game 1401's.
 **Server.** Each message has a language (`locale`): `""`, the default, for
 every language, or one of the admin API's names. A `<lang>` with messages
 of its own sees only those; every other `<lang>` sees the default messages.
-Messages written by `reopenedspy-news` are always for every language, so
+Messages written by `renwspy-news` are always for every language, so
 operators who never pick a language publish one text everywhere, as before.
 
 | `<lang>` | Locale |
@@ -109,7 +109,7 @@ it shares English's messages. An unknown code sees the defaults.
 ### Admin API
 
 Both games offer `news` on the [admin API](../../admin-api.md)
-(`blkhwkdnps2.NewsModule`, served while `REOPENEDSPY_BHD_NEWS` is on):
+(`blkhwkdnps2.NewsModule`, served while `RENWSPY_BHD_NEWS` is on):
 
 | Descriptor | Value | From |
 | --- | --- | --- |
@@ -124,16 +124,16 @@ Both games offer `news` on the [admin API](../../admin-api.md)
 
 ### Managing messages
 
-The admin API above, or `reopenedspy-news`, in the game service image, uses the server's database
-settings (`REOPENEDSPY_DATABASE_URL`, `PGPASSWORD`):
+The admin API above, or `renwspy-news`, in the game service image, uses the server's database
+settings (`RENWSPY_DATABASE_URL`, `PGPASSWORD`):
 
 ```
-docker compose exec game-service /reopenedspy-news list   -game blkhwkdnps2
-docker compose exec game-service /reopenedspy-news add    -game blkhwkdnps2 -game blkhwkdntsps2 \
+docker compose exec game-service /renwspy-news list   -game blkhwkdnps2
+docker compose exec game-service /renwspy-news add    -game blkhwkdnps2 -game blkhwkdntsps2 \
     -date 2026-12-20 -text $'WEEKEND EVENT\nRanked servers all weekend.'
-docker compose exec -T game-service /reopenedspy-news add -game blkhwkdnps2 -file - < event.txt
-docker compose exec game-service /reopenedspy-news edit   -game blkhwkdnps2 -id 3 -text $'NEW TEXT\nDetails.'
-docker compose exec game-service /reopenedspy-news remove -game blkhwkdnps2 -id 3
+docker compose exec -T game-service /renwspy-news add -game blkhwkdnps2 -file - < event.txt
+docker compose exec game-service /renwspy-news edit   -game blkhwkdnps2 -id 3 -text $'NEW TEXT\nDetails.'
+docker compose exec game-service /renwspy-news remove -game blkhwkdnps2 -id 3
 ```
 
 The same table and command hold Mortal Kombat: Armageddon's news
@@ -147,7 +147,7 @@ does: keep to ASCII and Latin-1 (see the retail tests).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `REOPENEDSPY_BHD_NEWS` | `true` | Serve the announcement host |
+| `RENWSPY_BHD_NEWS` | `true` | Serve the announcement host |
 
 DNS must point `www.novalogic.com` (and `novalogic.com`) at the reverse
 proxy, which forwards it like the GameSpy web hosts

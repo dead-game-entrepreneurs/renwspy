@@ -143,7 +143,7 @@ The SDK computes this for the stats backend to check. OpenSpy never checked
 it (snapshots are stored as sent), and that is the only reason MK reports
 looked unverified.
 
-ReOpenedSpy checks it:
+renwspy checks it:
 - gstats stores each snapshot's session challenge (`challenge` column,
   migration `0009`).
 - `Rules.Verify` (a snapstats `Verifier`) recomputes the proof with the
@@ -151,7 +151,7 @@ ReOpenedSpy checks it:
   ID (`PersistProfileAuthChallenge`).
   - The sender is a match report's player 0 or a profile snapshot's `pi`.
   - The password comes from the encrypted copy kept with
-    `REOPENEDSPY_PASSWORD_KEY_FILE`, which MK accounts get when they are
+    `RENWSPY_PASSWORD_KEY_FILE`, which MK accounts get when they are
     created.
 - **Outcomes:**
   - **Verified:** the report counts, and its sender may change their own
@@ -170,7 +170,7 @@ ReOpenedSpy checks it:
   snapshots with a challenge: older ones may hold a profile `\getpid\` only
   looked up.
 
-`REOPENEDSPY_MKA_PROOFS=false` turns the check off; every report then counts
+`RENWSPY_MKA_PROOFS=false` turns the check off; every report then counts
 unverified, as before.
 
 ## Stats site
@@ -191,7 +191,7 @@ could not use:
   option in os-gamestats-web `Main.js`), which the client's exact
   `articles="10"` match never finds (client, `0x349aa0`).
 
-`REOPENEDSPY_MKA_STATS=false` turns the ruleset and the site off, and the
+`RENWSPY_MKA_STATS=false` turns the ruleset and the site off, and the
 stubs come back.
 
 ### GetServerInfo.asp
@@ -200,7 +200,7 @@ stubs come back.
 The game reads `SERVER_INFO` attributes `time_month` (from 0), `time_day`,
 `time_year` (minus 1900), `online_eligible_age` and `voice_eligible_age`
 (`0x3cb6f0`). It also reads a `LOCAL_INFO` child with `content_directory`
-(used in the news URLs) and `string_table`. ReOpenedSpy sends the date and
+(used in the news URLs) and `string_table`. renwspy sends the date and
 13 for both ages, and no `LOCAL_INFO`.
 
 **Client** (`0x3c6de0`): right after server info the game downloads its
@@ -243,7 +243,7 @@ The game looks up the `PLAYER` element whose `profile_id` equals its own
   the player is outside the ladder's rows, the game appends that row to the
   ladder (page type 1, below), using `rank` from `b_<type>_0`.
 
-ReOpenedSpy serves the profile from the page, with these values:
+renwspy serves the profile from the page, with these values:
 - Birth date: as the player reported it. Without one it is 1/1/1980,
   upstream's stub date, which the game took from every player before this
   site existed (observed).
@@ -289,9 +289,9 @@ Pages are in English whatever `lang` asks for.
   `ARTICLE`: `subject`, `date` and `file`, each up to 20 characters.
 - Bodies are read as 8-bit text.
 
-ReOpenedSpy serves the game's messages from the `news` table, the same one
+renwspy serves the game's messages from the `news` table, the same one
 as [Black Hawk Down's announcements](../blkhwkdnps2/announcements.md#managing-messages),
-managed with the [admin API](#admin-api) or `reopenedspy-news -game mkarmps2`
+managed with the [admin API](#admin-api) or `renwspy-news -game mkarmps2`
 (or `mkarmpalps2`):
 - No `content_directory` is sent, so the index is requested as
   `/mkarmps2//news/news.html`. That and `/mkarmps2/news/news.html` both
@@ -324,7 +324,7 @@ The API refuses what the site would otherwise change silently: a first line
 longer than 19 characters (`422`, "The headline is 23 characters; this game
 shows 19.") and characters outside Latin-1 (`422`, naming the character),
 where the site would cut the headline and print `?`. Messages added with
-`reopenedspy-news` are not checked and are still cut and converted as above.
+`renwspy-news` are not checked and are still cut and converted as above.
 
 ## Lobby keys
 

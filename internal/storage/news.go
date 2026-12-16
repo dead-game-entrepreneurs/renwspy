@@ -38,7 +38,7 @@ type NewsMessage struct {
 	Body      string
 	Created   time.Time
 	UpdatedAt time.Time
-	// UpdatedBy is the admin who last changed it; "" for reopenedspy-news.
+	// UpdatedBy is the admin who last changed it; "" for renwspy-news.
 	UpdatedBy string
 }
 

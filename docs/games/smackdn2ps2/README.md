@@ -4,7 +4,7 @@
 a [snapstats](../../services/snapstats.md) ruleset that sums each player's
 MATCH_N_S reports into a record page, the server-written **My Record** slot,
 and the **Rankings** pages served by the [gamestats](../../services/web.md)
-web service. `REOPENEDSPY_SVR06_STATS=false` turns all three off.
+web service. `RENWSPY_SVR06_STATS=false` turns all three off.
 
 Evidence labels: **client** = read from client code (online overlay
 `OnlineMenu.bin`, decompressed from `BIN/BIN.PAC` and loaded at `0x5a3a80`,

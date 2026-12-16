@@ -12,9 +12,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/jsvalue"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/jsvalue"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Limits read from the client (docs/games/mkarmps2/README.md#stats-site).

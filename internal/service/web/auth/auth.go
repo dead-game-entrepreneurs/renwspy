@@ -15,10 +15,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/gscert"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/soapxml"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gscert"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/soapxml"
 )
 
 // NS is the AuthService namespace of requests and responses.

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Saves the game service container's logs, which Docker deletes with the container; installed as
-# ~/reopenedspy-service/bin/save-logs and run before every recreate (docs/deployment.md#logs).
+# ~/renwspy-service/bin/save-logs and run before every recreate (docs/deployment.md#logs).
 set -euo pipefail
 umask 077
 base=$(cd -- "$(dirname -- "$0")/.." && pwd)
 logs=$base/shared/logs
 keep_days=14
-id=$(docker inspect --format '{{.Id}}' reopenedspy-game-service-1 2>/dev/null) || {
+id=$(docker inspect --format '{{.Id}}' renwspy-game-service-1 2>/dev/null) || {
   echo 'No game service container; no logs to save'
   exit 0
 }

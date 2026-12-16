@@ -1,4 +1,4 @@
-module github.com/dead-game-entrepreneurs/reopenedspy
+module github.com/dead-game-entrepreneurs/renwspy
 
 go 1.27.4
 

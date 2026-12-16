@@ -20,8 +20,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Contract constants (docs/admin-api.md#transport).

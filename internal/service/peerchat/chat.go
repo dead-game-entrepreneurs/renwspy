@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/peerchat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
 )
 
 func messageHandler(typ string) handler {

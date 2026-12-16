@@ -1,4 +1,4 @@
-// Package app holds the process-wide pieces: configuration from REOPENEDSPY_*
+// Package app holds the process-wide pieces: configuration from RENWSPY_*
 // environment variables, connection access limits and JSON logging.
 package app
 
@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Service names, as REOPENEDSPY_SERVICES lists them.
+// Service names, as RENWSPY_SERVICES lists them.
 const (
 	ServiceQR       = "qr"
 	ServiceSB       = "sb"
@@ -42,31 +42,31 @@ type Port struct {
 // Ports lists every fixed listener: the clients dial these well-known ports,
 // so changing one needs a client patch or a proxy (docs/ports.md).
 var Ports = []Port{
-	{"REOPENEDSPY_QR_PORT", ServiceQR, "udp", 27900},
-	{"REOPENEDSPY_SB_V1_PORT", ServiceSB, "tcp", 28900},
-	{"REOPENEDSPY_SB_V2_PORT", ServiceSB, "tcp", 28910},
-	{"REOPENEDSPY_NATNEG_PORT", ServiceNatNeg, "udp", 27901},
-	{"REOPENEDSPY_GP_PORT", ServiceGP, "tcp", 29900},
-	{"REOPENEDSPY_SEARCH_PORT", ServiceSearch, "tcp", 29901},
-	{"REOPENEDSPY_GSTATS_PORT", ServiceGStats, "tcp", 29920},
-	{"REOPENEDSPY_CDKEY_PORT", ServiceCDKey, "udp", 29910},
-	{"REOPENEDSPY_PEERCHAT_PORT", ServicePeerchat, "tcp", 6667},
-	{"REOPENEDSPY_UTMASTER_PORT", ServiceUTMaster, "tcp", 28902},
-	{"REOPENEDSPY_FESL_BF2142_PORT", ServiceFESL, "tcp", 18300},
+	{"RENWSPY_QR_PORT", ServiceQR, "udp", 27900},
+	{"RENWSPY_SB_V1_PORT", ServiceSB, "tcp", 28900},
+	{"RENWSPY_SB_V2_PORT", ServiceSB, "tcp", 28910},
+	{"RENWSPY_NATNEG_PORT", ServiceNatNeg, "udp", 27901},
+	{"RENWSPY_GP_PORT", ServiceGP, "tcp", 29900},
+	{"RENWSPY_SEARCH_PORT", ServiceSearch, "tcp", 29901},
+	{"RENWSPY_GSTATS_PORT", ServiceGStats, "tcp", 29920},
+	{"RENWSPY_CDKEY_PORT", ServiceCDKey, "udp", 29910},
+	{"RENWSPY_PEERCHAT_PORT", ServicePeerchat, "tcp", 6667},
+	{"RENWSPY_UTMASTER_PORT", ServiceUTMaster, "tcp", 28902},
+	{"RENWSPY_FESL_BF2142_PORT", ServiceFESL, "tcp", 18300},
 	// Optional helper sockets: 0 turns them off.
-	{"REOPENEDSPY_QR_PROBER_PORT", ServiceQR, "udp", 16500},
-	{"REOPENEDSPY_NATNEG_PORT_PROBE_PORT", ServiceNatNeg, "udp", 27902},
+	{"RENWSPY_QR_PROBER_PORT", ServiceQR, "udp", 16500},
+	{"RENWSPY_NATNEG_PORT_PROBE_PORT", ServiceNatNeg, "udp", 27902},
 }
 
 // Config is the validated service configuration.
 type Config struct {
 	AdvertiseIP netip.Addr
-	// BindIP is the game listeners' address (REOPENEDSPY_BIND_IP).
+	// BindIP is the game listeners' address (RENWSPY_BIND_IP).
 	BindIP netip.Addr
 	// AllowedCIDRs limit connections and datagrams.
 	AllowedCIDRs []netip.Prefix
 	Limits       Limits
-	// Enabled is the set of enabled services (REOPENEDSPY_SERVICES).
+	// Enabled is the set of enabled services (RENWSPY_SERVICES).
 	Enabled map[string]bool
 	// PortOf maps a Ports entry's Env to its configured port.
 	PortOf map[string]int
@@ -91,36 +91,36 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	lookup := lookupIn(getenv)
 	c := Config{Getenv: getenv, PortOf: map[string]int{}, Enabled: map[string]bool{}}
-	advertise, ok := getenv("REOPENEDSPY_ADVERTISE_IP")
+	advertise, ok := getenv("RENWSPY_ADVERTISE_IP")
 	if !ok {
-		return c, errors.New("REOPENEDSPY_ADVERTISE_IP is required")
+		return c, errors.New("RENWSPY_ADVERTISE_IP is required")
 	}
 	var err error
-	if c.AdvertiseIP, err = ParseIPv4("REOPENEDSPY_ADVERTISE_IP", advertise); err != nil {
+	if c.AdvertiseIP, err = ParseIPv4("RENWSPY_ADVERTISE_IP", advertise); err != nil {
 		return c, err
 	}
 	if c.AdvertiseIP.IsUnspecified() {
-		return c, errors.New("REOPENEDSPY_ADVERTISE_IP cannot be a wildcard address")
+		return c, errors.New("RENWSPY_ADVERTISE_IP cannot be a wildcard address")
 	}
-	if c.AllowedCIDRs, err = ParseNetworks(lookup("REOPENEDSPY_ALLOWED_CIDRS", "0.0.0.0/0")); err != nil {
-		return c, fmt.Errorf("REOPENEDSPY_ALLOWED_CIDRS: %w", err)
+	if c.AllowedCIDRs, err = ParseNetworks(lookup("RENWSPY_ALLOWED_CIDRS", "0.0.0.0/0")); err != nil {
+		return c, fmt.Errorf("RENWSPY_ALLOWED_CIDRS: %w", err)
 	}
-	if c.BindIP, err = ParseIPv4("REOPENEDSPY_BIND_IP", lookup("REOPENEDSPY_BIND_IP", "0.0.0.0")); err != nil {
+	if c.BindIP, err = ParseIPv4("RENWSPY_BIND_IP", lookup("RENWSPY_BIND_IP", "0.0.0.0")); err != nil {
 		return c, err
 	}
-	if c.Limits.Total, err = parseInt(lookup, "REOPENEDSPY_MAX_CONNECTIONS", 8192, 1, 1<<20); err != nil {
+	if c.Limits.Total, err = parseInt(lookup, "RENWSPY_MAX_CONNECTIONS", 8192, 1, 1<<20); err != nil {
 		return c, err
 	}
-	if c.Limits.PerIP, err = parseInt(lookup, "REOPENEDSPY_CONNECTIONS_PER_IP", 64, 1, 1<<16); err != nil {
+	if c.Limits.PerIP, err = parseInt(lookup, "RENWSPY_CONNECTIONS_PER_IP", 64, 1, 1<<16); err != nil {
 		return c, err
 	}
 	if c.HTTPBind, c.HTTPPort, err = HTTPEndpoint(getenv); err != nil {
 		return c, err
 	}
-	if c.WebBind, err = ParseIPv4("REOPENEDSPY_WEB_BIND", lookup("REOPENEDSPY_WEB_BIND", "127.0.0.1")); err != nil {
+	if c.WebBind, err = ParseIPv4("RENWSPY_WEB_BIND", lookup("RENWSPY_WEB_BIND", "127.0.0.1")); err != nil {
 		return c, err
 	}
-	if c.WebPort, err = ParsePort(lookup, "REOPENEDSPY_WEB_PORT", 18121); err != nil {
+	if c.WebPort, err = ParsePort(lookup, "RENWSPY_WEB_PORT", 18121); err != nil {
 		return c, err
 	}
 	if err := c.services(lookup); err != nil {
@@ -128,7 +128,7 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	}
 	for _, p := range Ports {
 		lo := 1
-		if p.Env == "REOPENEDSPY_QR_PROBER_PORT" || p.Env == "REOPENEDSPY_NATNEG_PORT_PROBE_PORT" {
+		if p.Env == "RENWSPY_QR_PROBER_PORT" || p.Env == "RENWSPY_NATNEG_PORT_PROBE_PORT" {
 			lo = 0
 		}
 		if c.PortOf[p.Env], err = parseInt(lookup, p.Env, p.Default, lo, 65535); err != nil {
@@ -138,10 +138,10 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	if err := c.checkPorts(); err != nil {
 		return c, err
 	}
-	if c.DatabaseURL, _ = getenv("REOPENEDSPY_DATABASE_URL"); c.DatabaseURL == "" {
-		return c, errors.New("REOPENEDSPY_DATABASE_URL is required")
+	if c.DatabaseURL, _ = getenv("RENWSPY_DATABASE_URL"); c.DatabaseURL == "" {
+		return c, errors.New("RENWSPY_DATABASE_URL is required")
 	}
-	switch level := lookup("REOPENEDSPY_LOG_LEVEL", "info"); strings.ToLower(level) {
+	switch level := lookup("RENWSPY_LOG_LEVEL", "info"); strings.ToLower(level) {
 	case "debug":
 		c.LogLevel = slog.LevelDebug
 	case "info":
@@ -151,19 +151,19 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	case "error":
 		c.LogLevel = slog.LevelError
 	default:
-		return c, fmt.Errorf("REOPENEDSPY_LOG_LEVEL must be debug, info, warn or error, not %q", level)
+		return c, fmt.Errorf("RENWSPY_LOG_LEVEL must be debug, info, warn or error, not %q", level)
 	}
 	return c, nil
 }
 
 func (c *Config) services(lookup func(name, def string) string) error {
-	selected := strings.TrimSpace(lookup("REOPENEDSPY_SERVICES", ""))
+	selected := strings.TrimSpace(lookup("RENWSPY_SERVICES", ""))
 	if selected == "" {
 		for _, s := range Services {
 			c.Enabled[s] = true
 		}
 		// FESL needs a certificate; by default it runs only once one is set.
-		if lookup("REOPENEDSPY_FESL_SSL_CERT", "") == "" {
+		if lookup("RENWSPY_FESL_SSL_CERT", "") == "" {
 			c.Enabled[ServiceFESL] = false
 		}
 		return nil
@@ -171,25 +171,25 @@ func (c *Config) services(lookup func(name, def string) string) error {
 	for _, s := range strings.Split(selected, ",") {
 		s = strings.TrimSpace(s)
 		if !slices.Contains(Services, s) {
-			return fmt.Errorf("REOPENEDSPY_SERVICES: unknown service %q (known: %s)", s, strings.Join(Services, ", "))
+			return fmt.Errorf("RENWSPY_SERVICES: unknown service %q (known: %s)", s, strings.Join(Services, ", "))
 		}
 		if c.Enabled[s] {
-			return fmt.Errorf("REOPENEDSPY_SERVICES: %q is listed twice", s)
+			return fmt.Errorf("RENWSPY_SERVICES: %q is listed twice", s)
 		}
 		c.Enabled[s] = true
 	}
 	return nil
 }
 
-// HTTPEndpoint reads the health listener's REOPENEDSPY_HTTP_BIND and REOPENEDSPY_HTTP_PORT
+// HTTPEndpoint reads the health listener's RENWSPY_HTTP_BIND and RENWSPY_HTTP_PORT
 // as LoadConfig does, without the rest of the configuration.
 func HTTPEndpoint(getenv func(string) (string, bool)) (netip.Addr, int, error) {
 	lookup := lookupIn(getenv)
-	bind, err := ParseIPv4("REOPENEDSPY_HTTP_BIND", lookup("REOPENEDSPY_HTTP_BIND", "127.0.0.1"))
+	bind, err := ParseIPv4("RENWSPY_HTTP_BIND", lookup("RENWSPY_HTTP_BIND", "127.0.0.1"))
 	if err != nil {
 		return netip.Addr{}, 0, err
 	}
-	port, err := ParsePort(lookup, "REOPENEDSPY_HTTP_PORT", 18120)
+	port, err := ParsePort(lookup, "RENWSPY_HTTP_PORT", 18120)
 	if err != nil {
 		return netip.Addr{}, 0, err
 	}
@@ -209,7 +209,7 @@ func lookupIn(getenv func(string) (string, bool)) func(name, def string) string 
 
 // checkPorts rejects two enabled listeners of one protocol sharing a port.
 func (c *Config) checkPorts() error {
-	owner := map[string]string{"tcp/" + strconv.Itoa(c.HTTPPort): "REOPENEDSPY_HTTP_PORT"}
+	owner := map[string]string{"tcp/" + strconv.Itoa(c.HTTPPort): "RENWSPY_HTTP_PORT"}
 	claim := func(proto string, port int, name string) error {
 		key := proto + "/" + strconv.Itoa(port)
 		if other, ok := owner[key]; ok {
@@ -219,7 +219,7 @@ func (c *Config) checkPorts() error {
 		return nil
 	}
 	if c.Enabled[ServiceWeb] {
-		if err := claim("tcp", c.WebPort, "REOPENEDSPY_WEB_PORT"); err != nil {
+		if err := claim("tcp", c.WebPort, "RENWSPY_WEB_PORT"); err != nil {
 			return err
 		}
 	}

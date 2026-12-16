@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 )
 
 var update = flag.Bool("update", false, "rewrite docs/games.md from the catalog")
@@ -30,7 +30,7 @@ func gamesDoc(c *catalog.Catalog) string {
 	}
 	var b strings.Builder
 	b.WriteString("# Supported games\n\n")
-	fmt.Fprintf(&b, "ReOpenedSpy serves all %d games in its catalog ([games.tsv](../internal/catalog/games.tsv)),\n", c.Len())
+	fmt.Fprintf(&b, "renwspy serves all %d games in its catalog ([games.tsv](../internal/catalog/games.tsv)),\n", c.Len())
 	b.WriteString("converted from OpenSpy's game database. The platform is inferred from each game's name, so a\n")
 	b.WriteString("few may be filed under the wrong one; untagged GameSpy titles are listed as PC. The gamename\n")
 	b.WriteString("is what the game sends. Games marked unavailable are refused, as on OpenSpy.\n\n")

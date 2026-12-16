@@ -81,7 +81,7 @@ the source game has `catalog.FlagQueryChallenge`, cleared otherwise),
 (`enctypex.ListKey`); everything after the header is GOACrypt
 (`internal/protocol/enctypex`). Before the game is known (an info request
 first) upstream encrypted with a zeroed state, which leaves bytes unchanged;
-ReOpenedSpy does the same.
+renwspy does the same.
 
 ### List response
 
@@ -149,8 +149,8 @@ address is 192.0.2.100, so the host named its room with 0, the joiner with
 Flag 1 tells the client it may query and join the server directly; without
 it, a server reporting `natneg` = 1 gets flag 4 and the client negotiates
 through [natneg](natneg.md). Upstream set flag 1 whenever the [QR
-prober](qr.md#prober) got a reply. **ReOpenedSpy deviates**: with
-`Options.PreferNatNeg` (`REOPENEDSPY_SB_PREFER_NATNEG`, default on when the
+prober](qr.md#prober) got a reply. **renwspy deviates**: with
+`Options.PreferNatNeg` (`RENWSPY_SB_PREFER_NATNEG`, default on when the
 natneg service runs in the same process, since a listing for negotiation
 needs a negotiator; set it for a natneg instance elsewhere) a server
 reporting `natneg` = 1 never gets flag 1, so every pair of a game that can

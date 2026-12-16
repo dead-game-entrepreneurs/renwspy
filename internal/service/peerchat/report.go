@@ -1,7 +1,7 @@
 package peerchat
 
 import (
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 )
 
 // Report implements stats.Reporter: users per CRYPT game count as online.

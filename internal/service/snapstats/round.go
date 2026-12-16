@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Round is one completed snapshot: the game-wide keys and every player.

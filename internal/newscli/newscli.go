@@ -1,4 +1,4 @@
-// Package newscli is reopenedspy-news: it lists, adds, edits and removes the
+// Package newscli is renwspy-news: it lists, adds, edits and removes the
 // operator messages games fetch (docs/games/blkhwkdnps2/announcements.md, docs/games/mkarmps2).
 package newscli
 
@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // UsageError is a bad command line or setup.
@@ -32,10 +32,10 @@ type Env struct {
 }
 
 const usage = `usage:
-  reopenedspy-news list   -game NAME
-  reopenedspy-news add    -game NAME [-game NAME...] [-date YYYY-MM-DD] (-text TEXT | -file PATH | -file -)
-  reopenedspy-news edit   -game NAME -id ID [-date YYYY-MM-DD] [-text TEXT | -file PATH | -file -]
-  reopenedspy-news remove -game NAME -id ID`
+  renwspy-news list   -game NAME
+  renwspy-news add    -game NAME [-game NAME...] [-date YYYY-MM-DD] (-text TEXT | -file PATH | -file -)
+  renwspy-news edit   -game NAME -id ID [-date YYYY-MM-DD] [-text TEXT | -file PATH | -file -]
+  renwspy-news remove -game NAME -id ID`
 
 type games []string
 
@@ -51,7 +51,7 @@ func Run(ctx context.Context, args []string, env Env) error {
 		return UsageError{errors.New(usage)}
 	}
 	cmd := args[0]
-	fs := flag.NewFlagSet("reopenedspy-news "+cmd, flag.ContinueOnError)
+	fs := flag.NewFlagSet("renwspy-news "+cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	var names games
 	fs.Var(&names, "game", "gamename from the catalog (repeat to add to several games)")

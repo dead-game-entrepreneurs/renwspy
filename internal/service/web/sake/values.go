@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/soapxml"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/soapxml"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // valueTypes maps request elements to field types, in upstream's lookup order.

@@ -16,9 +16,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkarmps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 type fixture struct {
@@ -591,7 +591,7 @@ func TestProofsOff(t *testing.T) {
 	r.Challenge = "ghijk"
 	v, err := mkarmps2.NewRules(nil).Verify(context.Background(), r)
 	require.NoError(t, err)
-	require.Equal(t, snapstats.Unchecked, v, "no checker (REOPENEDSPY_MKA_PROOFS=false): unverified, counted")
+	require.Equal(t, snapstats.Unchecked, v, "no checker (RENWSPY_MKA_PROOFS=false): unverified, counted")
 	v, err = mkarmps2.NewRules(passwords{}).Verify(context.Background(), r)
 	require.NoError(t, err)
 	require.Equal(t, snapstats.Rejected, v)

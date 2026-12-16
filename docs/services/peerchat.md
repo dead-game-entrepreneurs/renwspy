@@ -14,7 +14,7 @@ per-channel-user key/value stores with broadcast keys, and operator tools
 for persistent bans and channel settings.
 
 Upstream ran several peerchat processes sharing Redis and fanning events out
-over RabbitMQ; ReOpenedSpy runs one in-memory server in the `chat` runtime. All
+over RabbitMQ; renwspy runs one in-memory server in the `chat` runtime. All
 channel and user state is guarded by `Runtime.Mu`; only usermodes,
 chanprops and global operators are persistent.
 
@@ -313,7 +313,7 @@ Sabre (`blkhwkdntsps2`) sign in with namespace 1 and play with `-gs` nicks.
 ### Key overlay
 
 `Deps.KeyOverlay` (`ChannelKeys(gameID, profileID) map[string]string`) lets
-a game supply current values for a member's channel keys. **ReOpenedSpy
+a game supply current values for a member's channel keys. **renwspy
 addition**; upstream has no equivalent.
 - **`SETCKEY`:** pairs the overlay supplies are stored and broadcast
   (`702 … BCAST`) with the overlay's value, not the client's.

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/app"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
 )
 
-// settings reads the service-specific REOPENEDSPY_* variables during wiring; the
+// settings reads the service-specific RENWSPY_* variables during wiring; the
 // first invalid one is kept in err (docs/configuration.md lists them all).
 type settings struct {
 	getenv func(string) (string, bool)

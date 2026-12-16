@@ -63,14 +63,14 @@ pings and game traffic go through the relay, opaquely.
 | --- | --- |
 | `relay` | Every negotiated pair is relayed |
 | `adaptive` | Direct first; a pair is relayed when one of natneg's [adaptive signals](natneg.md#adaptive-signals) names it. Opt-in, for operators who accept a failed first attempt to save relay bandwidth |
-| `direct` | No relay: upstream's behavior. **The server's default** (`REOPENEDSPY_RELAY_MODE` unset) |
+| `direct` | No relay: upstream's behavior. **The server's default** (`RENWSPY_RELAY_MODE` unset) |
 
 ### Why the server starts with the relay off
 
 The relay is implemented and tested over loopback, and one game has now been
 played through it (below); OpenSpy itself never relayed. Until a retail test shows a game working
-through it, ReOpenedSpy behaves like OpenSpy (`direct`) and the relay pool is not
-bound. Set `REOPENEDSPY_RELAY_MODE=relay` to try it. The reasoning below is why
+through it, renwspy behaves like OpenSpy (`direct`) and the relay pool is not
+bound. Set `RENWSPY_RELAY_MODE=relay` to try it. The reasoning below is why
 `relay` would be the right default once a game is confirmed. (An empty
 `relay.ParseMode` value still means `relay` for callers of the package.)
 
@@ -80,7 +80,7 @@ The operator's policy (2026-12-11) is direct when it works and the relay
 when a pair cannot connect, as in their other revival servers. That is
 `adaptive` with:
 
-- `REOPENEDSPY_NATNEG_SECOND_IP` set and `natneg2.gamespy.com` resolving to it,
+- `RENWSPY_NATNEG_SECOND_IP` set and `natneg2.gamespy.com` resolving to it,
   so natneg can detect symmetric mapping and test filtering from an address
   the client never contacted; the [prediction](natneg.md#adaptive-signals)
   then relays a pair that cannot connect in its first CONNECT.
@@ -91,7 +91,7 @@ when a pair cannot connect, as in their other revival servers. That is
   reported a match after a direct introduction is known to connect and is
   not relayed for a retry, so a desync does not move players onto the relay
   ([success signal](natneg.md#adaptive-signals)).
-- [`REOPENEDSPY_SB_PREFER_NATNEG`](sb.md#reachability), so games that can
+- [`RENWSPY_SB_PREFER_NATNEG`](sb.md#reachability), so games that can
   negotiate always do.
 
 ### Why relay rather than adaptive
@@ -113,7 +113,7 @@ Evidence: the design is covered by loopback tests (`tests/support/nattest`).
 
 **Observed 2026-12-11 (local LAN):** Delta Force: Black Hawk Down (PS2), hosted
 in PCSX2 (Sockets mode) and joined from a second emulator on another LAN
-address, with `REOPENEDSPY_RELAY_MODE=relay` and the relay on a second host
+address, with `RENWSPY_RELAY_MODE=relay` and the relay on a second host
 address. Natneg sent each console the relay port standing for the other;
 both paths were learned within 16 ms, the lease was confirmed, both CONNECTs
 were acknowledged, and a match was played with no dropped datagrams. The

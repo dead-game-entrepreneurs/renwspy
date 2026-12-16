@@ -12,8 +12,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/gp"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gp"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // PasswordKeySize is the AES-256 key length.

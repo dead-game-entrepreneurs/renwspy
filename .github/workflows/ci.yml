@@ -12,7 +12,7 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_PASSWORD: reopenedspy-test
+          POSTGRES_PASSWORD: renwspy-test
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -20,7 +20,7 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
-      REOPENEDSPY_TEST_DATABASE_URL: postgres://postgres:reopenedspy-test@127.0.0.1/postgres?sslmode=disable
+      RENWSPY_TEST_DATABASE_URL: postgres://postgres:renwspy-test@127.0.0.1/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          compose=(docker compose -f compose.yaml --project-name reopenedspy-ci --env-file .env.example)
+          compose=(docker compose -f compose.yaml --project-name renwspy-ci --env-file .env.example)
           trap '"${compose[@]}" logs --no-color game-service | tail -50; "${compose[@]}" down --volumes' EXIT
           "${compose[@]}" up -d --wait
           test "$(curl -fsS http://127.0.0.1:18120/healthz)" = ok
@@ -69,16 +69,16 @@ jobs:
         run: |
           set -euo pipefail
           export COMPOSE_PROFILES= POSTGRES_PASSWORD=role-fixture \
-            REOPENEDSPY_DATABASE_URL='postgres://reopenedspy@127.0.0.1:55430/reopenedspy?sslmode=disable'
-          compose=(docker compose -f compose.yaml --project-name reopenedspy-ci-external --env-file .env.example)
-          trap '"${compose[@]}" logs --no-color game-service | tail -50; "${compose[@]}" down --volumes; docker rm -f reopenedspy-ci-external' EXIT
-          docker run -d --name reopenedspy-ci-external -e POSTGRES_PASSWORD=superuser-fixture \
+            RENWSPY_DATABASE_URL='postgres://renwspy@127.0.0.1:55430/renwspy?sslmode=disable'
+          compose=(docker compose -f compose.yaml --project-name renwspy-ci-external --env-file .env.example)
+          trap '"${compose[@]}" logs --no-color game-service | tail -50; "${compose[@]}" down --volumes; docker rm -f renwspy-ci-external' EXIT
+          docker run -d --name renwspy-ci-external -e POSTGRES_PASSWORD=superuser-fixture \
             -p 127.0.0.1:55430:5432 postgres:18
-          for _ in $(seq 60); do docker exec reopenedspy-ci-external pg_isready -h 127.0.0.1 -U postgres -q && break; sleep 1; done
-          docker exec -i reopenedspy-ci-external psql -v ON_ERROR_STOP=1 -q -U postgres <<'SQL'
-          CREATE ROLE reopenedspy LOGIN PASSWORD 'role-fixture';
-          CREATE DATABASE reopenedspy OWNER reopenedspy;
-          REVOKE CONNECT ON DATABASE reopenedspy FROM PUBLIC;
+          for _ in $(seq 60); do docker exec renwspy-ci-external pg_isready -h 127.0.0.1 -U postgres -q && break; sleep 1; done
+          docker exec -i renwspy-ci-external psql -v ON_ERROR_STOP=1 -q -U postgres <<'SQL'
+          CREATE ROLE renwspy LOGIN PASSWORD 'role-fixture';
+          CREATE DATABASE renwspy OWNER renwspy;
+          REVOKE CONNECT ON DATABASE renwspy FROM PUBLIC;
           SQL
           test "$("${compose[@]}" config --services)" = game-service
           "${compose[@]}" up -d --wait
@@ -86,7 +86,7 @@ jobs:
           python3 tools/smoke.py 127.0.0.1
           # bin/backup's external path: a pg-client dump that holds the accounts tables.
           "${compose[@]}" run --rm --no-deps -T pg-client \
-            sh -c 'exec pg_dump -d "$REOPENEDSPY_DATABASE_URL" -Fc' > "$RUNNER_TEMP/external.dump"
+            sh -c 'exec pg_dump -d "$RENWSPY_DATABASE_URL" -Fc' > "$RUNNER_TEMP/external.dump"
           contents=$("${compose[@]}" run --rm --no-deps -T pg-client pg_restore --list < "$RUNNER_TEMP/external.dump")
           grep -q 'TABLE DATA public users' <<<"$contents"
           echo 'Compose startup passed with an external PostgreSQL.'

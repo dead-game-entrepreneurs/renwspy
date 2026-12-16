@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/enctypex"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/kvreader"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/qr2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/registry"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/sb/filter"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/enctypex"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kvreader"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/qr2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/sb/filter"
 )
 
 // Client request types (upstream V2Peer.h).

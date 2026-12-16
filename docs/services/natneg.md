@@ -12,7 +12,7 @@ UDP path between them. Both clients send INIT packets carrying the same
 server sends each a CONNECT naming where to reach the other. The clients
 then exchange CONNECT_PING packets with that endpoint and report the result.
 
-ReOpenedSpy merges upstream's two programs: the C++ `natneg` UDP front end and
+renwspy merges upstream's two programs: the C++ `natneg` UDP front end and
 the Go `natneg-helper` that held the sessions, decided the NAT type and sent
 CONNECTs over RabbitMQ. It adds the [relay](relay.md): by default the CONNECT
 names a relay endpoint, so a pair connects whatever their NATs are.
@@ -219,7 +219,7 @@ fallback. For a game that does not use its game socket (`use_game_port` 0),
 the ERT goes to the socket that also sent NN2 to the second address, which
 is the IP probe's socket in production. That probe then comes from an
 endpoint the mapping contacted, so its reply is not counted
-(`TestAdaptiveSharedIPProbe`). With `REOPENEDSPY_NATNEG_SKIP_ERT` filtering
+(`TestAdaptiveSharedIPProbe`). With `RENWSPY_NATNEG_SKIP_ERT` filtering
 stays `unknown`.
 
 ### One public address
@@ -256,7 +256,7 @@ and its mapping is not symmetric. **Candidate** (reasoned, not seen on a
 retail pair): its NAT admits any sender on the port natneg saw, so the
 peer's pings reach it and the answers return to the peer's mapping. Only
 the second-address probes can show `open`, so this needs
-`REOPENEDSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). The
+`RENWSPY_NATNEG_SECOND_IP` (`TestAdaptiveOpenClientNotRetried`). The
 probes must have reached the endpoint CONNECT gives the peer: a game-socket
 INIT with `use_game_port` 0 is probed but not advertised, so it keeps the
 `retry` (`TestDirectWorksNeedsTheAdvertisedEndpoint`,
@@ -315,7 +315,7 @@ reported game or a QR join keeping a pair direct
 
 **Observed** on 2026-12-11, Black Hawk Down (PS2, `SLUS_211.24`) in two
 PCSX2 instances (Sockets network mode) on one LAN, against a local
-ReOpenedSpy with a second address and `adaptive` mode: both clients'
+renwspy with a second address and `adaptive` mode: both clients'
 filtering read `address`, neither mapping symmetric, so no signal fired and
 the pair joined over `route: direct`. The same game also joined through
 relay endpoints in `relay` mode ([relay](relay.md)). No symmetric NAT,
@@ -400,7 +400,7 @@ Intentional differences:
   relayed too (carrier-grade NAT).
 - **PREINIT is answered.** Upstream's front end never dispatches PREINIT
   (its `handle_preinit_packet` exists but is not called, and a helper
-  `preinit_ack` would carry uninitialized bytes). ReOpenedSpy answers READY, as
+  `preinit_ack` would carry uninitialized bytes). renwspy answers READY, as
   both of upstream's unused handlers intend.
 - **Malformed input.** Packets shorter than their body are dropped (upstream
   handled them with zeroed or stale fields); non-IPv4 senders are dropped;
@@ -408,7 +408,7 @@ Intentional differences:
   helper).
 - **Session end.** Upstream deleted a session only when both clients used up
   their CONNECT resends, so one ack and one silent client kept it forever;
-  ReOpenedSpy ends it when each client has acked or used up its resends.
+  renwspy ends it when each client has acked or used up its resends.
 - **Timing.** The tick runs every second. Upstream's main loop and `Tick`
   both read the ticker, so its effective tick was 2 s; resends and timeouts
   fire up to a second earlier here.

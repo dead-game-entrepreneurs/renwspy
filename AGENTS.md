@@ -1,6 +1,6 @@
-# Working on ReOpenedSpy
+# Working on renwspy
 
-ReOpenedSpy revives GameSpy's online services for unmodified game clients. It is a
+renwspy revives GameSpy's online services for unmodified game clients. It is a
 Go port of [OpenSpy](https://github.com/openspy) (openspy-core, its web
 backend and helper services), laid out like the operator's other revival
 servers (Tubisoft, Sol): one process, shared services, small per-game hooks.
@@ -16,8 +16,8 @@ then the [service page](docs/services/README.md), and
 
 | Path | Owns |
 | --- | --- |
-| `cmd/reopenedspy` | Process entry point |
-| `internal/app` | `REOPENEDSPY_*` configuration, connection admission, JSON logging |
+| `cmd/renwspy` | Process entry point |
+| `internal/app` | `RENWSPY_*` configuration, connection admission, JSON logging |
 | `internal/catalog` | The embedded game catalog (`games.tsv`, `groups.tsv`) |
 | `internal/server` | Runtimes for the enabled services, listeners, health and stats |
 | `internal/admin` | The admin API on the health listener: token, actor, routing, logging; features come from game modules (`internal/admin/news`) |

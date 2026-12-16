@@ -8,7 +8,7 @@ The shared stats pipeline for games that report results through
 [gstats](gstats.md) snapshots (`\newgame\` / `\updgame\`). GameSpy's
 backend turned those snapshots into each game's rankings, medals and
 leaderboards; OpenSpy published them to RabbitMQ for per-game processors.
-ReOpenedSpy runs one processor for every game and keeps the per-game part
+renwspy runs one processor for every game and keeps the per-game part
 to a `Ruleset`:
 
 ```
@@ -19,7 +19,7 @@ host ──\updgame\ done──▶ gstats ──push──▶ snapstats.Processo
 
 - **Push and sweep.** gstats hands each completed snapshot to
   `Processor.SnapshotCompleted`, which queues its ID without blocking the
-  host's connection; a sweep every `REOPENEDSPY_SNAPSTATS_POLL` picks up
+  host's connection; a sweep every `RENWSPY_SNAPSTATS_POLL` picks up
   anything dropped or left from before a restart. Both run on the
   processor's one goroutine, and a snapshot is applied only while
   unprocessed, then marked processed. Each sweep, and each pushed

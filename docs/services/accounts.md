@@ -91,7 +91,7 @@ GameSpy's proofs need more than a salted hash, so passwords are kept two ways:
   checks use it (read from upstream code: `GPShared.cpp`, the web backend's
   `AuthController`).
 - **`password_enc`**, the password encrypted with AES-256-GCM under the
-  server's key (`REOPENEDSPY_PASSWORD_KEY_FILE`). gstats' `\authp\` by
+  server's key (`RENWSPY_PASSWORD_KEY_FILE`). gstats' `\authp\` by
   profile ID proves `MD5(password + challenge)` (upstream
   `Persist/AuthController.cs` `ProfileIDAuth`); observed from Black Hawk
   Down: Team Sabre (PS2) in production, which could not save stats until
@@ -167,8 +167,8 @@ hours. GP renews its ticket 5 minutes before expiry.
 
 | Setting (proposed) | Default | Meaning |
 | --- | --- | --- |
-| `REOPENEDSPY_PREAUTH_KEY_FILE` | unset: ephemeral key | pre-auth signing key file |
-| `REOPENEDSPY_SESSION_TTL` | 6h | auth session life |
+| `RENWSPY_PREAUTH_KEY_FILE` | unset: ephemeral key | pre-auth signing key file |
+| `RENWSPY_SESSION_TTL` | 6h | auth session life |
 
 ## Upstream
 
@@ -190,7 +190,7 @@ Differences on purpose:
   produce. gstats `\authp\` by profile ID needs a decision (see Retail
   tests).
 - **Uniqueness in the database.** Upstream checked uniquenicks in code;
-  ReOpenedSpy also has a unique index, and an email index per partner code.
+  renwspy also has a unique index, and an email index per partner code.
 - **Profile deletes are soft** (upstream hard-deleted profiles, which its
   buddy foreign keys would refuse).
 - **Missing-profile check.** `AuthNickEmail` reports `ErrNickInvalid` for a

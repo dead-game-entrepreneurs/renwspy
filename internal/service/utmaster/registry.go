@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/unreal"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/unreal"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 )
 
 // xmpVersion is the build upstream calls UT2XMP; it sends an extra

@@ -1,121 +1,107 @@
 #!/usr/bin/env python3
-"""Build the ReOpenedSpy brand exports in assets/ from the artwork in assets/source/.
+"""Build the brand PNGs in assets/png from the logo in assets/source.
 
-Needs Pillow, NumPy and the Montserrat font (for the badge's "POWERED BY" pill).
-Rerun after replacing a source image; every file under assets/png/ is rebuilt.
+The source is the "powered by renwspy" artwork on a near-black background.
+The script cuts it to transparency (keeping the black outline, so the art
+reads on any background), separates the emblem, the "POWERED BY" line and the
+wordmark, and composes every size listed in assets/README.md.
+
+Needs Pillow, NumPy and the Montserrat font (fc-match). Run from anywhere:
+
+    python3 tools/brand_assets.py
 """
+
 from __future__ import annotations
 
-import argparse
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-AQUA, EMERALD = (6, 167, 226), (45, 196, 105)
-ROOT = Path(__file__).resolve().parent.parent / "assets"
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "assets" / "source" / "renwspy-powered-by.jpg"
+OUT = ROOT / "assets" / "png"
+
+BLUE = (0, 160, 254)
+NIGHT = (9, 10, 14)
+INK = (0, 0, 0)
 
 
-def ink(rgb: np.ndarray, threshold: int = 40) -> np.ndarray:
-    """Pixels that differ clearly from the white background."""
-    return (255 - rgb.min(axis=2)) > threshold
+def cut(src: np.ndarray) -> tuple[Image.Image, dict]:
+    """The whole artwork as RGBA, and the boxes of its three parts."""
+    h, w, _ = src.shape
+    total, top = src.sum(-1), src.max(-1)
+    # Blue and white parts, un-composited from the dark background.
+    fa = np.clip((top - 26) / (235 - 26), 0, 1)
+    color = np.clip(src / np.maximum(fa, 1e-3)[..., None], 0, 255)
 
+    cols = np.nonzero((fa > 0.5).any(0))[0]
+    gaps = np.nonzero(np.diff(cols) > 40)[0]
+    split = (cols[gaps[0]] + cols[gaps[0] + 1]) // 2
+    # The emblem: a disc whose black rim ends where the background starts.
+    eys, exs = np.nonzero(fa[:, :split] > 0.5)
+    cx, cy = (exs.min() + exs.max()) / 2, (eys.min() + eys.max()) / 2
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot(xx - cx, yy - cy)
+    inner = (exs.max() - exs.min()) / 2
+    rim = np.arange(int(inner), int(inner) + 40)
+    dark = [total[int(cy), int(cx - k)] < 18 or total[int(cy), int(cx + k)] < 18 for k in rim]
+    radius = rim[np.nonzero(dark)[0].max()] + 1.0
 
-def circle_alpha(size: tuple[int, int], cx: float, cy: float, r: float, ss: int = 4) -> np.ndarray:
-    """An anti-aliased disc as alpha in [0, 1], supersampled `ss` times."""
-    w, h = size
-    ys, xs = np.mgrid[0:h * ss, 0:w * ss]
-    inside = ((xs + 0.5) / ss - cx) ** 2 + ((ys + 0.5) / ss - cy) ** 2 <= r * r
-    return inside.reshape(h, ss, w, ss).mean(axis=(1, 3))
+    # Text rows: "POWERED BY" above the wordmark, separated by a gap.
+    text = fa[:, split:] > 0.5
+    rows = np.nonzero(text.any(1))[0]
+    rgap = np.nonzero(np.diff(rows) > 8)[0]
+    line_end, word_start = rows[rgap[0]], rows[rgap[0] + 1]
 
+    # The wordmark's black outline and shadow, closed and softened.
+    shape = ((total < 18) | (top > 40)).astype(np.uint8) * 255
+    shape = np.asarray(Image.fromarray(shape).filter(ImageFilter.MedianFilter(5))) > 0
+    word = np.zeros_like(shape)
+    word[word_start - 30 :, split:] = True
+    letters = (fa > 0.5) & word
+    near = np.asarray(Image.fromarray(letters.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(41))) > 0
+    outline = (shape & near) | letters
+    outline = Image.fromarray(outline.astype(np.uint8) * 255)
+    outline = outline.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    oa = np.asarray(outline.filter(ImageFilter.GaussianBlur(0.8))).astype(float) / 255
 
-def white_to_alpha(rgb: np.ndarray, solid: float = 0.55) -> tuple[np.ndarray, np.ndarray]:
-    """Color-to-alpha against white, so soft edges and shadows suit any background.
-
-    Pixels at least `solid` away from white stay opaque in their own color."""
-    a0 = (255 - rgb.min(axis=2)) / 255.0
-    a0 = np.clip((a0 - 0.03) / 0.97, 0, 1)  # JPEG noise in the background
-    a = np.clip(a0 / solid, 0, 1)
-    safe = np.where(a > 0, a, 1)[..., None]
-    fg = np.clip((rgb - 255 * (1 - a[..., None])) / safe, 0, 255)
-    return fg, a
-
-
-def rgba(fg: np.ndarray, a: np.ndarray) -> Image.Image:
-    return Image.fromarray(np.dstack([fg, a * 255]).round().astype(np.uint8), "RGBA")
-
-
-def find_circle(mask: np.ndarray) -> tuple[float, float, float]:
-    ys, xs = np.nonzero(mask)
-    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-    return (x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, max(x1 - x0 + 1, y1 - y0 + 1) / 2
-
-
-def pad_box(alpha: Image.Image, pad: int) -> tuple[int, int, int, int]:
-    x0, y0, x1, y1 = alpha.point(lambda v: 255 if v > 8 else 0).getbbox()
-    return max(0, x0 - pad), max(0, y0 - pad), min(alpha.width, x1 + pad), min(alpha.height, y1 + pad)
-
-
-def cut_emblem(src: Path) -> Image.Image:
-    rgb = np.asarray(Image.open(src).convert("RGB")).astype(float)
-    cx, cy, r = find_circle(ink(rgb))
-    a = circle_alpha((rgb.shape[1], rgb.shape[0]), cx, cy, r + 0.5)
-    side = int(round(2 * r)) + 8
-    x0, y0 = int(round(cx - side / 2)), int(round(cy - side / 2))
-    return rgba(rgb, a).crop((x0, y0, x0 + side, y0 + side))
-
-
-def cut_logo(src: Path) -> tuple[Image.Image, Image.Image]:
-    """The horizontal logo on a transparent background, and its wordmark alone."""
-    rgb = np.asarray(Image.open(src).convert("RGB")).astype(float)
-    mask = ink(rgb)
-    cols = np.nonzero(mask.any(axis=0))[0]
-    # The emblem is the first block of columns; the text starts after a clear gap.
-    emblem_end = cols[np.nonzero(np.diff(cols) > 20)[0][0]] + 1
-    cx, cy, r = find_circle(mask[:, :emblem_end])
-    fg, a = white_to_alpha(rgb)
-    disc = circle_alpha((rgb.shape[1], rgb.shape[0]), cx, cy, r + 0.5)
-    inside = disc > 0
-    fg[inside] = rgb[inside]
+    a = fa + oa * (1 - fa)
+    rgb = color * (fa / np.maximum(a, 1e-3))[..., None]
+    disc = np.clip(radius - r + 0.5, 0, 1)
+    inside = r < radius + 1
     a = np.where(inside, disc, a)
-    full = rgba(fg, a)
-    logo = full.crop(pad_box(full.getchannel("A"), 8))
-    # Wordmark: the text columns, down to the gap above the tagline.
-    rows = np.nonzero(mask[:, emblem_end + 20:].any(axis=1))[0]
-    split = rows[np.nonzero(np.diff(rows) > 4)[0][0]] + 1
-    word = full.crop((emblem_end + 20, 0, rgb.shape[1], split))
-    return logo, word.crop(pad_box(word.getchannel("A"), 6))
+    rgb = np.where(inside[..., None], src, rgb)
+    art = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
+
+    def box(mask: np.ndarray) -> tuple[int, int, int, int]:
+        ys, xs = np.nonzero(mask)
+        return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+    alpha = a > 0.02
+    band = np.zeros_like(alpha)
+    boxes = {"emblem": (int(cx - radius - 1), int(cy - radius - 1), int(cx + radius + 2), int(cy + radius + 2))}
+    band[:] = False
+    band[: line_end + 4, split:] = True
+    boxes["line"] = box(alpha & band)
+    band[:] = False
+    band[line_end + 4 :, split:] = True
+    boxes["word"] = box(alpha & band)
+    boxes["all"] = box(alpha)
+    return art, boxes
 
 
-def for_dark(img: Image.Image, keep_left: int = 0) -> Image.Image:
-    """Lighten the slate lettering (unsaturated pixels) for dark backgrounds; aqua and green stay.
+def recolor(img: Image.Image, rgb: tuple) -> Image.Image:
+    out = Image.new("RGBA", img.size, rgb + (0,))
+    out.putalpha(img.getchannel("A"))
+    return out
 
-    Columns left of `keep_left` (the emblem) are untouched."""
-    px = np.asarray(img).astype(float)
-    rgb, a = px[..., :3], px[..., 3]
-    hi, lo = rgb.max(axis=2), rgb.min(axis=2)
-    gray = (hi - lo) < 0.62 * np.maximum(hi, 1)
-    gray[:, :keep_left] = False
-    lum = rgb @ np.array([0.299, 0.587, 0.114])
-    # Only the opaque slate strokes and a thin band around them change; shadows and the
-    # aqua and green letters' edges keep their colors, so nothing grows a light halo.
-    body = gray & (a >= 230) & (lum < 170)
-    band = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
-    tint = np.array([0.93, 0.97, 1.0])
-    light = np.clip(205 + (lum - 40) * 0.7, 0, 255)[..., None] * tint
-    slate = band & (gray | (lum < 110))  # the strokes' dark navy outline is slate too
-    core = slate & (a >= 230)
-    edge = slate & (a < 230)  # anti-aliasing: one even silver, not amplified JPEG noise
-    rgb = np.where(core[..., None], light, rgb)
-    rgb = np.where(edge[..., None], 222 * tint, rgb)
-    # The letters' light bevel rim vanishes on white but outlines them on dark: pull the edge in 2 px.
-    eroded = np.asarray(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(float)
-    rows = np.nonzero((a[:, keep_left:] > 40).any(axis=1))[0]
-    gaps = np.nonzero(np.diff(rows) > 4)[0]
-    stop = rows[gaps[0]] + 3 if len(gaps) else a.shape[0]  # the thin tagline stays as it is
-    a[:stop, keep_left:] = eroded[:stop, keep_left:]
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).round().astype(np.uint8), "RGBA")
+
+def fit(img: Image.Image, width: int | None = None, height: int | None = None) -> Image.Image:
+    w, h = img.size
+    scale = width / w if width else height / h
+    return img.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
@@ -123,109 +109,101 @@ def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size)
 
 
-def vgradient(size: tuple[int, int], top: tuple, bottom: tuple) -> Image.Image:
+def side_by_side(left: Image.Image, right: Image.Image, gap: int) -> Image.Image:
+    h = max(left.height, right.height)
+    out = Image.new("RGBA", (left.width + gap + right.width, h), (0, 0, 0, 0))
+    out.alpha_composite(left, (0, (h - left.height) // 2))
+    out.alpha_composite(right, (left.width + gap, (h - right.height) // 2))
+    return out
+
+
+def on_panel(art: Image.Image, size: tuple[int, int], pad: float, radius: int) -> Image.Image:
+    """Art centered on a dark panel the size of a game's badge slot."""
     w, h = size
-    t = np.linspace(0, 1, h)[:, None, None]
-    rows = np.array(top, float) * (1 - t) + np.array(bottom, float) * t
-    return Image.fromarray(np.repeat(rows, w, axis=1).astype(np.uint8), "RGB").convert("RGBA")
+    s = 4
+    panel = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    mask = Image.new("L", panel.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w * s - 1, h * s - 1), radius * s, fill=255)
+    panel.paste(Image.new("RGBA", panel.size, NIGHT + (255,)), (0, 0), mask)
+    inner = (w * s * (1 - 2 * pad), h * s * (1 - 2 * pad))
+    scale = min(inner[0] / art.width, inner[1] / art.height)
+    piece = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
+    panel.alpha_composite(piece, ((w * s - piece.width) // 2, (h * s - piece.height) // 2))
+    return panel.resize(size, Image.LANCZOS)
 
 
-def fit(img: Image.Image, width: int | None = None, height: int | None = None) -> Image.Image:
-    w, h = img.size
-    scale = (width / w) if width else (height / h)
-    return img.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+def mini(emblem: Image.Image, word: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """A game-menu badge: the emblem, then "POWERED BY" set large over the wordmark."""
+    s = 8
+    w, h = size[0] * s, size[1] * s
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    e = round(h * 0.96)
+    out.alpha_composite(emblem.resize((e, e), Image.LANCZOS), (0, (h - e) // 2))
+    left = e + round(h * 0.1)
+    room = w - left
+    mark = fit(word, room)
+    f = font("Bold", round(h * 0.34))
+    draw = ImageDraw.Draw(out)
+    text = "POWERED BY"
+    track = (room - draw.textlength(text, font=f)) / (len(text) - 1)
+    top = (h - mark.height - round(h * 0.3)) // 2
+    x = left
+    for ch in text:
+        draw.text((x, top - f.getbbox("P")[1]), ch, font=f, fill=(255, 255, 255))
+        x += draw.textlength(ch, font=f) + track
+    out.alpha_composite(mark, (left, h - top - mark.height))
+    return out.resize(size, Image.LANCZOS)
 
 
-def rounded(size: tuple[int, int], radius: int) -> Image.Image:
-    mask = Image.new("L", size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius, fill=255)
-    return mask
+def build(out: Path = OUT) -> None:
+    src = np.asarray(Image.open(SOURCE).convert("RGB")).astype(float)
+    art, b = cut(src)
+    emblem = art.crop(b["emblem"])
+    line = art.crop(b["line"])
+    word = art.crop(b["word"])
+    full = art.crop(b["all"])
 
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.png"):
+        old.unlink()
 
-def badge(emblem: Image.Image, word: Image.Image, height: int) -> Image.Image:
-    """The compact "powered by" badge, drawn at 4x and reduced for clean edges."""
-    h = height * 4
-    pad = int(h * 0.11)
-    e = h - 2 * pad
-    word_w = int(h * 2.6)
-    tx = pad + e + int(h * 0.12)
-    w = tx + word_w + int(h * 0.16)
-    radius = int(h * 0.16)
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    img.paste(vgradient((w, h), (255, 255, 255), (222, 239, 247)), (0, 0), rounded((w, h), radius))
-    border = max(2, h // 60)
-    ImageDraw.Draw(img).rounded_rectangle((border // 2, border // 2, w - 1 - border // 2, h - 1 - border // 2),
-                                          radius, outline=(169, 211, 232, 255), width=border)
-    img.alpha_composite(fit(emblem, height=e), (pad, pad))
-    label, pill_font = "POWERED BY", font("Bold", int(h * 0.15))
-    lx0, ly0, lx1, ly1 = pill_font.getbbox(label)
-    pill_h = int(h * 0.25)
-    pill_w = (lx1 - lx0) + int(pill_h * 1.1)
-    word_img = fit(word, width=word_w)
-    gap = int(h * 0.06)
-    top = (h - (pill_h + gap + word_img.height)) // 2
-    img.paste(vgradient((pill_w, pill_h), (47, 192, 240), (5, 137, 198)), (tx, top), rounded((pill_w, pill_h), pill_h // 2))
-    ImageDraw.Draw(img).text((tx + (pill_w - (lx1 - lx0)) // 2 - lx0, top + (pill_h - (ly1 - ly0)) // 2 - ly0),
-                             label, font=pill_font, fill=(255, 255, 255, 255))
-    img.alpha_composite(word_img, (tx - int(h * 0.01), top + pill_h + gap))
-    return img.resize((round(w / 4), height), Image.LANCZOS)
+    def save(img: Image.Image, name: str) -> None:
+        img.save(out / name, optimize=True)
 
+    for size in (512, 256, 128, 64, 48, 32, 16):
+        save(emblem.resize((size, size), Image.LANCZOS), f"emblem-{size}.png")
 
-def social(logo: Image.Image) -> Image.Image:
-    """GitHub social preview: the horizontal logo over the sheet's ice-blue waves."""
-    w, h = 1280, 640
-    img = vgradient((w, h), (255, 255, 255), (221, 239, 248))
-    xs = np.arange(w)
-    t = np.linspace(0, 1, w)[None, :, None]
-    tint = (np.array(AQUA) * (1 - t) + np.array(EMERALD) * t).repeat(h, axis=0)
-    for base, amp, phase, alpha in ((470, 40, 0.0, 70), (530, 34, 1.7, 60)):
-        ys = base + amp * np.sin(xs / w * 2 * np.pi * 1.2 + phase)
-        wave = Image.new("L", (w, h), 0)
-        ImageDraw.Draw(wave).polygon([(0, h)] + list(zip(xs.tolist(), ys.tolist())) + [(w, h)], fill=alpha)
-        img.alpha_composite(Image.fromarray(np.dstack([tint, np.asarray(wave)]).astype(np.uint8), "RGBA"))
-    art = fit(logo, width=1120)
-    if art.height > 380:
-        art = fit(logo, height=380)
-    img.alpha_composite(art, ((w - art.width) // 2, (h - art.height) // 2 - 40))
-    return img.convert("RGB")
+    logo = side_by_side(emblem, word, round(emblem.width * 0.1))
+    for width in (1600, 1200, 600):
+        save(fit(logo, width), f"logo-horizontal-{width}.png")
+    for width in (1200, 600):
+        save(fit(word, width), f"wordmark-{width}.png")
 
+    # The artwork as drawn, "POWERED BY" in white for dark backgrounds, in black for light ones.
+    light = art.copy()
+    light.paste(recolor(line, INK), b["line"][:2])
+    light = light.crop(b["all"])
+    for width in (1200, 600, 300):
+        save(fit(full, width), f"badge-powered-by-dark-{width}.png")
+        save(fit(light, width), f"badge-powered-by-{width}.png")
 
-def build(out: Path) -> list[Path]:
-    src, png = out / "source", out / "png"
-    png.mkdir(parents=True, exist_ok=True)
-    emblem = cut_emblem(next(src.glob("emblem.*")))
-    logo, word = cut_logo(next(src.glob("logo-horizontal.*")))
-    files: dict[str, Image.Image] = {}
-    for n in (1024, 512, 256, 128, 64, 48, 32, 16):
-        files[f"emblem-{n}.png"] = fit(emblem, width=n)
-    logo_dark = for_dark(logo, keep_left=round(logo.height * 1.02))
-    word_dark = for_dark(word)
-    for n in (1600, 1200, 600):
-        files[f"logo-horizontal-{n}.png"] = fit(logo, width=n)
-        files[f"logo-horizontal-dark-{n}.png"] = fit(logo_dark, width=n)
-    for n in (1200, 600):
-        files[f"wordmark-{n}.png"] = fit(word, width=n)
-        files[f"wordmark-dark-{n}.png"] = fit(word_dark, width=n)
-    for n in (180, 90):
-        files[f"badge-powered-by-{n}.png"] = badge(emblem, word, n)
-    mini = badge(emblem, word, 128)
-    files["badge-mini-128x32.png"] = mini.resize((128, 32), Image.LANCZOS)
-    files["badge-mini-256x64.png"] = mini.resize((256, 64), Image.LANCZOS)
-    files["social-preview-1280x640.png"] = social(logo)
-    written = []
-    for name, img in files.items():
-        img.save(png / name, optimize=True)
-        written.append(png / name)
-    return written
+    # Badge slots in game menus, the size of the old GameSpy and OpenSpy badges.
+    for size in ((128, 32), (256, 64)):
+        name = f"{size[0]}x{size[1]}"
+        badge = mini(emblem, word, size)
+        save(badge, f"badge-mini-{name}.png")
+        save(on_panel(mini(emblem, word, (size[0] * 4, size[1] * 4)), size, 0.06, size[1] // 10), f"badge-mini-panel-{name}.png")
 
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT, help="assets directory, with source/ inside")
-    args = parser.parse_args()
-    for path in build(args.out):
-        print(path.relative_to(args.out))
+    social = Image.new("RGBA", (1280, 640), NIGHT + (255,))
+    piece = fit(logo, 1000)
+    social.alpha_composite(piece, ((1280 - piece.width) // 2, 140))
+    draw = ImageDraw.Draw(social)
+    tag = "GameSpy online services, revived  ·  renwspy.com"
+    f = font("Medium", 34)
+    tw = draw.textlength(tag, font=f)
+    draw.text(((1280 - tw) / 2, 140 + piece.height + 50), tag, font=f, fill=(200, 214, 228))
+    save(social.convert("RGB"), "social-preview-1280x640.png")
 
 
 if __name__ == "__main__":
-    main()
+    build()

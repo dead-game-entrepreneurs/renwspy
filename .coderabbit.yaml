@@ -45,7 +45,7 @@ reviews:
       instructions: |
         NAT negotiation must keep working as OpenSpy's did, since games rely on
         it to connect players directly. The natneg relay is off by default
-        (REOPENEDSPY_RELAY_MODE defaults to direct, as OpenSpy never relayed)
+        (RENWSPY_RELAY_MODE defaults to direct, as OpenSpy never relayed)
         until a retail test shows a game accepts relay endpoints; do not flag
         that default. Flag any change that turns the relay on by default
         without that evidence in docs/retail-tests.md. For forwarding changes,

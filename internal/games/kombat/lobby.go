@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // PageStore lists a game's stats pages (storage.Sake satisfies it).

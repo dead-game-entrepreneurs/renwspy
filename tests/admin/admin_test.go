@@ -19,15 +19,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin/news"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/blkhwkdnps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/kombat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkarmps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkdeceptionps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin/news"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/blkhwkdnps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/kombat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkdeceptionps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 const token = "test-token-0123456789abcdef-0123456789"
@@ -54,7 +54,7 @@ func setup(t *testing.T, tok string) *fixture {
 	}
 	require.Error(t, reg.Add(mkarmps2.GameID, news.Feature, mkarmps2.Game.NewsFeatures(f.store)[mkarmps2.GameID]), "twice")
 	log := slog.New(slog.NewJSONHandler(f.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	f.api = admin.NewHandler(tok, "reopenedspy", reg, log)
+	f.api = admin.NewHandler(tok, "renwspy", reg, log)
 	f.site = web.NewMux(nil, web.DefaultRoutes(web.Handlers{Extra: []web.Route{
 		{Name: "news", Hosts: blkhwkdnps2.NewsHosts, Handler: blkhwkdnps2.NewNews(nil, f.store)},
 		{Name: "mkarmps2", Hosts: web.GameStatsHosts, Prefixes: mkarmps2.Game.PrefixList(),
@@ -183,7 +183,7 @@ func TestCapabilities(t *testing.T) {
 	a := f.call(t, http.MethodGet, "/capabilities", "")
 	require.Equal(t, http.StatusOK, a.code)
 	require.Equal(t, "revival-admin/v1", a.json["schema"])
-	require.Equal(t, "reopenedspy", a.json["service"])
+	require.Equal(t, "renwspy", a.json["service"])
 	var slugs []string
 	games := map[string]map[string]any{}
 	for _, g := range a.json["games"].([]any) {
@@ -274,7 +274,7 @@ func TestMortalKombatNews(t *testing.T) {
 	a = f.call(t, http.MethodPost, "/games/mkarmps2/news", `{"published":"2026-12-01","locale":"","body":"OLDER NEWS"}`)
 	require.Equal(t, http.StatusCreated, a.code, a.raw)
 	id2 := a.json["id"].(string)
-	// A row written by reopenedspy-news: no locale, no admin.
+	// A row written by renwspy-news: no locale, no admin.
 	cli, err := f.store.AddNews(context.Background(), storage.NewsMessage{GameID: mkarmps2.GameID,
 		Published: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), Body: "FROM THE CLI"})
 	require.NoError(t, err)

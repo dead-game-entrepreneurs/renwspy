@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/kv"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/kv"
 )
 
 // Key is the XOR key.

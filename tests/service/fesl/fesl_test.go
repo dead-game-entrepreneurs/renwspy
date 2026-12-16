@@ -19,15 +19,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/bf2142"
-	wire "github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/fesl"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/sslv3"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/fesl"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/stats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
-	"github.com/dead-game-entrepreneurs/reopenedspy/tests/support/servicetest"
-	"github.com/dead-game-entrepreneurs/reopenedspy/tests/support/sslv3test"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
+	wire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/support/sslv3test"
 )
 
 // fakeAccounts is an in-memory accounts service following the behavior

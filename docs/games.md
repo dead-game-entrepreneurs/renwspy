@@ -1,6 +1,6 @@
 # Supported games
 
-ReOpenedSpy serves all 2816 games in its catalog ([games.tsv](../internal/catalog/games.tsv)),
+renwspy serves all 2816 games in its catalog ([games.tsv](../internal/catalog/games.tsv)),
 converted from OpenSpy's game database. The platform is inferred from each game's name, so a
 few may be filed under the wrong one; untagged GameSpy titles are listed as PC. The gamename
 is what the game sends. Games marked unavailable are refused, as on OpenSpy.

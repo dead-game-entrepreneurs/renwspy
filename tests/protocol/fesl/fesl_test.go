@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
 )
 
 func TestEncodeAndRead(t *testing.T) {

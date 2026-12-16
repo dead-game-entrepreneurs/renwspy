@@ -13,7 +13,7 @@ Packages `internal/service/web` (mux) and `internal/service/web/<name>`:
 
 GameSpy titles reach these services over plain HTTP on port 80 by host name.
 OpenSpy ran each as its own process (Python under uWSGI, Node, C#) behind
-nginx. ReOpenedSpy serves all of them from one `http.Handler` (`web.Mux`) on a
+nginx. renwspy serves all of them from one `http.Handler` (`web.Mux`) on a
 loopback listener; a reverse proxy on port 80 forwards every GameSpy host to
 it unchanged and the mux routes by `Host` and path.
 
@@ -43,7 +43,7 @@ comments in gsa-motd-web `index.js`). A `*.` pattern matches any subdomain
 | `*.d2g.pubsvs.gamespy.com` | all (`/commerce/1.0/...`) | `commerce` |
 | `*.comp.pubsvs.gamespy.com` | all (`/ATLAS/...`) | `competition` |
 | `*.sake.gamespy.com` | `/SakeFileServer/upload.aspx`, `/SakeFileServer/download.aspx`, any other path for SOAP (`/SakeStorageServer/StorageServer.asmx`) | `sake` |
-| `motd.gamespy.com`, `*.motd.gamespy.com`, `gamespyarcade.com`, `www.gamespyarcade.com`, `www.gamespyid.com`, `webservices.gamespyid.com` | `/thug/`, `/thug2/`, `/thps7ps2/web/thaw_`, `/thugpc/`, `/thug2pc/`, `/thawpc/web/thaw_`, and the Mortal Kombat folders whose site is off (`/mkarmps2/`, `/mkarmpalps2/` with `REOPENEDSPY_MKA_STATS=false`; `/mkdeceptionps2/`, `/mkdeceppalps2/` with `REOPENEDSPY_MKD_STATS=false`) | `gamestats` |
+| `motd.gamespy.com`, `*.motd.gamespy.com`, `gamespyarcade.com`, `www.gamespyarcade.com`, `www.gamespyid.com`, `webservices.gamespyid.com` | `/thug/`, `/thug2/`, `/thps7ps2/web/thaw_`, `/thugpc/`, `/thug2pc/`, `/thawpc/web/thaw_`, and the Mortal Kombat folders whose site is off (`/mkarmps2/`, `/mkarmpalps2/` with `RENWSPY_MKA_STATS=false`; `/mkdeceptionps2/`, `/mkdeceppalps2/` with `RENWSPY_MKD_STATS=false`) | `gamestats` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | the same prefixes, `/blkhwkdnps2/bhd_score2.asp`, `/blkhwkdntsps2/bhdts_score2.asp`, `/smackdn2ps2/web/TR_201.asp`, `TR_202.asp` and `TR_203.asp` ([smackdn2ps2](../games/smackdn2ps2/README.md#rankings)) (on the MOTD hosts too) | `gamestats` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkarmps2/`, `/mkarmpalps2/` | Mortal Kombat: Armageddon's site ([mkarmps2](../games/mkarmps2/README.md#stats-site)), through `Handlers.Extra` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkdeceptionps2/`, `/mkdeceppalps2/` | Mortal Kombat: Deception's site ([mkdeceptionps2](../games/mkdeceptionps2/README.md#stats-site)), through `Handlers.Extra` |
@@ -228,7 +228,7 @@ age limits 13; `GetPlayerStats.asp` upstream's fixed stub player;
 code fills these documents; operators or another processor must. Armageddon
 and Deception cannot use these stubs (the stub player's ID never matches,
 and the news index needs `articles="10"`), so their folders are their own
-sites unless `REOPENEDSPY_MKA_STATS=false` or `REOPENEDSPY_MKD_STATS=false`.
+sites unless `RENWSPY_MKA_STATS=false` or `RENWSPY_MKD_STATS=false`.
 
 `Options.Pages` adds games' own pages by exact path; the web wiring adds
 Black Hawk Down's two leaderboards there

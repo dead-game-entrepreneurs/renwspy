@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# One-time move of a host from the reopenedspy names to renwspy (docs/deployment.md#renaming-from-reopenedspy).
+# Run as the deploy user from a clean checkout of the renamed revision: deploy/renwspy-migrate
+set -euo pipefail
+umask 077
+
+src=$(cd -- "$(dirname -- "$0")/.." && pwd)
+home=$(getent passwd "$(id -un)" | cut -d: -f6)
+old=$home/reopenedspy-service
+new=$home/renwspy-service
+die() { echo "renwspy-migrate: $*" >&2; exit 1; }
+
+[[ -d $old ]] || die "$old does not exist; nothing to migrate"
+[[ ! -e $new ]] || die "$new already exists"
+[[ -x $old/bin/reopenedspy && -L $old/current ]] || die "$old has no bin/reopenedspy or current release"
+grep -q '^name: renwspy$' "$src/compose.yaml" || die "$src is not a renamed checkout"
+[[ -z $(git -C "$src" status --porcelain) ]] || die "$src has uncommitted changes"
+revision=$(git -C "$src" rev-parse HEAD)
+
+exec 9>"$old/shared/deployment.lock"
+flock -n 9 || die 'a deployment is running'
+[[ ! -e $old/shared/recovery-required ]] || die "recovery pending: $(cat "$old/shared/recovery-required")"
+
+oldc() { "$old/bin/reopenedspy" "$@"; }
+newc() { "$new/bin/renwspy" "$@"; }
+bundled=
+grep -qx postgres <<< "$(oldc config --services)" && bundled=1
+if [[ -n $bundled ]] && docker volume inspect renwspy_renwspy-postgres >/dev/null 2>&1; then
+  die 'volume renwspy_renwspy-postgres already exists'
+fi
+
+# Build first, while the old release keeps serving.
+stage=$(mktemp -d "$old/.release.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+git -C "$src" archive --format=tar "$revision" | tar -x -C "$stage"
+docker build -t "renwspy-game-service:$revision" "$stage"
+
+backup=$old/backups/pre-rename-$(date -u +%Y%m%dT%H%M%SZ)
+install -d -m 0700 "$old/backups" "$backup"
+if [[ -n $bundled ]]; then
+  oldc exec -T postgres pg_dump -U reopenedspy -d reopenedspy -Fc > "$backup/reopenedspy.dump"
+  oldc exec -T postgres pg_restore --list < "$backup/reopenedspy.dump" > /dev/null
+else
+  oldc run --rm --no-deps -T pg-client sh -c 'exec pg_dump -d "$REOPENEDSPY_DATABASE_URL" -Fc' > "$backup/reopenedspy.dump"
+  oldc run --rm --no-deps -T pg-client pg_restore --list < "$backup/reopenedspy.dump" > /dev/null
+fi
+echo "Pre-rename backup: $backup/reopenedspy.dump"
+
+"$old/bin/save-logs" || echo 'Could not save the game service logs' >&2
+# From here the service is down. The old volume is never written, and the old env file,
+# bin/reopenedspy and image stay, so the doc can roll back.
+trap 'rm -rf "$stage"; echo "renwspy-migrate failed; see docs/deployment.md#renaming-from-reopenedspy to roll back" >&2' EXIT
+oldc down
+
+if [[ -n $bundled ]]; then
+  docker volume create --label com.docker.compose.project=renwspy \
+    --label com.docker.compose.volume=renwspy-postgres renwspy_renwspy-postgres > /dev/null
+  docker run --rm --network none --entrypoint sh -v reopenedspy_reopenedspy-postgres:/from:ro \
+    -v renwspy_renwspy-postgres:/to postgres:18 -c 'cp -a /from/. /to/'
+fi
+
+previous=$(readlink "$old/current")
+mv -- "$old" "$new"
+stage=$new/${stage##*/}
+printf '%s\n' "$previous" > "$new/shared/pre-rename-current"
+cp -p "$new/shared/.env" "$new/shared/.env.pre-rename"
+sed -i 's/REOPENEDSPY_/RENWSPY_/g' "$new/shared/.env"
+if [[ -f $new/shared/compose.local.yaml ]]; then
+  cp -p "$new/shared/compose.local.yaml" "$new/shared/compose.local.yaml.pre-rename"
+  sed -i 's/REOPENEDSPY_/RENWSPY_/g' "$new/shared/compose.local.yaml"
+fi
+install -m 0755 "$stage/deploy/renwspy" "$new/bin/renwspy"
+install -m 0755 "$stage/deploy/renwspy-backup" "$new/bin/backup"
+install -m 0755 "$stage/deploy/renwspy-save-logs" "$new/bin/save-logs"
+[[ -d $new/releases/$revision ]] || mv -- "$stage" "$new/releases/$revision"
+ln -sfn "releases/$revision" "$new/current"
+docker tag "renwspy-game-service:$revision" renwspy-game-service:local
+
+if [[ -n $bundled ]]; then
+  # The superuser cannot rename itself, so a temporary one renames it and the database.
+  newc up -d --no-build --wait --wait-timeout 120 postgres
+  newc exec -T postgres psql -q -v ON_ERROR_STOP=1 -U reopenedspy -d postgres \
+    -c 'CREATE ROLE renwspy_rename SUPERUSER LOGIN' < /dev/null
+  newc exec -T postgres psql -q -v ON_ERROR_STOP=1 -U renwspy_rename -d postgres \
+    -c 'ALTER DATABASE reopenedspy RENAME TO renwspy' -c 'ALTER ROLE reopenedspy RENAME TO renwspy' < /dev/null
+  # Renaming clears an MD5 password; set it again either way.
+  newc exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U renwspy -d postgres -v pw="$POSTGRES_PASSWORD"' <<'SQL'
+ALTER ROLE renwspy PASSWORD :'pw';
+DROP ROLE renwspy_rename;
+SQL
+fi
+newc up -d --no-build --wait --wait-timeout 120
+trap - EXIT
+
+if cat "$new/shared/.env" "$new/shared/compose.local.yaml" 2>/dev/null | grep -v '^[[:space:]]*#' | grep -qi reopenedspy; then
+  echo "Check shared/.env and shared/compose.local.yaml: a setting still names reopenedspy" >&2
+fi
+if grep -q '/usr/local/sbin/reopenedspy-deploy' "$home/.ssh/authorized_keys" 2>/dev/null; then
+  sed -i.pre-rename 's#/usr/local/sbin/reopenedspy-deploy#/usr/local/sbin/renwspy-deploy#' "$home/.ssh/authorized_keys" \
+    || echo 'Update the deploy key in ~/.ssh/authorized_keys by hand' >&2
+fi
+cat <<MSG
+renwspy is running $revision from $new.
+Finish as root (docs/deployment.md#renaming-from-reopenedspy):
+  install -o root -g root -m 0755 $src/deploy/renwspy-deploy /usr/local/sbin/renwspy-deploy
+  rm /usr/local/sbin/reopenedspy-deploy
+  sed 's/reopenedspy/renwspy/g' /etc/cron.d/reopenedspy-backup > /etc/cron.d/renwspy-backup
+  rm /etc/cron.d/reopenedspy-backup
+MSG

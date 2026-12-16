@@ -1,6 +1,6 @@
 # Retail tests
 
-Little in ReOpenedSpy has yet been checked against a retail game; what has is
+Little in renwspy has yet been checked against a retail game; what has is
 labelled **observed** on its page with the game, build and date. Each service
 page ends with a **Retail tests** section listing its unverified claims,
 labelled by evidence (read from upstream code, read from client code, or a

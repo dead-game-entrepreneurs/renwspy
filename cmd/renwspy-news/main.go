@@ -1,8 +1,8 @@
-// Command reopenedspy-news manages the operator messages games fetch, such as
+// Command renwspy-news manages the operator messages games fetch, such as
 // Black Hawk Down's ANNOUNCEMENTS (docs/games/blkhwkdnps2/announcements.md).
 // It uses the server's database settings; inside the container:
 //
-//	docker compose exec game-service /reopenedspy-news list -game blkhwkdnps2
+//	docker compose exec game-service /renwspy-news list -game blkhwkdnps2
 package main
 
 import (
@@ -13,9 +13,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/catalog"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/newscli"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/newscli"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 func main() {
@@ -25,10 +25,10 @@ func main() {
 	var usage newscli.UsageError
 	switch {
 	case errors.As(err, &usage):
-		fmt.Fprintln(os.Stderr, "reopenedspy-news:", err)
+		fmt.Fprintln(os.Stderr, "renwspy-news:", err)
 		os.Exit(2)
 	case err != nil:
-		fmt.Fprintln(os.Stderr, "reopenedspy-news:", err)
+		fmt.Fprintln(os.Stderr, "renwspy-news:", err)
 		os.Exit(1)
 	}
 }
@@ -38,9 +38,9 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	url := os.Getenv("REOPENEDSPY_DATABASE_URL")
+	url := os.Getenv("RENWSPY_DATABASE_URL")
 	if url == "" {
-		return newscli.Usage(errors.New("REOPENEDSPY_DATABASE_URL is not set (the password goes in PGPASSWORD)"))
+		return newscli.Usage(errors.New("RENWSPY_DATABASE_URL is not set (the password goes in PGPASSWORD)"))
 	}
 	store, err := storage.OpenPostgres(ctx, url)
 	if err != nil {

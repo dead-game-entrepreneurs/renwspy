@@ -1,11 +1,11 @@
 # Logging
 
-ReOpenedSpy writes structured JSON logs (`log/slog`) to stdout. The default
+renwspy writes structured JSON logs (`log/slog`) to stdout. The default
 level is meant to be left on in production and still be enough to investigate
 a player's report: who connected, from where, which game, what they did and
 why it ended. Packet-level detail is one setting away.
 
-`REOPENEDSPY_LOG_LEVEL` selects `debug`, `info` (default), `warn` or `error`.
+`RENWSPY_LOG_LEVEL` selects `debug`, `info` (default), `warn` or `error`.
 
 Logs contain client IP addresses and account names (nicks, unique nicks,
 profile IDs). Treat them like the database: keep them private (a deployed host

@@ -1,28 +1,27 @@
-# ReOpenedSpy
+# renwspy
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/png/logo-horizontal-dark-1200.png">
-    <img src="assets/png/logo-horizontal-1200.png" alt="ReOpenedSpy multiplayer network" width="600">
-  </picture>
+  <img src="assets/png/logo-horizontal-1200.png" alt="renwspy" width="600">
 </p>
 
 A revival of GameSpy's online services, so unmodified games can find
-servers, sign in, chat and play online again. The name says what it is:
+servers, sign in, chat and play online again. It is
 [OpenSpy](https://github.com/openspy), the long-running GameSpy replacement,
-reopened as a Go server laid out like the operator's other revivals.
+ported to Go and laid out like the operator's other revivals. The public
+server is at `renwspy.com`. Until December 2026 the project was called
+ReOpenedSpy ([moving a host to the new name](docs/deployment.md#renaming-from-reopenedspy)).
 
 One server runs every supported game. Players create one account and use it
 in all of them. Each game gets the GameSpy features it shipped with: server
 lists and reporting, NAT negotiation, accounts and buddy lists, persistent
 storage and stats, CD key checks, lobby chat and the HTTP web services.
-ReOpenedSpy also runs what OpenSpy added around GameSpy: EA's FESL for
+renwspy also runs what OpenSpy added around GameSpy: EA's FESL for
 Battlefield 2142 and the Unreal Tournament 2003/2004 master server.
 
 ## How it works
 
 GameSpy was a set of cooperating services on well-known ports that every game
-shares, each game naming itself with its gamename. ReOpenedSpy keeps that
+shares, each game naming itself with its gamename. renwspy keeps that
 shape: QR and server browsing (the master server), NAT negotiation, GP
 (presence) and search, gstats, CD key, peerchat, FESL, the UT master and the
 web services. Games are data in an embedded catalog, so most need no code:
@@ -51,7 +50,7 @@ Games with their own code:
 
 [Adding a game](docs/architecture.md#adding-a-game) is usually one catalog row.
 
-Patches and launchers that point a game at ReOpenedSpy can use the logos and
+Patches and launchers that point a game at renwspy can use the logos and
 "powered by" badges in [assets](assets/README.md).
 
 ## Running a server
@@ -61,14 +60,14 @@ Requires Docker with Compose on a Linux host.
 ```sh
 cp .env.example .env
 chmod 600 .env
-# Set REOPENEDSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
+# Set RENWSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
 docker compose up -d --build
 curl --noproxy '*' 'http://127.0.0.1:18120/healthz'
 ```
 
 Compose starts PostgreSQL and the game service. The game service uses host
 networking so it sees players' real addresses; on a host with several IPv4
-addresses, set `REOPENEDSPY_BIND_IP` to the one ReOpenedSpy should use.
+addresses, set `RENWSPY_BIND_IP` to the one renwspy should use.
 [Deployment](docs/deployment.md) covers configuration, keys, backups,
 upgrades and [importing OpenSpy's database](docs/import.md).
 
@@ -107,22 +106,22 @@ settings that move each one.
 
 NAT negotiation introduces players to each other directly, as OpenSpy did.
 A relay for players behind carrier-grade NAT is built in but off
-(`REOPENEDSPY_RELAY_MODE=direct`) until a game is confirmed to work through
+(`RENWSPY_RELAY_MODE=direct`) until a game is confirmed to work through
 it; see the [relay service](docs/services/relay.md).
 
 ## Accounts, data and logs
 
 Accounts, buddy lists, persistent game data, CD keys, chat settings and web
-service records live in PostgreSQL (the `reopenedspy-postgres` volume). GameSpy's
+service records live in PostgreSQL (the `renwspy-postgres` volume). GameSpy's
 login proof is computed from the MD5 of the password, and some games' stats
-sign-in from the password itself, so ReOpenedSpy stores that unsalted hash and
+sign-in from the password itself, so renwspy stores that unsalted hash and
 the password encrypted with a server key; players should use a password unique
 to these games.
 Back up with `pg_dump` ([details](docs/deployment.md#backup-and-restore)).
 
 Logs contain client IP addresses and account names, so keep them as private as
 the database; passwords, hashes, e-mail addresses, message text, CD keys, keys
-and tickets are never logged. `REOPENEDSPY_LOG_LEVEL=debug` adds packet flows.
+and tickets are never logged. `RENWSPY_LOG_LEVEL=debug` adds packet flows.
 
 ## Development
 

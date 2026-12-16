@@ -1,7 +1,7 @@
-// Command reopenedspy-import-openspy copies an OpenSpy database, given as mysqldump
-// files, into ReOpenedSpy's PostgreSQL once, at cutover (docs/import.md):
+// Command renwspy-import-openspy copies an OpenSpy database, given as mysqldump
+// files, into renwspy's PostgreSQL once, at cutover (docs/import.md):
 //
-//	REOPENEDSPY_DATABASE_URL=postgres://... reopenedspy-import-openspy -gametracker GameTracker.sql \
+//	RENWSPY_DATABASE_URL=postgres://... renwspy-import-openspy -gametracker GameTracker.sql \
 //	    -keymaster KeyMaster.sql -peerchat Peerchat.sql [-dry-run] [-allow-nonempty]
 //
 // The password comes from PGPASSWORD. -dry-run needs no database. Only counts
@@ -18,9 +18,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/openspyimport"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/accounts"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/openspyimport"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 func main() {
@@ -30,10 +30,10 @@ func main() {
 	var usage usageError
 	switch {
 	case errors.As(err, &usage):
-		fmt.Fprintln(os.Stderr, "reopenedspy-import-openspy:", err)
+		fmt.Fprintln(os.Stderr, "renwspy-import-openspy:", err)
 		os.Exit(2)
 	case err != nil:
-		fmt.Fprintln(os.Stderr, "reopenedspy-import-openspy:", err)
+		fmt.Fprintln(os.Stderr, "renwspy-import-openspy:", err)
 		os.Exit(1)
 	}
 }
@@ -41,7 +41,7 @@ func main() {
 type usageError struct{ error }
 
 func run(ctx context.Context, args []string, getenv func(string) string, out io.Writer) error {
-	flags := flag.NewFlagSet("reopenedspy-import-openspy", flag.ContinueOnError)
+	flags := flag.NewFlagSet("renwspy-import-openspy", flag.ContinueOnError)
 	var opts openspyimport.Options
 	flags.StringVar(&opts.GameTracker, "gametracker", "", "mysqldump of the GameTracker database (users, profiles, buddies, blocks, persist data)")
 	flags.StringVar(&opts.KeyMaster, "keymaster", "", "mysqldump of the KeyMaster database (CD keys)")
@@ -60,18 +60,18 @@ func run(ctx context.Context, args []string, getenv func(string) string, out io.
 		_, err := openspyimport.Import(ctx, nil, opts)
 		return err
 	}
-	if path := getenv("REOPENEDSPY_PASSWORD_KEY_FILE"); path != "" {
+	if path := getenv("RENWSPY_PASSWORD_KEY_FILE"); path != "" {
 		vault, err := accounts.LoadPasswordVault(path)
 		if err != nil {
-			return fmt.Errorf("REOPENEDSPY_PASSWORD_KEY_FILE: %w", err)
+			return fmt.Errorf("RENWSPY_PASSWORD_KEY_FILE: %w", err)
 		}
 		opts.Seal = vault.Seal
 	} else {
-		fmt.Fprintln(out, "REOPENEDSPY_PASSWORD_KEY_FILE is not set: passwords are imported as MD5 only")
+		fmt.Fprintln(out, "RENWSPY_PASSWORD_KEY_FILE is not set: passwords are imported as MD5 only")
 	}
-	url := getenv("REOPENEDSPY_DATABASE_URL")
+	url := getenv("RENWSPY_DATABASE_URL")
 	if url == "" {
-		return usageError{errors.New("REOPENEDSPY_DATABASE_URL is not set (the password goes in PGPASSWORD)")}
+		return usageError{errors.New("RENWSPY_DATABASE_URL is not set (the password goes in PGPASSWORD)")}
 	}
 	store, err := storage.OpenPostgres(ctx, url)
 	if err != nil {

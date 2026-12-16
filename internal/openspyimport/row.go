@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/openspyimport/mysqldump"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/openspyimport/mysqldump"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // rowReader reads typed columns of one dump row; the first conversion

@@ -3,7 +3,7 @@ package gstats
 import (
 	"errors"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // errorCode is a GP error code (upstream GPShared.h).

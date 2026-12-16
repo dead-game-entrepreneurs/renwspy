@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Ruleset is one game's stats rules. Its methods run on the processor's

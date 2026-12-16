@@ -13,45 +13,45 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin/news"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/app"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/bf2142"
-	bfstats "github.com/dead-game-entrepreneurs/reopenedspy/internal/games/bf2142/stats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/blkhwkdnps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/kombat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkarmps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/mkdeceptionps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/smackdn2ps2"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/srow2pc"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/ut2003"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/games/ut2004"
-	feslwire "github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/fesl"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/sslv3"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/accounts"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/cdkey"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/fesl"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/gp"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/gstats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/natneg"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/peerchat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/qr"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/registry"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/relay"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/sb"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/search"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/snapstats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/stats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/utmaster"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/auth"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/commerce"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/competition"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/gamestats"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/gsa"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/gscert"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/web/sake"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin/news"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
+	bfstats "github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/blkhwkdnps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/kombat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkdeceptionps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/smackdn2ps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/srow2pc"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
+	feslwire "github.com/dead-game-entrepreneurs/renwspy/internal/protocol/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/sslv3"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/cdkey"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/natneg"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/peerchat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/qr"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/relay"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/sb"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/search"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/utmaster"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/auth"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/commerce"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/competition"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gamestats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gsa"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gscert"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/sake"
 )
 
 // wiring holds what one service group hands the next.
@@ -129,14 +129,14 @@ func (p *process) serveUDP(rt *service.Runtime, name string, addr netip.Addr, po
 // wireAdmin reads the admin API's token; without one the API is off
 // (docs/admin-api.md#transport).
 func (p *process) wireAdmin(w *wiring) error {
-	path, ok := w.set.raw("REOPENEDSPY_ADMIN_TOKEN_FILE")
+	path, ok := w.set.raw("RENWSPY_ADMIN_TOKEN_FILE")
 	if !ok {
-		p.o.Log.Info("admin api off", "setting", "REOPENEDSPY_ADMIN_TOKEN_FILE")
+		p.o.Log.Info("admin api off", "setting", "RENWSPY_ADMIN_TOKEN_FILE")
 		return nil
 	}
 	token, err := admin.LoadToken(path)
 	if err != nil {
-		return fmt.Errorf("REOPENEDSPY_ADMIN_TOKEN_FILE: %w", err)
+		return fmt.Errorf("RENWSPY_ADMIN_TOKEN_FILE: %w", err)
 	}
 	p.adminToken = token
 	return nil
@@ -155,26 +155,26 @@ func (p *process) adminNews(features map[int]*news.Posts) error {
 // wireAccounts creates the process's one accounts service, shared by every
 // runtime that signs players in.
 func (p *process) wireAccounts(w *wiring) error {
-	opts := accounts.Options{SessionTTL: w.set.duration("REOPENEDSPY_SESSION_TTL", 0)}
-	if path, ok := w.set.raw("REOPENEDSPY_PREAUTH_KEY_FILE"); ok {
+	opts := accounts.Options{SessionTTL: w.set.duration("RENWSPY_SESSION_TTL", 0)}
+	if path, ok := w.set.raw("RENWSPY_PREAUTH_KEY_FILE"); ok {
 		signer, err := accounts.LoadSigner(path)
 		if err != nil {
-			return fmt.Errorf("REOPENEDSPY_PREAUTH_KEY_FILE: %w", err)
+			return fmt.Errorf("RENWSPY_PREAUTH_KEY_FILE: %w", err)
 		}
 		opts.Signer = signer
 	} else {
 		p.o.Log.Warn("pre-auth key generated for this run; tickets will not survive a restart",
-			"setting", "REOPENEDSPY_PREAUTH_KEY_FILE")
+			"setting", "RENWSPY_PREAUTH_KEY_FILE")
 	}
-	if path, ok := w.set.raw("REOPENEDSPY_PASSWORD_KEY_FILE"); ok {
+	if path, ok := w.set.raw("RENWSPY_PASSWORD_KEY_FILE"); ok {
 		vault, err := accounts.LoadPasswordVault(path)
 		if err != nil {
-			return fmt.Errorf("REOPENEDSPY_PASSWORD_KEY_FILE: %w", err)
+			return fmt.Errorf("RENWSPY_PASSWORD_KEY_FILE: %w", err)
 		}
 		opts.Passwords = vault
 	} else {
 		p.o.Log.Warn("passwords kept as MD5 only; games that prove the password itself to gstats cannot sign in",
-			"setting", "REOPENEDSPY_PASSWORD_KEY_FILE")
+			"setting", "RENWSPY_PASSWORD_KEY_FILE")
 	}
 	a, err := accounts.New(p.o.Store, p.o.Log.With("runtime", "accounts"), opts)
 	if err != nil {
@@ -195,23 +195,23 @@ func (p *process) wireMaster(w *wiring) error {
 	reg := registry.New(rt)
 	w.master, w.registry = rt, reg
 	q := qr.New(rt, reg, qr.Deps{}, qr.Options{
-		ExpireScan: w.set.duration("REOPENEDSPY_QR_EXPIRE_SCAN", 0), ExpireIdle: w.set.duration("REOPENEDSPY_QR_EXPIRE_IDLE", 0),
-		TTL: w.set.duration("REOPENEDSPY_QR_TTL", 0),
+		ExpireScan: w.set.duration("RENWSPY_QR_EXPIRE_SCAN", 0), ExpireIdle: w.set.duration("RENWSPY_QR_EXPIRE_IDLE", 0),
+		TTL: w.set.duration("RENWSPY_QR_TTL", 0),
 	})
 	p.report(rt, q)
 	p.task("qr tick", q.Run)
 	if cfg.Enabled[app.ServiceQR] {
-		if _, err := p.serveUDP(rt, "qr", cfg.BindIP, cfg.PortOf["REOPENEDSPY_QR_PORT"], q.Handle); err != nil {
+		if _, err := p.serveUDP(rt, "qr", cfg.BindIP, cfg.PortOf["RENWSPY_QR_PORT"], q.Handle); err != nil {
 			return err
 		}
-		if port := cfg.PortOf["REOPENEDSPY_QR_PROBER_PORT"]; port != 0 {
+		if port := cfg.PortOf["RENWSPY_QR_PROBER_PORT"]; port != 0 {
 			// A probe from the master's own address passes address-restricted NATs,
 			// so only a second address tells reachable hosts apart (docs/services/qr.md#prober).
-			proberIP := w.set.ip("REOPENEDSPY_NATNEG_SECOND_IP", cfg.BindIP)
-			proberIP = w.set.ip("REOPENEDSPY_QR_PROBER_IP", proberIP)
+			proberIP := w.set.ip("RENWSPY_NATNEG_SECOND_IP", cfg.BindIP)
+			proberIP = w.set.ip("RENWSPY_QR_PROBER_IP", proberIP)
 			if proberIP == cfg.BindIP || proberIP == cfg.AdvertiseIP || proberIP.IsUnspecified() {
 				rt.Log.Warn("qr prober shares the master's address; hosts behind address-restricted NATs are listed as directly reachable and skip NAT negotiation",
-					"address", proberIP.String(), "setting", "REOPENEDSPY_QR_PROBER_IP")
+					"address", proberIP.String(), "setting", "RENWSPY_QR_PROBER_IP")
 			}
 			conn, err := p.listenUDP(rt.Log, "qr prober", proberIP, port)
 			if err != nil {
@@ -226,12 +226,12 @@ func (p *process) wireMaster(w *wiring) error {
 		if w.waiting != nil {
 			deps.Waiting = groupWaiting{w.waiting}
 		}
-		s := sb.New(rt, reg, deps, sb.Options{PushKeys: w.set.boolean("REOPENEDSPY_SB_PUSH_KEYS", false),
-			PreferNatNeg: w.set.boolean("REOPENEDSPY_SB_PREFER_NATNEG", cfg.Enabled[app.ServiceNatNeg])})
-		if err := p.serveTCP(rt, s.V1(), cfg.PortOf["REOPENEDSPY_SB_V1_PORT"]); err != nil {
+		s := sb.New(rt, reg, deps, sb.Options{PushKeys: w.set.boolean("RENWSPY_SB_PUSH_KEYS", false),
+			PreferNatNeg: w.set.boolean("RENWSPY_SB_PREFER_NATNEG", cfg.Enabled[app.ServiceNatNeg])})
+		if err := p.serveTCP(rt, s.V1(), cfg.PortOf["RENWSPY_SB_V1_PORT"]); err != nil {
 			return err
 		}
-		if err := p.serveTCP(rt, s.V2(), cfg.PortOf["REOPENEDSPY_SB_V2_PORT"]); err != nil {
+		if err := p.serveTCP(rt, s.V2(), cfg.PortOf["RENWSPY_SB_V2_PORT"]); err != nil {
 			return err
 		}
 	}
@@ -246,24 +246,24 @@ func (p *process) wireNatNeg(w *wiring) error {
 	}
 	rt := p.newRuntime("natneg")
 	// Off by default, as OpenSpy: no game is known to accept relay endpoints yet.
-	mode, err := relay.ParseMode(w.set.str("REOPENEDSPY_RELAY_MODE", string(relay.ModeDirect)))
+	mode, err := relay.ParseMode(w.set.str("RENWSPY_RELAY_MODE", string(relay.ModeDirect)))
 	if err != nil {
-		return fmt.Errorf("REOPENEDSPY_RELAY_MODE: %w", err)
+		return fmt.Errorf("RENWSPY_RELAY_MODE: %w", err)
 	}
-	opts := natneg.Options{Mode: mode, SkipERT: w.set.boolean("REOPENEDSPY_NATNEG_SKIP_ERT", false)}
+	opts := natneg.Options{Mode: mode, SkipERT: w.set.boolean("RENWSPY_NATNEG_SKIP_ERT", false)}
 	var deps natneg.Deps
-	first := w.set.integer("REOPENEDSPY_RELAY_FIRST_PORT", 23000, 1024, 65535)
-	last := w.set.integer("REOPENEDSPY_RELAY_LAST_PORT", 23199, 1024, 65535)
+	first := w.set.integer("RENWSPY_RELAY_FIRST_PORT", 23000, 1024, 65535)
+	last := w.set.integer("RENWSPY_RELAY_LAST_PORT", 23199, 1024, 65535)
 	pool := strconv.Itoa(first) + "-" + strconv.Itoa(last)
 	if mode == relay.ModeDirect {
 		rt.Log.Info("connectivity", "mode", string(mode), "relay", "off")
 	} else {
 		rcfg := relay.Config{
-			Bind: w.set.ip("REOPENEDSPY_RELAY_BIND_IP", cfg.BindIP), Address: w.set.ip("REOPENEDSPY_RELAY_ADVERTISE_IP", cfg.AdvertiseIP),
-			First: first, Last: last, IdleTimeout: w.set.duration("REOPENEDSPY_RELAY_IDLE_TIMEOUT", 0),
+			Bind: w.set.ip("RENWSPY_RELAY_BIND_IP", cfg.BindIP), Address: w.set.ip("RENWSPY_RELAY_ADVERTISE_IP", cfg.AdvertiseIP),
+			First: first, Last: last, IdleTimeout: w.set.duration("RENWSPY_RELAY_IDLE_TIMEOUT", 0),
 		}
 		if err := rcfg.Validate(); err != nil {
-			return fmt.Errorf("relay pool or REOPENEDSPY_RELAY_ADVERTISE_IP: %w", err)
+			return fmt.Errorf("relay pool or RENWSPY_RELAY_ADVERTISE_IP: %w", err)
 		}
 		if err := p.checkPool(first, last); err != nil {
 			return err
@@ -277,19 +277,19 @@ func (p *process) wireNatNeg(w *wiring) error {
 		p.report(rt, r)
 		rt.Log.Info("connectivity", "mode", string(mode), "relay_address", rcfg.Address.String(), "relay_ports", pool)
 	}
-	if port := cfg.PortOf["REOPENEDSPY_NATNEG_PORT_PROBE_PORT"]; port != 0 {
+	if port := cfg.PortOf["RENWSPY_NATNEG_PORT_PROBE_PORT"]; port != 0 {
 		if opts.PortProbe, err = p.listenUDP(rt.Log, "natneg port probe", cfg.BindIP, port); err != nil {
 			return err
 		}
 	}
-	if second := w.set.ip("REOPENEDSPY_NATNEG_SECOND_IP", netip.Addr{}); second.IsValid() {
+	if second := w.set.ip("RENWSPY_NATNEG_SECOND_IP", netip.Addr{}); second.IsValid() {
 		if cfg.BindIP.IsUnspecified() || second == cfg.BindIP {
-			return errors.New("REOPENEDSPY_NATNEG_SECOND_IP needs REOPENEDSPY_BIND_IP set to the server's other address")
+			return errors.New("RENWSPY_NATNEG_SECOND_IP needs RENWSPY_BIND_IP set to the server's other address")
 		}
-		if opts.IPProbe, err = p.listenUDP(rt.Log, "natneg ip probe", second, cfg.PortOf["REOPENEDSPY_NATNEG_PORT"]); err != nil {
+		if opts.IPProbe, err = p.listenUDP(rt.Log, "natneg ip probe", second, cfg.PortOf["RENWSPY_NATNEG_PORT"]); err != nil {
 			return err
 		}
-		if port := cfg.PortOf["REOPENEDSPY_NATNEG_PORT_PROBE_PORT"]; port != 0 {
+		if port := cfg.PortOf["RENWSPY_NATNEG_PORT_PROBE_PORT"]; port != 0 {
 			if opts.IPPortProbe, err = p.listenUDP(rt.Log, "natneg ip-port probe", second, port); err != nil {
 				return err
 			}
@@ -307,7 +307,7 @@ func (p *process) wireNatNeg(w *wiring) error {
 	}
 	p.report(rt, nn)
 	p.task("natneg tick", nn.Run)
-	if _, err := p.serveUDP(rt, "natneg", cfg.BindIP, cfg.PortOf["REOPENEDSPY_NATNEG_PORT"], nn.HandleUDP); err != nil {
+	if _, err := p.serveUDP(rt, "natneg", cfg.BindIP, cfg.PortOf["RENWSPY_NATNEG_PORT"], nn.HandleUDP); err != nil {
 		return err
 	}
 	for _, probe := range []*net.UDPConn{opts.PortProbe, opts.IPProbe, opts.IPPortProbe} {
@@ -341,18 +341,18 @@ func (p *process) wirePresence(w *wiring) error {
 	rt := p.newRuntime("presence")
 	if cfg.Enabled[app.ServiceGP] {
 		g := gp.New(rt, gp.Deps{Accounts: w.accounts, Lists: p.o.Store, CDKeys: gpCDKeys{p.o.Store}}, gp.Options{
-			IdleTimeout:     w.set.duration("REOPENEDSPY_GP_IDLE_TIMEOUT", 0),
-			OfflineMessages: w.set.integer("REOPENEDSPY_GP_OFFLINE_MESSAGES", 0, -1, 10000),
+			IdleTimeout:     w.set.duration("RENWSPY_GP_IDLE_TIMEOUT", 0),
+			OfflineMessages: w.set.integer("RENWSPY_GP_OFFLINE_MESSAGES", 0, -1, 10000),
 		})
 		p.report(rt, g)
 		p.task("gp tick", g.Run)
-		if err := p.serveTCP(rt, g, cfg.PortOf["REOPENEDSPY_GP_PORT"]); err != nil {
+		if err := p.serveTCP(rt, g, cfg.PortOf["RENWSPY_GP_PORT"]); err != nil {
 			return err
 		}
 	}
 	if cfg.Enabled[app.ServiceSearch] {
 		s := search.New(rt, search.Deps{Accounts: w.accounts, Lists: p.o.Store}, search.Options{})
-		if err := p.serveTCP(rt, s, cfg.PortOf["REOPENEDSPY_SEARCH_PORT"]); err != nil {
+		if err := p.serveTCP(rt, s, cfg.PortOf["RENWSPY_SEARCH_PORT"]); err != nil {
 			return err
 		}
 	}
@@ -378,13 +378,13 @@ func (p *process) wireGStats(w *wiring) error {
 		deps.Processor = procs
 	}
 	g := gstats.New(rt, deps, gstats.Options{
-		KeepAlive:            w.set.duration("REOPENEDSPY_GSTATS_KEEPALIVE", 0),
-		IdleTimeout:          w.set.duration("REOPENEDSPY_GSTATS_IDLE_TIMEOUT", 0),
-		CDKeyFallbackProfile: w.set.integer("REOPENEDSPY_GSTATS_CDKEY_FALLBACK_PROFILE", 0, 0, 1<<31-1),
+		KeepAlive:            w.set.duration("RENWSPY_GSTATS_KEEPALIVE", 0),
+		IdleTimeout:          w.set.duration("RENWSPY_GSTATS_IDLE_TIMEOUT", 0),
+		CDKeyFallbackProfile: w.set.integer("RENWSPY_GSTATS_CDKEY_FALLBACK_PROFILE", 0, 0, 1<<31-1),
 	})
 	p.report(rt, g)
 	p.task("gstats keepalive", g.Run)
-	return p.serveTCP(rt, g, cfg.PortOf["REOPENEDSPY_GSTATS_PORT"])
+	return p.serveTCP(rt, g, cfg.PortOf["RENWSPY_GSTATS_PORT"])
 }
 
 func (p *process) wireCDKey(w *wiring) error {
@@ -393,18 +393,18 @@ func (p *process) wireCDKey(w *wiring) error {
 		return nil
 	}
 	rt := p.newRuntime("cdkey")
-	c := cdkey.New(rt, cdkey.Deps{Store: p.o.Store}, cdkey.Options{Enforce: w.set.boolean("REOPENEDSPY_CDKEY_ENFORCE", false)})
-	_, err := p.serveUDP(rt, "cdkey", cfg.BindIP, cfg.PortOf["REOPENEDSPY_CDKEY_PORT"], c.Handle)
+	c := cdkey.New(rt, cdkey.Deps{Store: p.o.Store}, cdkey.Options{Enforce: w.set.boolean("RENWSPY_CDKEY_ENFORCE", false)})
+	_, err := p.serveUDP(rt, "cdkey", cfg.BindIP, cfg.PortOf["RENWSPY_CDKEY_PORT"], c.Handle)
 	return err
 }
 
 // kombatGames are the Mortal Kombat games whose stats are on.
 func (w *wiring) kombatGames() []*kombat.Game {
 	var games []*kombat.Game
-	if w.set.boolean("REOPENEDSPY_MKA_STATS", true) {
+	if w.set.boolean("RENWSPY_MKA_STATS", true) {
 		games = append(games, mkarmps2.Game)
 	}
-	if w.set.boolean("REOPENEDSPY_MKD_STATS", true) {
+	if w.set.boolean("RENWSPY_MKD_STATS", true) {
 		games = append(games, mkdeceptionps2.Game)
 	}
 	return games
@@ -424,11 +424,11 @@ func (p *process) wireChat(w *wiring) error {
 		p.task("mortal kombat lobby keys", lobby.Run)
 	}
 	c := peerchat.New(rt, deps, peerchat.Options{
-		ServerName: w.set.str("REOPENEDSPY_PEERCHAT_SERVER_NAME", ""),
+		ServerName: w.set.str("RENWSPY_PEERCHAT_SERVER_NAME", ""),
 	})
 	p.report(rt, c)
 	p.task("peerchat tick", c.Run)
-	return p.serveTCP(rt, c, cfg.PortOf["REOPENEDSPY_PEERCHAT_PORT"])
+	return p.serveTCP(rt, c, cfg.PortOf["RENWSPY_PEERCHAT_PORT"])
 }
 
 // wireFESL runs one FESL listener per title behind the SSL 3.0 server.
@@ -437,34 +437,34 @@ func (p *process) wireFESL(w *wiring) error {
 	if !cfg.Enabled[app.ServiceFESL] {
 		return nil
 	}
-	certFile, okCert := w.set.raw("REOPENEDSPY_FESL_SSL_CERT")
-	keyFile, okKey := w.set.raw("REOPENEDSPY_FESL_SSL_KEY")
+	certFile, okCert := w.set.raw("RENWSPY_FESL_SSL_CERT")
+	keyFile, okKey := w.set.raw("RENWSPY_FESL_SSL_KEY")
 	if !okCert || !okKey {
-		return errors.New("REOPENEDSPY_FESL_SSL_CERT and REOPENEDSPY_FESL_SSL_KEY are required (docs/services/fesl.md)")
+		return errors.New("RENWSPY_FESL_SSL_CERT and RENWSPY_FESL_SSL_KEY are required (docs/services/fesl.md)")
 	}
 	sslCfg, err := sslv3.LoadConfig(certFile, keyFile)
 	if err != nil {
 		return fmt.Errorf("FESL certificate: %w", err)
 	}
-	if w.set.boolean("REOPENEDSPY_FESL_TLS", false) {
+	if w.set.boolean("RENWSPY_FESL_TLS", false) {
 		sslCfg.TLS = &tls.Config{Certificates: []tls.Certificate{sslCfg.TLSCertificate()}, MinVersion: tls.VersionTLS10}
 	}
 	var crypter *feslwire.StringCrypter
-	if path, ok := w.set.raw("REOPENEDSPY_FESL_STRCRYPT_KEY"); ok {
+	if path, ok := w.set.raw("RENWSPY_FESL_STRCRYPT_KEY"); ok {
 		if crypter, err = feslwire.LoadStringCrypter(path); err != nil {
-			return fmt.Errorf("REOPENEDSPY_FESL_STRCRYPT_KEY: %w", err)
+			return fmt.Errorf("RENWSPY_FESL_STRCRYPT_KEY: %w", err)
 		}
 	}
 	opts := bf2142.FESLOptions()
 	opts.Crypter = crypter
-	opts.TermsOfService = w.set.file("REOPENEDSPY_FESL_BF2142_TOS_PATH")
-	opts.MessagingHost = w.set.str("REOPENEDSPY_FESL_BF2142_MESSAGING_HOST", "")
-	opts.MessagingPort = w.set.integer("REOPENEDSPY_FESL_BF2142_MESSAGING_PORT", 0, 0, 65535)
-	opts.TheaterHost = w.set.str("REOPENEDSPY_FESL_BF2142_THEATER_HOST", "")
-	opts.TheaterPort = w.set.integer("REOPENEDSPY_FESL_BF2142_THEATER_PORT", 0, 0, 65535)
+	opts.TermsOfService = w.set.file("RENWSPY_FESL_BF2142_TOS_PATH")
+	opts.MessagingHost = w.set.str("RENWSPY_FESL_BF2142_MESSAGING_HOST", "")
+	opts.MessagingPort = w.set.integer("RENWSPY_FESL_BF2142_MESSAGING_PORT", 0, 0, 65535)
+	opts.TheaterHost = w.set.str("RENWSPY_FESL_BF2142_THEATER_HOST", "")
+	opts.TheaterPort = w.set.integer("RENWSPY_FESL_BF2142_THEATER_PORT", 0, 0, 65535)
 	rt := p.newRuntime(opts.Name)
 	f := fesl.New(rt, fesl.Deps{Accounts: feslAccounts{w.accounts}, Store: p.o.Store}, opts)
-	ln, err := p.listenTCP(rt.Log, opts.Name, cfg.BindIP, cfg.PortOf["REOPENEDSPY_FESL_BF2142_PORT"])
+	ln, err := p.listenTCP(rt.Log, opts.Name, cfg.BindIP, cfg.PortOf["RENWSPY_FESL_BF2142_PORT"])
 	if err != nil {
 		return err
 	}
@@ -487,36 +487,36 @@ func (p *process) wireUTMaster(w *wiring) error {
 	}
 	u := utmaster.New(rt, deps, utmaster.Options{
 		Clients:       append(ut2004.Clients(), ut2003.Clients()...),
-		MOTD:          w.set.str("REOPENEDSPY_UTMASTER_MOTD", ""),
-		CommunityMOTD: w.set.str("REOPENEDSPY_UTMASTER_COMMUNITY_MOTD", ""),
+		MOTD:          w.set.str("RENWSPY_UTMASTER_MOTD", ""),
+		CommunityMOTD: w.set.str("RENWSPY_UTMASTER_COMMUNITY_MOTD", ""),
 	})
 	if deps.Publisher == nil {
 		p.report(rt, u)
 	}
 	p.task("utmaster sweep", u.Run)
-	return p.serveTCP(rt, u.Protocol(), cfg.PortOf["REOPENEDSPY_UTMASTER_PORT"])
+	return p.serveTCP(rt, u.Protocol(), cfg.PortOf["RENWSPY_UTMASTER_PORT"])
 }
 
 // wireSnapStats creates the processor that turns gstats snapshots into
 // player stats for every game with a ruleset (docs/services/snapstats.md).
 func (p *process) wireSnapStats(w *wiring) {
 	rules := map[int]snapstats.Ruleset{}
-	if w.set.boolean("REOPENEDSPY_BHD_STATS", true) {
+	if w.set.boolean("RENWSPY_BHD_STATS", true) {
 		maps.Copy(rules, blkhwkdnps2.Rulesets())
 	}
-	if w.set.boolean("REOPENEDSPY_MKA_STATS", true) {
+	if w.set.boolean("RENWSPY_MKA_STATS", true) {
 		var proofs kombat.ProofChecker
-		if w.set.boolean("REOPENEDSPY_MKA_PROOFS", true) {
+		if w.set.boolean("RENWSPY_MKA_PROOFS", true) {
 			proofs = mkProofs{w.accounts}
 		}
 		maps.Copy(rules, mkarmps2.Rulesets(proofs))
 	}
-	if w.set.boolean("REOPENEDSPY_SVR06_STATS", true) {
+	if w.set.boolean("RENWSPY_SVR06_STATS", true) {
 		maps.Copy(rules, smackdn2ps2.Rulesets())
 	}
-	if w.set.boolean("REOPENEDSPY_MKD_STATS", true) {
+	if w.set.boolean("RENWSPY_MKD_STATS", true) {
 		var proofs kombat.ProofChecker
-		if w.set.boolean("REOPENEDSPY_MKD_PROOFS", true) {
+		if w.set.boolean("RENWSPY_MKD_PROOFS", true) {
 			proofs = mkProofs{w.accounts}
 		}
 		maps.Copy(rules, mkdeceptionps2.Rulesets(proofs))
@@ -524,9 +524,9 @@ func (p *process) wireSnapStats(w *wiring) {
 	if len(rules) == 0 {
 		return
 	}
-	poll := w.set.duration("REOPENEDSPY_SNAPSTATS_POLL", 0)
+	poll := w.set.duration("RENWSPY_SNAPSTATS_POLL", 0)
 	if poll == 0 {
-		poll = w.set.duration("REOPENEDSPY_BHD_STATS_POLL", 0)
+		poll = w.set.duration("RENWSPY_BHD_STATS_POLL", 0)
 	}
 	w.snapstats = snapstats.New(p.o.Log.With("service", "snapstats"),
 		snapstats.Deps{Snapshots: p.o.Store, Pages: p.o.Store, Profiles: p.o.Store, Persist: p.o.Store},
@@ -542,34 +542,34 @@ func (p *process) wireWeb(w *wiring) error {
 		return nil
 	}
 	rt := p.newRuntime("web")
-	signing, generated, err := gscert.LoadOrGenerate(w.set.str("REOPENEDSPY_WEB_AUTH_KEY_FILE", ""))
+	signing, generated, err := gscert.LoadOrGenerate(w.set.str("RENWSPY_WEB_AUTH_KEY_FILE", ""))
 	if err != nil {
-		return fmt.Errorf("REOPENEDSPY_WEB_AUTH_KEY_FILE: %w", err)
+		return fmt.Errorf("RENWSPY_WEB_AUTH_KEY_FILE: %w", err)
 	}
 	if generated {
 		rt.Log.Warn("web services signing key generated for this run; certificates will not survive a restart",
-			"setting", "REOPENEDSPY_WEB_AUTH_KEY_FILE")
+			"setting", "RENWSPY_WEB_AUTH_KEY_FILE")
 	}
-	peer, _, err := gscert.LoadOrGenerate(w.set.str("REOPENEDSPY_WEB_PEER_KEY_FILE", ""))
+	peer, _, err := gscert.LoadOrGenerate(w.set.str("RENWSPY_WEB_PEER_KEY_FILE", ""))
 	if err != nil {
-		return fmt.Errorf("REOPENEDSPY_WEB_PEER_KEY_FILE: %w", err)
+		return fmt.Errorf("RENWSPY_WEB_PEER_KEY_FILE: %w", err)
 	}
 	acct := webAccounts{w.accounts}
 	statsPages := map[string]http.Handler{}
 	var extra []web.Route
-	if w.set.boolean("REOPENEDSPY_BHD_NEWS", true) {
+	if w.set.boolean("RENWSPY_BHD_NEWS", true) {
 		extra = append(extra, web.Route{Name: "blkhwkdnps2-news", Hosts: blkhwkdnps2.NewsHosts,
 			Handler: blkhwkdnps2.NewNews(rt.Log, p.o.Store)})
 		if err := p.adminNews(blkhwkdnps2.NewsFeatures(p.o.Store)); err != nil {
 			return err
 		}
 	}
-	if w.set.boolean("REOPENEDSPY_BHD_STATS", true) {
+	if w.set.boolean("RENWSPY_BHD_STATS", true) {
 		for _, site := range blkhwkdnps2.Sites {
 			statsPages[site.Path] = blkhwkdnps2.NewLeaderboard(rt.Log, p.o.Store, site)
 		}
 	}
-	if w.set.boolean("REOPENEDSPY_SVR06_STATS", true) {
+	if w.set.boolean("RENWSPY_SVR06_STATS", true) {
 		rankings := smackdn2ps2.NewRankings(rt.Log, p.o.Store)
 		for _, path := range smackdn2ps2.Paths {
 			statsPages[path] = rankings
@@ -595,8 +595,8 @@ func (p *process) wireWeb(w *wiring) error {
 	}
 	authSvc := auth.New(rt, auth.Deps{Accounts: acct}, auth.Options{
 		SigningKey: signing, PeerKey: peer,
-		AuthTokenExpiry: w.set.duration("REOPENEDSPY_WEB_AUTH_TOKEN_EXPIRY", 0),
-		PS3ProfileID:    int64(w.set.integer("REOPENEDSPY_WEB_PS3_PROFILE_ID", 0, 0, 1<<31-1)),
+		AuthTokenExpiry: w.set.duration("RENWSPY_WEB_AUTH_TOKEN_EXPIRY", 0),
+		PS3ProfileID:    int64(w.set.integer("RENWSPY_WEB_PS3_PROFILE_ID", 0, 0, 1<<31-1)),
 	})
 	h := web.Handlers{
 		Auth:        authSvc,
@@ -604,20 +604,20 @@ func (p *process) wireWeb(w *wiring) error {
 		Competition: competition.New(rt, competition.Deps{Store: p.o.Store}, competition.Options{CertificateKey: authSvc.PublicKey()}),
 		Sake: sake.New(rt, sake.Deps{Sessions: acct, Store: p.o.Store}, sake.Options{
 			FileRecords: map[int]sake.FileRecord{srow2pc.GameID: srow2pc.FileRecord},
-			MaxFile:     int64(w.set.integer("REOPENEDSPY_WEB_SAKE_MAX_FILE", 16<<20, 1, 1<<30)),
+			MaxFile:     int64(w.set.integer("RENWSPY_WEB_SAKE_MAX_FILE", 16<<20, 1, 1<<30)),
 		}),
 		GSA: gsa.New(rt, gsa.Deps{Store: p.o.Store, Passwords: acct, ChatClubs: chatClubs{p.o.Store}}, gsa.Options{
-			ProductID: w.set.integer("REOPENEDSPY_WEB_GSA_PRODUCT_ID", 0, 0, 1<<31-1),
-			StaticDir: w.set.str("REOPENEDSPY_WEB_GSA_STATIC_DIR", ""),
+			ProductID: w.set.integer("RENWSPY_WEB_GSA_PRODUCT_ID", 0, 0, 1<<31-1),
+			StaticDir: w.set.str("RENWSPY_WEB_GSA_STATIC_DIR", ""),
 		}),
 		GameStats: gamestats.New(rt, p.o.Store, statsOpts),
 		Extra:     extra,
 	}
-	if w.set.boolean("REOPENEDSPY_BF2142_STATS", true) {
+	if w.set.boolean("RENWSPY_BF2142_STATS", true) {
 		h.Stella = bfstats.NewStella(rt, bfstats.StellaDeps{Profiles: acct, Sessions: acct, Store: p.o.Store},
 			bfstats.StellaOptions{})
 		proc := bfstats.NewProcessor(rt.Log, bfstats.ProcessorDeps{Snapshots: snapshotSource{p.o.Store}, Pages: p.o.Store},
-			bfstats.ProcessorOptions{PollInterval: w.set.duration("REOPENEDSPY_BF2142_STATS_POLL", 0)})
+			bfstats.ProcessorOptions{PollInterval: w.set.duration("RENWSPY_BF2142_STATS_POLL", 0)})
 		p.task("bf2142 stats", proc.Run)
 	}
 	ln, err := p.listenTCP(rt.Log, "web", cfg.WebBind, cfg.WebPort)

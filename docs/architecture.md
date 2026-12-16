@@ -1,6 +1,6 @@
 # Architecture
 
-ReOpenedSpy revives GameSpy's online services (and EA's FESL and the Unreal
+renwspy revives GameSpy's online services (and EA's FESL and the Unreal
 Tournament master server, which OpenSpy also ran) for unmodified game
 clients. It is a Go port of [OpenSpy](https://github.com/openspy)
 ([what was ported](upstream.md)), laid out like the operator's other revival
@@ -12,7 +12,7 @@ code only where a game needs it.
 
 Those servers run one runtime per title, each on its own block of ports.
 GameSpy games share well-known ports (27900, 28910, 29900, ...) and name
-themselves inside the protocol with their *gamename*. So ReOpenedSpy runs one set
+themselves inside the protocol with their *gamename*. So renwspy runs one set
 of listeners for every game, groups services into runtimes by the state they
 share, and keeps the games themselves as data: the embedded
 [catalog](../internal/catalog) of 2,816 games and 1,766 lobby groups,
@@ -23,7 +23,7 @@ the stats and news of Black Hawk Down and Mortal Kombat: Armageddon (PS2).
 
 ## Process
 
-`cmd/reopenedspy` loads the configuration (`internal/app`, `REOPENEDSPY_*` variables),
+`cmd/renwspy` loads the configuration (`internal/app`, `RENWSPY_*` variables),
 the catalog and PostgreSQL (`internal/storage`, migrations applied at start)
 and runs `internal/server`, which:
 
@@ -81,7 +81,7 @@ options, or hooks implemented under `internal/games/<slug>`.
 ## Admin API
 
 `internal/admin` serves the [admin API](admin-api.md) on the health
-listener, only to loopback clients and only with `REOPENEDSPY_ADMIN_TOKEN_FILE`
+listener, only to loopback clients and only with `RENWSPY_ADMIN_TOKEN_FILE`
 set. It checks the bearer token and the `X-Revival-Actor` of writes, routes
 `/games/{slug}/{feature}` to the feature a game module registered in its
 `Registry`, maps errors to the contract's bodies and logs each change. It
@@ -115,7 +115,7 @@ PostgreSQL and memory implementations and one migration:
 | peerchat | `0004_peerchat.sql` | usermodes, chanprops, operators |
 | fesl | `0005_fesl.sql` | entitlements, object inventory |
 | sake | `0006_sake.sql` | web services: SAKE records, competition, stats sites |
-| news | `0008_news.sql`, `0010_news_admin.sql` | operator messages games fetch (announcements, MOTDs) with their language and last change, managed with `reopenedspy-news` or the admin API |
+| news | `0008_news.sql`, `0010_news_admin.sql` | operator messages games fetch (announcements, MOTDs) with their language and last change, managed with `renwspy-news` or the admin API |
 
 Profile and user IDs can be set on insert so an import of OpenSpy's
 database keeps the IDs games stored. Passwords are kept as their hex MD5,

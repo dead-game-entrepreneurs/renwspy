@@ -13,8 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // Feature is the feature's name in capabilities and paths.

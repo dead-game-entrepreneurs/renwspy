@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/admin/news"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/admin/news"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
 
 // NewsHosts are the names both games fetch ANNOUNCEMENTS from

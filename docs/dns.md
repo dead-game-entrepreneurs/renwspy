@@ -1,7 +1,7 @@
 # DNS
 
 Games find GameSpy by name, so a player's resolver (or the console's DNS
-setting) must answer these names with `REOPENEDSPY_ADVERTISE_IP`. ReOpenedSpy does not
+setting) must answer these names with `RENWSPY_ADVERTISE_IP`. renwspy does not
 serve DNS; use the operator's resolver
 ([revive-dns](https://github.com/dead-game-entrepreneurs/revive-dns)).
 
@@ -15,7 +15,7 @@ a retail test).
 | --- | --- |
 | `<gamename>.master.gamespy.com`, `<gamename>.ms<N>.gamespy.com`, `master.gamespy.com` | QR (UDP 27900), server browsing (TCP 28900, 28910) |
 | `<gamename>.available.gamespy.com` | QR availability check (UDP 27900) |
-| `natneg1.gamespy.com`, `natneg2.gamespy.com`, `natneg3.gamespy.com` | NAT negotiation (UDP 27901). With `REOPENEDSPY_NATNEG_SECOND_IP`, point `natneg2` at the second address so symmetric NATs can be detected ([natneg](services/natneg.md#adaptive-signals)) |
+| `natneg1.gamespy.com`, `natneg2.gamespy.com`, `natneg3.gamespy.com` | NAT negotiation (UDP 27901). With `RENWSPY_NATNEG_SECOND_IP`, point `natneg2` at the second address so symmetric NATs can be detected ([natneg](services/natneg.md#adaptive-signals)) |
 | `gpcm.gamespy.com` | GP (TCP 29900) |
 | `gpsp.gamespy.com` | search (TCP 29901) |
 | `<gamename>.gamestats.gamespy.com`, `gamestats.gamespy.com` | gstats (TCP 29920) |
@@ -27,4 +27,4 @@ a retail test).
 | `ut2004master1.epicgames.com`, `ut2004master2.epicgames.com` (UT2004), `ut2003master1.epicgames.com` (UT2003) | UT master (TCP 28902) |
 
 Platform checks that come before GameSpy (the PS2's DNAS, for example) are
-not part of ReOpenedSpy.
+not part of renwspy.

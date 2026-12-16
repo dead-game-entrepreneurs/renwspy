@@ -118,7 +118,7 @@ signs in to GP with (`0x429000` passes it to the GP connect), and copied
 into the profile snapshot's builder (`0x408e00`).
 
 `Rules.Verify` checks it as for Armageddon, with the sender's stored
-password. `REOPENEDSPY_MKD_PROOFS=false` turns the check off.
+password. `RENWSPY_MKD_PROOFS=false` turns the check off.
 
 **Observed** on 2026-12-12: the first production profile snapshot
 carried a challenge and `auth_0`. When the check was deployed, it
@@ -155,12 +155,12 @@ Served pages:
 - **News:** from the `news` table, managed with the
   [admin API](../mkarmps2/README.md#admin-api) (the engine's module, with the
   same limits: 19-character headlines, Latin-1, 10 shown) or
-  `reopenedspy-news -game mkdeceptionps2` (or `mkdeceppalps2`), or a
+  `renwspy-news -game mkdeceptionps2` (or `mkdeceppalps2`), or a
   built-in welcome.
 
 **Observed:** OpenSpy's stub site let the game sign in, but its
 `GetOnlineStats.asp` failed (the stubs read a leaderboard document nothing
-writes). `REOPENEDSPY_MKD_STATS=false` brings the stubs back.
+writes). `RENWSPY_MKD_STATS=false` brings the stubs back.
 
 ## Lobby keys
 

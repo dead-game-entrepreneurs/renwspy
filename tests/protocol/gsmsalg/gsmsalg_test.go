@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/gsmsalg"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/gsmsalg"
 )
 
 // Vectors from an independent transliteration of upstream

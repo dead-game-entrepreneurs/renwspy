@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/protocol/peerchat"
-	pc "github.com/dead-game-entrepreneurs/reopenedspy/internal/service/peerchat"
-	"github.com/dead-game-entrepreneurs/reopenedspy/internal/service/stats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/protocol/peerchat"
+	pc "github.com/dead-game-entrepreneurs/renwspy/internal/service/peerchat"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 )
 
 func TestKeys(t *testing.T) {
