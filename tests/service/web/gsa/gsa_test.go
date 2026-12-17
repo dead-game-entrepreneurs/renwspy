@@ -61,7 +61,9 @@ func get(t *testing.T, f fixture, path string) webtest.Response {
 }
 
 func TestGamesJSON(t *testing.T) {
-	f := serve(t, "")
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "games.json"), []byte("stale"), 0o644))
+	f := serve(t, dir) // the generated feed wins over a StaticDir file of the same name
 	r := get(t, f, "/software/games.json")
 	require.Equal(t, http.StatusOK, r.Status)
 	require.Equal(t, "application/json", r.Header.Get("Content-Type"))

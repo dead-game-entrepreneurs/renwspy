@@ -125,6 +125,11 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	get := r.Method == http.MethodGet || r.Method == http.MethodHead
 	ip := web.ClientIP(r)
 	s.rt.Log.Debug("gsa request", "ip", ip, "method", r.Method, "path", r.URL.Path)
+	if get && path == "/software/games.json" {
+		// The generated feed owns this URL; a StaticDir file of the same name is never served.
+		s.serveGames(w)
+		return
+	}
 	if get && strings.HasPrefix(path, "/software/") && s.serveStatic(w, r) {
 		return
 	}
@@ -134,9 +139,6 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case "/software/services/index.aspx":
 			s.services(w, r)
-			return
-		case "/software/games.json":
-			s.serveGames(w)
 			return
 		case "/software/welcome.asp":
 			sendText(w, s.opts.WelcomeText)

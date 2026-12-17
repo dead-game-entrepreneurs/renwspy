@@ -247,7 +247,7 @@ Black Hawk Down's two leaderboards there
 | `mode=full[&services=...]` | `[name]`, `fpmt=`, the service keys |
 | `mode=modified&since=T[&productid=P]` | `name - detection services files` (Unix times) for visible active services changed after T |
 | `mode=detect&since=T[&productid=P]` | `[name]`, `dmt=`, detection keys, newest first |
-| `GET /software/games.json` | renwspy's own addition, not upstream: `{"schema":"renwspy-games/v1","games":[{"id","gamename","name","platform"}]}` for every catalog game in catalog order (name and platform as in [games](../games.md)), without secret keys; cached for an hour. New clients list games from it; the original Arcade never asks for it |
+| `GET /software/games.json` | renwspy's own addition (upstream `index.js` has no such route): `{"schema":"renwspy-games/v1","games":[{"id","gamename","name","platform"}]}` for every catalog game in catalog order (name and platform as in [games](../games.md)), without secret keys; cached for an hour. It is matched before `StaticDir`, so a static `games.json` is never served. New clients list games from it; the original Arcade 2.0.4 does not request it (read from client code: no binary in its installer contains the string) |
 | `GET /software/...` | Files under `StaticDir` (the file hashes above read `StaticDir/services/<name>/<fsvid>/<file>`) |
 | `GET /software/welcome.asp`, `/software/eula/`, `/aunit1.asp`, `/software/banner.html` | Placeholder texts |
 | `POST /bundle.asp` | Empty |
