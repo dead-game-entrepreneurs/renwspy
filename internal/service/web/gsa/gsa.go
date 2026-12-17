@@ -48,11 +48,12 @@ type ChatClubs interface {
 }
 
 // Deps are the site's dependencies; nil Passwords or ChatClubs refuse
-// uploads and club requests.
+// uploads and club requests, and nil Games serves an empty games list.
 type Deps struct {
 	Store     Store
 	Passwords Passwords
 	ChatClubs ChatClubs
+	Games     Games
 }
 
 // Options configure the site.
@@ -79,6 +80,9 @@ type Service struct {
 	mu        sync.Mutex
 	catalog   storage.GSACatalog
 	catalogAt time.Time
+
+	gamesOnce sync.Once
+	gamesJSON []byte
 }
 
 // New returns the site.
@@ -121,6 +125,11 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	get := r.Method == http.MethodGet || r.Method == http.MethodHead
 	ip := web.ClientIP(r)
 	s.rt.Log.Debug("gsa request", "ip", ip, "method", r.Method, "path", r.URL.Path)
+	if get && path == "/software/games.json" {
+		// The generated feed owns this URL; a StaticDir file of the same name is never served.
+		s.serveGames(w)
+		return
+	}
 	if get && strings.HasPrefix(path, "/software/") && s.serveStatic(w, r) {
 		return
 	}

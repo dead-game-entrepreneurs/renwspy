@@ -633,7 +633,7 @@ func (p *process) wireWeb(w *wiring) error {
 			FileRecords: map[int]sake.FileRecord{srow2pc.GameID: srow2pc.FileRecord},
 			MaxFile:     int64(w.set.integer("RENWSPY_WEB_SAKE_MAX_FILE", 16<<20, 1, 1<<30)),
 		}),
-		GSA: gsa.New(rt, gsa.Deps{Store: p.o.Store, Passwords: acct, ChatClubs: chatClubs{p.o.Store}}, gsa.Options{
+		GSA: gsa.New(rt, gsa.Deps{Store: p.o.Store, Passwords: acct, ChatClubs: chatClubs{p.o.Store}, Games: gsaGames{p.o.Catalog}}, gsa.Options{
 			ProductID: w.set.integer("RENWSPY_WEB_GSA_PRODUCT_ID", 0, 0, 1<<31-1),
 			StaticDir: w.set.str("RENWSPY_WEB_GSA_STATIC_DIR", ""),
 		}),
