@@ -220,7 +220,7 @@ func (g *Service) enter(p *peer, res accounts.GPLogin, l lists, m kv.Message, ns
 	}
 	for _, r := range l.requests {
 		if !p.blocks[r.From] {
-			g.send(p, requestMessage(r.From, r.Reason))
+			g.send(p, g.requestMessage(p, r.From, r.Reason))
 		}
 	}
 	for _, msg := range l.messages {
@@ -236,7 +236,12 @@ func joinIDs(ids []int64) string {
 	return strings.Join(parts, ",")
 }
 
-func requestMessage(from int64, reason string) string {
+// requestMessage is from's buddy request as recipient p sees it, after p's
+// game's RequestReasons hook.
+func (g *Service) requestMessage(p *peer, from int64, reason string) string {
+	if rewrite := g.opts.RequestReasons[p.gamename]; rewrite != nil {
+		reason = rewrite(reason)
+	}
 	return gp.BuddyMessage(gp.BMRequest, from, 0, reason+"|signed|"+gp.UnsignedSignature)
 }
 

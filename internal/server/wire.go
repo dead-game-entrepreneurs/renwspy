@@ -19,6 +19,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
 	bfstats "github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/blkhwkdnps2"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/conflictsops2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/kombat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mclub3ps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/mkarmps2"
@@ -345,6 +346,7 @@ func (p *process) wirePresence(w *wiring) error {
 		g := gp.New(rt, gp.Deps{Accounts: w.accounts, Lists: p.o.Store, CDKeys: gpCDKeys{p.o.Store}}, gp.Options{
 			IdleTimeout:     w.set.duration("RENWSPY_GP_IDLE_TIMEOUT", 0),
 			OfflineMessages: w.set.integer("RENWSPY_GP_OFFLINE_MESSAGES", 0, -1, 10000),
+			RequestReasons:  map[string]func(string) string{conflictsops2.Gamename: conflictsops2.RequestReason},
 		})
 		p.report(rt, g)
 		p.task("gp tick", g.Run)

@@ -90,6 +90,9 @@ type Options struct {
 	OfflineMessages int
 	// App names GP's auth sessions; default "gp".
 	App string
+	// RequestReasons rewrite a buddy request's reason for recipients logged in
+	// as the keyed gamename (docs/services/gp.md#per-game-request-reasons).
+	RequestReasons map[string]func(reason string) string
 }
 
 // Service is the GP service of the presence runtime.

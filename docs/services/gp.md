@@ -38,7 +38,7 @@ C: client. "Login" marks commands ignored before a login.
 | S | `\bdy\N\list\A,B,...` | after login when the buddy list is not empty |
 | S | `\blk\N\list\A,B,...` | after login when the block list is not empty |
 | S | `\bm\100\f\P\msg\\|s\|N[\|ss\|TEXT][\|ls\|LOC][\|ip\|IP\|p\|PORT][\|qm\|Q]` | buddy status: after login (blocks, then buddies) and on each change. Blocked profiles, both ways, and offline ones show `\|s\|0\|ss\|Offline`. IP is the address as a big-endian number, PORT the buddy's GP TCP port |
-| S | `\bm\2\f\P\msg\REASON\|signed\|d41d8cd98f00b204e9800998ecf8427e` | buddy request; also re-sent at each login while pending (7 days) |
+| S | `\bm\2\f\P\msg\REASON\|signed\|d41d8cd98f00b204e9800998ecf8427e` | buddy request; also re-sent at each login while pending (7 days). REASON passes through the recipient game's [`RequestReasons`](#per-game-request-reasons) hook |
 | S | `\bm\1\f\P\date\UNIX\msg\TEXT` | offline messages, after login |
 | S | `\lt\TICKET` | ticket renewal 5 minutes before the 6-hour session ends |
 | S | `\ka\` | every 60 s |
@@ -95,6 +95,19 @@ a profile is offline when its last connection leaves.
 | `KeepAlive` | 60 s | |
 | `IdleTimeout` | 6 h (upstream: none) | `RENWSPY_GP_IDLE_TIMEOUT` |
 | `OfflineMessages` | 50 per profile; negative disables | `RENWSPY_GP_OFFLINE_MESSAGES` |
+| `RequestReasons` | none | wired per game in `internal/server` |
+
+### Per-game request reasons
+
+`RequestReasons` maps a gamename to a function that rewrites a buddy
+request's reason. GP applies it per recipient connection, by the gamename
+that connection logged in with, both when a request is delivered live and
+when pending requests are re-sent at login; other connections of the same
+profile get the reason unchanged. Upstream has no such hook.
+
+| Gamename | Hook | Why |
+| --- | --- | --- |
+| `conflictsops2` | `conflictsops2.RequestReason`: at most 255 bytes, then four spaces | the client cuts four bytes off every reason; a shorter reason hangs it ([Conflict](../games/conflictsops2/README.md#buddy-requests)) |
 
 ## Logging
 
@@ -180,5 +193,7 @@ Differences on purpose:
 - Whether clients use `|ip|`/`|p|` (here the GP TCP source address, as
   upstream) for direct buddy connections, or need the login's `\port\`.
 - GP SDK reaction to pending requests re-sent at every login.
+- Conflict: Global Terror (PS2) with padded request reasons
+  ([Conflict](../games/conflictsops2/README.md#retail-tests)).
 - `\otherslist\` and `\revoke\` semantics against a retail buddy UI.
 - Offline message `\date\` display.

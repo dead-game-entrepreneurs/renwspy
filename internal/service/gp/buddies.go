@@ -77,7 +77,9 @@ func (g *Service) addBuddy(ctx context.Context, p *peer, m kv.Message) (service.
 	}
 	p.s.Log.Info("gp buddy request", "profile_id", from, "to", to)
 	if !blocked {
-		g.deliver(to, requestMessage(from, reason))
+		for _, q := range g.online(to) {
+			g.send(q, g.requestMessage(q, from, reason))
+		}
 	}
 	return service.Keep, nil
 }

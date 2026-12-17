@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/conflictsops2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
@@ -312,6 +313,35 @@ func TestBuddies(t *testing.T) {
 	require.Equal(t, `\bm\6\f\`+bs+`\msg\I have revoked you from my list.|signed|d41d8cd98f00b204e9800998ecf8427e`, ca2.readRaw())
 	ca.send(`\delbuddy\\sesskey\1\delprofileid\` + bs)
 	require.Equal(t, "2817", ca.read().Value("err"))
+}
+
+// TestRequestReasonHook: a recipient's game rewrites the reason, per session,
+// live and at login (docs/games/conflictsops2/README.md#buddy-requests).
+func TestRequestReasonHook(t *testing.T) {
+	e := setup(t, gp.Options{RequestReasons: map[string]func(string) string{
+		conflictsops2.Gamename: conflictsops2.RequestReason}}, accounts.Options{})
+	a := e.register("aria@mail", "aria", "", 1)
+	b := e.register("brom@mail", "brom", "", 1)
+	c := e.register("cole@mail", "cole", "", 1)
+	as, bs, cs := strconv.FormatInt(a.ID, 10), strconv.FormatInt(b.ID, 10), strconv.FormatInt(c.ID, 10)
+	const sig = "|signed|d41d8cd98f00b204e9800998ecf8427e"
+	ca, cb, cb2 := e.dial(), e.dial(), e.dial()
+	ca.login("aria", "aria@mail", `\gamename\conflictsops2`)
+	cb.login("brom", "brom@mail", `\gamename\conflictsops2`)
+	cb2.login("brom", "brom@mail", `\gamename\gslive`)
+
+	ca.send(`\addbuddy\\sesskey\1\newprofileid\` + bs + `\reason\aa`)
+	require.Equal(t, `\bm\2\f\`+as+`\msg\aa    `+sig, cb.readRaw(), "Conflict drops the last four bytes")
+	require.Equal(t, `\bm\2\f\`+as+`\msg\aa`+sig, cb2.readRaw(), "other games get the reason as sent")
+
+	cc := e.dial()
+	cc.login("cole", "cole@mail", "")
+	cc.send(`\addbuddy\\sesskey\1\newprofileid\` + as)
+	require.Equal(t, `\bm\2\f\`+cs+`\msg\    `+sig, ca.readRaw(), "the client's default reason is empty")
+
+	cb3 := e.dial()
+	cb3.login("brom", "brom@mail", `\gamename\conflictsops2`)
+	require.Equal(t, `\bm\2\f\`+as+`\msg\aa    `+sig, cb3.readRaw(), "pending requests at login")
 }
 
 func localPort(c *client) string {

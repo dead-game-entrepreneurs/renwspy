@@ -52,6 +52,9 @@ candidate). Record results there, with the game, disc or build, and date.
   and the lobby shows the overlay's current stats; that every sign-in sends
   a profile snapshot; the stats screens and news; and the PAL disc
   (`mkdeceppalps2`)
+- [Conflict: Global Terror](games/conflictsops2/README.md#retail-tests): whether
+  a recipient shows and accepts a request with a short or empty reason now
+  that GP pads it
 - [Midnight Club 3: DUB Edition](games/mclub3ps2/README.md#retail-tests):
   the leaderboard screens with served values, the stat actions, every club
   task, on the original disc and on Remix
