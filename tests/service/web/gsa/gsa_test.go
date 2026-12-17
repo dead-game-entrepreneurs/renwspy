@@ -37,6 +37,10 @@ func (c *clubs) SaveChatClub(ctx context.Context, club gsa.ChatClub) error {
 	return nil
 }
 
+type games []gsa.Game
+
+func (g games) List() []gsa.Game { return g }
+
 type fixture struct {
 	url   string
 	store *storage.Memory
@@ -46,13 +50,28 @@ type fixture struct {
 func serve(t *testing.T, static string) fixture {
 	store := storage.NewMemory()
 	cl := &clubs{}
-	svc := gsa.New(servicetest.Runtime(t, "web", nil), gsa.Deps{Store: store, Passwords: passwords{11: "secret1"}, ChatClubs: cl},
+	list := games{{ID: 58, Gamename: "gslive", Name: "GameSpy Arcade", Platform: "PC"}, {ID: 1, Gamename: "gmtest", Name: "TEST", Platform: "PC"}}
+	svc := gsa.New(servicetest.Runtime(t, "web", nil), gsa.Deps{Store: store, Passwords: passwords{11: "secret1"}, ChatClubs: cl, Games: list},
 		gsa.Options{StaticDir: static, CatalogTTL: time.Nanosecond})
 	return fixture{url: webtest.Serve(t, svc), store: store, clubs: cl}
 }
 
 func get(t *testing.T, f fixture, path string) webtest.Response {
 	return webtest.Do(t, http.MethodGet, f.url+path, "")
+}
+
+func TestGamesJSON(t *testing.T) {
+	f := serve(t, "")
+	r := get(t, f, "/software/games.json")
+	require.Equal(t, http.StatusOK, r.Status)
+	require.Equal(t, "application/json", r.Header.Get("Content-Type"))
+	require.JSONEq(t, `{"schema":"renwspy-games/v1","games":[
+		{"id":58,"gamename":"gslive","name":"GameSpy Arcade","platform":"PC"},
+		{"id":1,"gamename":"gmtest","name":"TEST","platform":"PC"}]}`, r.Body)
+	require.Equal(t, r.Body, get(t, f, "/Software/Games.JSON").Body, "Express routes ignore case")
+
+	empty := gsa.New(servicetest.Runtime(t, "web", nil), gsa.Deps{}, gsa.Options{})
+	require.JSONEq(t, `{"schema":"renwspy-games/v1","games":[]}`, webtest.Do(t, http.MethodGet, webtest.Serve(t, empty)+"/software/games.json", "").Body)
 }
 
 func TestMOTD(t *testing.T) {

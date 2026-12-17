@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	bfstats "github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/auth"
@@ -111,6 +112,17 @@ func (w webAccounts) SearchProfiles(ctx context.Context, sub string, ns, partner
 		out = append(out, statsProfile(p))
 	}
 	return out, nil
+}
+
+// gsaGames lists the embedded catalog for /software/games.json.
+type gsaGames struct{ cat *catalog.Catalog }
+
+func (g gsaGames) List() []gsa.Game {
+	out := make([]gsa.Game, 0, g.cat.Len())
+	for _, game := range g.cat.Games() {
+		out = append(out, gsa.Game{ID: game.ID, Gamename: game.Name, Name: game.DisplayName(), Platform: game.Platform().Label})
+	}
+	return out
 }
 
 // chatClubs stores a GameSpy Arcade chat club as peerchat channel settings

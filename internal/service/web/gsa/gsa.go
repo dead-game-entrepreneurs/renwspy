@@ -48,11 +48,12 @@ type ChatClubs interface {
 }
 
 // Deps are the site's dependencies; nil Passwords or ChatClubs refuse
-// uploads and club requests.
+// uploads and club requests, and nil Games serves an empty games list.
 type Deps struct {
 	Store     Store
 	Passwords Passwords
 	ChatClubs ChatClubs
+	Games     Games
 }
 
 // Options configure the site.
@@ -79,6 +80,9 @@ type Service struct {
 	mu        sync.Mutex
 	catalog   storage.GSACatalog
 	catalogAt time.Time
+
+	gamesOnce sync.Once
+	gamesJSON []byte
 }
 
 // New returns the site.
@@ -130,6 +134,9 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case "/software/services/index.aspx":
 			s.services(w, r)
+			return
+		case "/software/games.json":
+			s.serveGames(w)
 			return
 		case "/software/welcome.asp":
 			sendText(w, s.opts.WelcomeText)
