@@ -51,6 +51,7 @@ lock, `Runtime.Mu`.
 | `cdkey` | [CD key](services/cdkey.md) | none |
 | `chat` | [peerchat](services/peerchat.md) | users, channels, keys |
 | `fesl-bf2142` | [FESL](services/fesl.md) | sessions |
+| `nas` (HTTP) | [NAS](services/nas.md) | none (storage and the accounts service only) |
 | `utmaster` | [UT master](services/utmaster.md) | UT servers, mirrored into the registry |
 | (HTTP) | [web services](services/web.md) | none (storage only) |
 | (goroutine) | [snapshot stats](services/snapstats.md) | a queue of completed snapshot IDs (pushed by gstats without its lock) |
@@ -72,7 +73,7 @@ without the lock, `Handle` with it, `Close`), sessions with typed per-service
 state (`service.State`), the outbox, and `ServeUDP` for datagram services.
 `pkg/protocol/<name>` holds wire formats and GameSpy's crypto
 (`gsmsalg`, `enctype1`, `enctype2`, `enctypex`, `qr2`, `natneg`, `gp`,
-`gstats`, `gsxor`, `peerchat`, `fesl`, `sslv3`, `unreal`, `kv`). It is the
+`gstats`, `gsxor`, `peerchat`, `fesl`, `sslv3`, `nas`, `unreal`, `kv`). It is the
 module's only public package tree: game clients and tools in other modules
 import it, so it never imports `internal/`.
 
@@ -119,6 +120,7 @@ PostgreSQL and memory implementations and one migration:
 | sake | `0006_sake.sql` | web services: SAKE records, competition, stats sites |
 | news | `0008_news.sql`, `0010_news_admin.sql` | operator messages games fetch (announcements, MOTDs) with their language and last change, managed with `renwspy-news` or the admin API |
 | clubs | `0011_clubs.sql` | games' player clubs, their members and each profile's last club request ([Midnight Club 3](games/mclub3ps2/README.md#clubs)) |
+| nas | `0012_nas.sql` | Nintendo Wi-Fi Connection console accounts and their profile per game ([nas](services/nas.md#accounts)) |
 
 Profile and user IDs can be set on insert so an import of OpenSpy's
 database keeps the IDs games stored. Passwords are kept as their hex MD5,

@@ -21,7 +21,9 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/server"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
+	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/nas"
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
+	"github.com/dead-game-entrepreneurs/renwspy/tests/support/sslv3test"
 )
 
 // freePorts finds n consecutive port numbers free for both TCP and UDP.
@@ -289,4 +291,36 @@ func TestAdminAPI(t *testing.T) {
 	err = server.Run(context.Background(), server.Options{Config: cfg, Catalog: servicetest.Catalog(), Store: storage.NewMemory(),
 		Log: servicetest.Logger()})
 	require.ErrorContains(t, err, "RENWSPY_ADMIN_TOKEN_FILE")
+}
+
+// With a certificate the NAS listens behind SSL 3.0 and the web listener
+// answers the connection test (docs/services/nas.md).
+func TestNAS(t *testing.T) {
+	dir := t.TempDir()
+	certPEM, keyPEM := sslv3test.KeyPair(t)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "nas.crt"), certPEM, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "nas.key"), keyPEM, 0o600))
+	r := start(t, "RENWSPY_NAS_SSL_CERT", filepath.Join(dir, "nas.crt"), "RENWSPY_NAS_SSL_KEY", filepath.Join(dir, "nas.key"))
+
+	c, err := sslv3test.Dial(servicetest.Dial(t, "tcp4", r.addr("RENWSPY_NAS_PORT")), sslv3test.Options{})
+	require.NoError(t, err)
+	form := "action=" + nas.EncodeValue([]byte("acctcreate")) + "&unitcd=" + nas.EncodeValue([]byte("0"))
+	_, err = io.WriteString(c, "POST /ac HTTP/1.1\r\nHost: nas.nintendowifi.net\r\nHost: nas.nintendowifi.net\r\n"+
+		"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: "+strconv.Itoa(len(form))+"\r\n\r\n"+form)
+	require.NoError(t, err)
+	resp, err := http.ReadResponse(bufio.NewReader(c), nil)
+	require.NoError(t, err)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	reply, err := nas.DecodeReply(body)
+	require.NoError(t, err)
+	assert.Equal(t, "002", reply["returncd"])
+
+	req, _ := http.NewRequest("GET", "http://"+r.addr("RENWSPY_WEB_PORT")+"/", nil)
+	req.Host = "conntest.nintendowifi.net"
+	resp, err = http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	resp.Body.Close()
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, "Nintendo", resp.Header.Get("X-Organization"))
 }

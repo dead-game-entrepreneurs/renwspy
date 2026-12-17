@@ -197,6 +197,43 @@ func TestPreAuthTokens(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrInvalidCredentials, "expired")
 }
 
+// NAS tokens carry an eight-letter challenge and count only when this
+// process issued them (docs/services/nas.md#tokens).
+func TestNASTokens(t *testing.T) {
+	ctx := context.Background()
+	now := time.Unix(1_800_000_000, 0)
+	clock := func() time.Time { return now }
+	key, err := accounts.GenerateSigner(512)
+	require.NoError(t, err)
+	a := newService(t, accounts.Options{Now: clock, Signer: key})
+	_, p, err := a.Register(ctx, accounts.Registration{Email: "1@nds", Password: "x", Nick: "ds"})
+	require.NoError(t, err)
+	token, challenge, err := a.GenNASTicket(ctx, p.ID)
+	require.NoError(t, err)
+	require.Regexp(t, `^[A-Z]{8}$`, challenge)
+	raw, err := base64.StdEncoding.DecodeString(token)
+	require.NoError(t, err)
+	require.Equal(t, `{"profileId":"1","userId":"1","expiresAt":"1800086400","kind":"nas"}`, string(raw))
+
+	c := accounts.Challenge{Server: "S", Client: "C", Response: gp.Proof(gp.MD5Hex(challenge), token, "C", "S")}
+	res, err := a.ProofPreAuth(ctx, token, c, "gp")
+	require.NoError(t, err)
+	require.Equal(t, p.ID, res.Profile.ID)
+	_, _, _, err = a.TestPreAuth(ctx, token, challenge, "web")
+	require.NoError(t, err)
+
+	// The same bytes with the right challenge, but issued elsewhere: refused.
+	b := newService(t, accounts.Options{Now: clock, Signer: key})
+	_, _, err = b.Register(ctx, accounts.Registration{Email: "1@nds", Password: "x", Nick: "ds"})
+	require.NoError(t, err)
+	_, err = b.ProofPreAuth(ctx, token, c, "gp")
+	require.ErrorIs(t, err, accounts.ErrInvalidCredentials)
+
+	now = now.Add(25 * time.Hour)
+	_, err = a.ProofPreAuth(ctx, token, c, "gp")
+	require.ErrorIs(t, err, accounts.ErrInvalidCredentials, "expired")
+}
+
 func TestSigner(t *testing.T) {
 	s, err := accounts.GenerateSigner(512)
 	require.NoError(t, err)

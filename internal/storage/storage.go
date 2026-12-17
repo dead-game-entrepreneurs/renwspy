@@ -9,6 +9,7 @@
 //	sake.go      web services: SAKE storage, competition (0006)
 //	news.go      announcements and MOTDs games fetch (0008)
 //	clubs.go     games' player clubs (0011)
+//	nas.go       Nintendo Wi-Fi Connection console accounts (0012)
 //
 // PostgreSQL is the production store; Memory serves tests and quick runs.
 package storage
@@ -38,4 +39,5 @@ type Store interface {
 	Sake
 	News
 	Clubs
+	NAS
 }

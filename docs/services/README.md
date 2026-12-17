@@ -15,6 +15,7 @@
 | CD key | UDP 29910 | cdkey | [cdkey.md](cdkey.md) |
 | Peerchat (IRC) | TCP 6667 | chat | [peerchat.md](peerchat.md) |
 | EA FESL | TCP 18300 (BF2142) | fesl-bf2142 | [fesl.md](fesl.md) |
+| NAS (Nintendo Wi-Fi Connection) | TCP 443; connection test on the web listener | nas | [nas.md](nas.md) |
 | UT2003/UT2004 master | TCP 28902 | utmaster | [utmaster.md](utmaster.md) |
 | Web services | HTTP behind port 80 | — | [web.md](web.md) |
 

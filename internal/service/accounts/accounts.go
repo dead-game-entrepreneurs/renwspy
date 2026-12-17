@@ -84,6 +84,8 @@ type Service struct {
 
 	mu       sync.Mutex
 	sessions map[string]Session
+	// nasTokens are the NAS tokens this process issued, by expiry.
+	nasTokens map[string]time.Time
 }
 
 // New builds the service.
@@ -104,7 +106,7 @@ func New(store Store, log *slog.Logger, opts Options) (*Service, error) {
 		opts.Now = time.Now
 	}
 	s := &Service{store: store, opts: opts, log: log.With("service", "accounts"), signer: opts.Signer,
-		sessions: map[string]Session{}}
+		sessions: map[string]Session{}, nasTokens: map[string]time.Time{}}
 	if s.signer == nil {
 		k, err := GenerateSigner(512)
 		if err != nil {
@@ -122,7 +124,7 @@ func (s *Service) Store() Store { return s.store }
 // BuddyRequestCutoff is the oldest creation time of a live buddy request.
 func (s *Service) BuddyRequestCutoff() time.Time { return s.opts.Now().Add(-s.opts.BuddyRequestTTL) }
 
-// Run drops expired sessions and buddy requests until ctx ends.
+// Run drops expired sessions, NAS tokens and buddy requests until ctx ends.
 func (s *Service) Run(ctx context.Context) error {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
@@ -137,6 +139,11 @@ func (s *Service) Run(ctx context.Context) error {
 		for k, v := range s.sessions {
 			if !now.Before(v.ExpiresAt) {
 				delete(s.sessions, k)
+			}
+		}
+		for k, at := range s.nasTokens {
+			if !now.Before(at) {
+				delete(s.nasTokens, k)
 			}
 		}
 		s.mu.Unlock()

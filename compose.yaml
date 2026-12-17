@@ -1,5 +1,5 @@
 # renwspy + PostgreSQL. Every service is enabled unless RENWSPY_SERVICES narrows
-# it (FESL also needs its certificate).
+# it (FESL and NAS also need their certificate).
 #
 #   docker compose up -d --build
 #
@@ -113,6 +113,12 @@ services:
       RENWSPY_FESL_STRCRYPT_KEY: ${RENWSPY_FESL_STRCRYPT_KEY:-}
       RENWSPY_FESL_BF2142_PORT: ${RENWSPY_FESL_BF2142_PORT:-18300}
       RENWSPY_FESL_BF2142_TOS_PATH: ${RENWSPY_FESL_BF2142_TOS_PATH:-}
+      RENWSPY_NAS_SSL_CERT: ${RENWSPY_NAS_SSL_CERT:-}
+      RENWSPY_NAS_SSL_KEY: ${RENWSPY_NAS_SSL_KEY:-}
+      # The container cannot bind 443: put it behind nginx stream or a redirect (docs/services/nas.md).
+      RENWSPY_NAS_BIND: ${RENWSPY_NAS_BIND:-}
+      RENWSPY_NAS_PORT: ${RENWSPY_NAS_PORT:-18445}
+      RENWSPY_NAS_PROXY_PROTOCOL: ${RENWSPY_NAS_PROXY_PROTOCOL:-}
       RENWSPY_WEB_AUTH_KEY_FILE: ${RENWSPY_WEB_AUTH_KEY_FILE:-}
       RENWSPY_WEB_PEER_KEY_FILE: ${RENWSPY_WEB_PEER_KEY_FILE:-}
       RENWSPY_WEB_PS3_PROFILE_ID: ${RENWSPY_WEB_PS3_PROFILE_ID:-}

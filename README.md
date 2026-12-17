@@ -16,15 +16,17 @@ in all of them. Each game gets the GameSpy features it shipped with: server
 lists and reporting, NAT negotiation, accounts and buddy lists, persistent
 storage and stats, CD key checks, lobby chat and the HTTP web services.
 renwspy also runs what OpenSpy added around GameSpy: EA's FESL for
-Battlefield 2142 and the Unreal Tournament 2003/2004 master server.
+Battlefield 2142 and the Unreal Tournament 2003/2004 master server. For DS
+games it runs Nintendo Wi-Fi Connection's sign-in (the connection test and
+NAS) in front of GameSpy ([nas](docs/services/nas.md)).
 
 ## How it works
 
 GameSpy was a set of cooperating services on well-known ports that every game
 shares, each game naming itself with its gamename. renwspy keeps that
 shape: QR and server browsing (the master server), NAT negotiation, GP
-(presence) and search, gstats, CD key, peerchat, FESL, the UT master and the
-web services. Games are data in an embedded catalog, so most need no code:
+(presence) and search, gstats, CD key, peerchat, FESL, NAS, the UT master and
+the web services. Games are data in an embedded catalog, so most need no code:
 only games with their own listeners or quirks have a package.
 
 - [Architecture](docs/architecture.md): runtimes, services, storage, adding a game
@@ -97,6 +99,7 @@ port 80: add [docs/services/web-nginx.conf](docs/services/web-nginx.conf) to it.
 | Peerchat | 6667 | |
 | UT master | 28902 | |
 | FESL (BF2142, when enabled) | 18300 | |
+| NAS (DS sign-in, when enabled) | 443 | |
 
 Plus TCP 80 on your web server for the web services. PostgreSQL and the
 health and web listeners stay on loopback. [Ports](docs/ports.md) has the

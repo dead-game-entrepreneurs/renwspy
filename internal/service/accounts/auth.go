@@ -215,17 +215,54 @@ type claims map[string]string
 // token's signature), valid for TicketTTL plus extra (upstream
 // GenAuthTicket). The token is base64 JSON as upstream's.
 func (s *Service) GenAuthTicket(ctx context.Context, profileID int64, extra time.Duration) (token, challenge string, err error) {
+	return s.genTicket(ctx, profileID, extra, "")
+}
+
+// GenNASTicket issues a DS sign-in token (TicketTTL) whose short challenge
+// only holds for tokens this process issued (docs/services/nas.md#tokens).
+func (s *Service) GenNASTicket(ctx context.Context, profileID int64) (token, challenge string, err error) {
+	token, challenge, err = s.genTicket(ctx, profileID, 0, kindNAS)
+	if err == nil {
+		s.mu.Lock()
+		s.nasTokens[token] = s.opts.Now().Add(s.opts.TicketTTL)
+		s.mu.Unlock()
+	}
+	return token, challenge, err
+}
+
+// kindNAS marks a token whose challenge is eight letters of its signature.
+const kindNAS = "nas"
+
+func (s *Service) genTicket(ctx context.Context, profileID int64, extra time.Duration, kind string) (token, challenge string, err error) {
 	p, err := s.Profile(ctx, profileID)
 	if err != nil {
 		return "", "", err
 	}
 	expires := s.opts.Now().Add(s.opts.TicketTTL + extra).Unix()
 	raw := `{"profileId":"` + strconv.FormatInt(p.ID, 10) + `","userId":"` + strconv.FormatInt(p.UserID, 10) +
-		`","expiresAt":"` + strconv.FormatInt(expires, 10) + `"}`
-	return base64.StdEncoding.EncodeToString([]byte(raw)), base64.StdEncoding.EncodeToString(s.signer.Sign([]byte(raw))), nil
+		`","expiresAt":"` + strconv.FormatInt(expires, 10) + `"`
+	if kind != "" {
+		raw += `,"kind":"` + kind + `"`
+	}
+	raw += "}"
+	return base64.StdEncoding.EncodeToString([]byte(raw)), s.challengeOf([]byte(raw), kind), nil
 }
 
-// decodeToken returns a token's claims and true signature.
+// challengeOf is a token's challenge: its signature in base64, or for NAS
+// tokens capital letters from its low bytes (the top ones follow the modulus).
+func (s *Service) challengeOf(raw []byte, kind string) string {
+	sig := s.signer.Sign(raw)
+	if kind != kindNAS {
+		return base64.StdEncoding.EncodeToString(sig)
+	}
+	b := make([]byte, 8)
+	for i := range b {
+		b[i] = 'A' + sig[len(sig)-len(b)+i]%26
+	}
+	return string(b)
+}
+
+// decodeToken returns a token's claims and true challenge.
 func (s *Service) decodeToken(token string) (claims, string, error) {
 	raw, err := base64.StdEncoding.DecodeString(token)
 	if err != nil {
@@ -235,7 +272,16 @@ func (s *Service) decodeToken(token string) (claims, string, error) {
 	if json.Unmarshal(raw, &c) != nil {
 		return nil, "", ErrInvalidCredentials
 	}
-	return c, base64.StdEncoding.EncodeToString(s.signer.Sign(raw)), nil
+	if c["kind"] == kindNAS {
+		// A short challenge is guessable, so a forged NAS token must not get one.
+		s.mu.Lock()
+		at, ok := s.nasTokens[token]
+		s.mu.Unlock()
+		if !ok || !s.opts.Now().Before(at) {
+			return nil, "", ErrInvalidCredentials
+		}
+	}
+	return c, s.challengeOf(raw, c["kind"]), nil
 }
 
 // preAuth validates a token's expiry and resolves its profile and user.

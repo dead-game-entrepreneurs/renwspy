@@ -6,7 +6,9 @@ serve DNS; use the operator's resolver
 ([revive-dns](https://github.com/dead-game-entrepreneurs/revive-dns)).
 
 The simplest rule is a wildcard: **`gamespy.com`, `*.gamespy.com`,
-`gamespy.net` and `*.gamespy.net`**. The names below are the GameSpy SDK's
+`gamespy.net` and `*.gamespy.net`**, plus **`*.nintendowifi.net`** for DS
+games. A DS that cannot resolve `conntest.nintendowifi.net` stops with a
+52xxx error before the game starts. The names below are the GameSpy SDK's
 defaults (`<gamename>` is the game's catalog name); the source is the SDK
 and upstream configuration, and individual games may differ (candidate until
 a retail test).
@@ -23,6 +25,9 @@ a retail test).
 | `peerchat.gamespy.com` | peerchat (TCP 6667) |
 | `<gamename>.auth.pubsvs.gamespy.com`, `<gamename>.comp.pubsvs.gamespy.com`, `<gamename>.sake.gamespy.com`, `motd.gamespy.com`, `stella.prod.gamespy.com` | web services (HTTP 80 via the reverse proxy, [web](services/web.md)) |
 | `www.novalogic.com`, `novalogic.com` | Black Hawk Down (PS2) and Team Sabre ANNOUNCEMENTS (HTTP 80 via the reverse proxy, [announcements](games/blkhwkdnps2/announcements.md)) |
+| `conntest.nintendowifi.net` | Nintendo Wi-Fi Connection test (HTTP 80 via the reverse proxy, [nas](services/nas.md#connection-test)) |
+| `nas.nintendowifi.net` | NAS, DS sign-in (TCP 443, SSL 3.0, [nas](services/nas.md)) |
+| `*.gs.nintendowifi.net` (`gpcm.gs`, `gpsp.gs`, `natneg1.gs` to `natneg3.gs`, `<gamename>.available.gs`, `<gamename>.master.gs`, `<gamename>.ms<N>.gs`, `gamestats.gs`) | GameSpy for DS games, the same services as the `gamespy.com` names (candidate beyond the QR names, [nas](services/nas.md#host-names)) |
 | `bf2142-pc.fesl.ea.com` | FESL for Battlefield 2142 (TCP 18300) |
 | `ut2004master1.epicgames.com`, `ut2004master2.epicgames.com` (UT2004), `ut2003master1.epicgames.com` (UT2003) | UT master (TCP 28902) |
 

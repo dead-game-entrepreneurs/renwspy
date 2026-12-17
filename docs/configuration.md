@@ -13,7 +13,7 @@ default.
 | `RENWSPY_BIND_IP` | `0.0.0.0` | Address the game listeners bind |
 | `RENWSPY_ALLOWED_CIDRS` | `0.0.0.0/0` | IPv4 networks allowed to connect |
 | `RENWSPY_MAX_CONNECTIONS`, `RENWSPY_CONNECTIONS_PER_IP` | 8192, 64 | TCP connection limits |
-| `RENWSPY_SERVICES` | all (FESL only with a certificate) | Comma-separated: `qr`, `sb`, `natneg`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl`, `utmaster`, `web` |
+| `RENWSPY_SERVICES` | all (FESL and NAS only with a certificate) | Comma-separated: `qr`, `sb`, `natneg`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl`, `nas`, `utmaster`, `web` |
 | `RENWSPY_DATABASE_URL` | required (Compose sets the bundled one) | PostgreSQL URL; password in `PGPASSWORD` |
 | `RENWSPY_HTTP_BIND`, `RENWSPY_HTTP_PORT` | `127.0.0.1`, 18120 | Health, stats and admin API listener |
 | `RENWSPY_WEB_BIND`, `RENWSPY_WEB_PORT` | `127.0.0.1`, 18121 | Web services listener |
@@ -63,7 +63,7 @@ and none without the `web` service.
 | `RENWSPY_CDKEY_ENFORCE` | `false` | Refuse unknown keys for games whose rule says so |
 | `RENWSPY_PEERCHAT_SERVER_NAME` | `Matrix` | Name in peerchat's welcome lines |
 
-## FESL and the UT master
+## FESL, NAS and the UT master
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -72,6 +72,10 @@ and none without the `web` service.
 | `RENWSPY_FESL_STRCRYPT_KEY` | unset | RSA key for saved-login strings |
 | `RENWSPY_FESL_BF2142_TOS_PATH` | unset | Terms-of-service text |
 | `RENWSPY_FESL_BF2142_MESSAGING_HOST`/`_PORT`, `RENWSPY_FESL_BF2142_THEATER_HOST`/`_PORT` | unset | Hello reply fields |
+| `RENWSPY_NAS_SSL_CERT`, `RENWSPY_NAS_SSL_KEY` | unset | PEM chain (leaf, then the Wii certificate that signed it) and RSA key for the DS account server ([nas](services/nas.md#certificate)) |
+| `RENWSPY_NAS_BIND`, `RENWSPY_NAS_PORT` | `RENWSPY_BIND_IP`, 443 | NAS listener; an unprivileged container needs a high port behind nginx stream or a redirect ([nas](services/nas.md#listener-and-transport)) |
+| `RENWSPY_NAS_PROXY_PROTOCOL` | `false` | Read the client address from a PROXY protocol v1 line (nginx stream with `proxy_protocol on`); keep the NAS on loopback then |
+| `RENWSPY_NAS_NAMESPACE_ID`, `RENWSPY_NAS_PARTNER_CODE` | 16, 0 | Namespace and partner code of console profiles |
 | `RENWSPY_UTMASTER_MOTD`, `RENWSPY_UTMASTER_COMMUNITY_MOTD` | built-in | UT news text |
 
 ## Web services

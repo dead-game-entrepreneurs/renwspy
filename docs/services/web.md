@@ -51,6 +51,7 @@ comments in gsa-motd-web `index.js`). A `*.` pattern matches any subdomain
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkdeceptionps2/`, `/mkdeceppalps2/` | Mortal Kombat: Deception's site ([mkdeceptionps2](../games/mkdeceptionps2/README.md#stats-site)), through `Handlers.Extra` |
 | MOTD hosts | everything else (`/motd/`, `/software/`, `/users/`, `/aunit1.asp`, `/bundle.asp`, `/`) | `gsa` |
 | `stella.prod.gamespy.com` | all | BF2142 stella |
+| `conntest.nintendowifi.net` | all (GET, HEAD) | Nintendo Wi-Fi Connection test ([nas](nas.md#connection-test)) |
 | `www.novalogic.com`, `novalogic.com` | `/rebellion/...` | Black Hawk Down news ([announcements](../games/blkhwkdnps2/announcements.md)), a game route added through `Handlers.Extra` |
 
 Anything else answers 404. DNS for these names must point at the proxy.

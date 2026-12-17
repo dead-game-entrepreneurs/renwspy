@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net"
 	"net/http"
@@ -35,6 +36,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gstats"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/nas"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/natneg"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/peerchat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/qr"
@@ -97,6 +99,7 @@ func (p *process) wire(ctx context.Context) error {
 		{app.ServiceCDKey, p.wireCDKey},
 		{app.ServicePeerchat, p.wireChat},
 		{app.ServiceFESL, p.wireFESL},
+		{app.ServiceNAS, p.wireNAS},
 		{app.ServiceUTMaster, p.wireUTMaster},
 		{app.ServiceWeb, p.wireWeb},
 	}
@@ -479,6 +482,57 @@ func (p *process) wireFESL(w *wiring) error {
 	return nil
 }
 
+// wireNAS serves Nintendo Wi-Fi Connection's account server to DS games
+// over SSL 3.0 (docs/services/nas.md).
+func (p *process) wireNAS(w *wiring) error {
+	cfg := p.o.Config
+	if !cfg.Enabled[app.ServiceNAS] {
+		return nil
+	}
+	certFile, okCert := w.set.raw("RENWSPY_NAS_SSL_CERT")
+	keyFile, okKey := w.set.raw("RENWSPY_NAS_SSL_KEY")
+	if !okCert || !okKey {
+		return errors.New("RENWSPY_NAS_SSL_CERT and RENWSPY_NAS_SSL_KEY are required (docs/services/nas.md)")
+	}
+	sslCfg, err := sslv3.LoadConfig(certFile, keyFile)
+	if err != nil {
+		return fmt.Errorf("NAS certificate: %w", err)
+	}
+	if len(sslCfg.Certificates) < 2 {
+		p.o.Log.Warn("NAS certificate file has no second certificate; consoles need the signing one too",
+			"setting", "RENWSPY_NAS_SSL_CERT")
+	}
+	rt := p.newRuntime("nas")
+	h := nas.New(rt, nas.Deps{Accounts: w.accounts, Store: p.o.Store}, nas.Options{
+		NamespaceID: w.set.integer("RENWSPY_NAS_NAMESPACE_ID", 16, 1, 1<<31-1),
+		PartnerCode: w.set.integer("RENWSPY_NAS_PARTNER_CODE", 0, 0, 1<<31-1),
+	})
+	bind := w.set.ip("RENWSPY_NAS_BIND", cfg.BindIP)
+	proxy := w.set.boolean("RENWSPY_NAS_PROXY_PROTOCOL", false)
+	if proxy && !bind.IsLoopback() {
+		rt.Log.Warn("NAS takes client addresses from PROXY lines on a public address; anyone can claim any address",
+			"setting", "RENWSPY_NAS_BIND")
+	}
+	ln, err := p.listenTCP(rt.Log, "nas", bind, cfg.PortOf["RENWSPY_NAS_PORT"])
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,
+		WriteTimeout: 30 * time.Second, ErrorLog: slog.NewLogLogger(rt.Log.Handler(), slog.LevelDebug)}
+	// Only a connection's first request head has DWC's second Host removed.
+	srv.SetKeepAlivesEnabled(false)
+	nl := nas.NewListener(ln, nas.ListenerOptions{SSL: sslCfg, Admit: p.access.admit(rt.Log, "nas"), ProxyProtocol: proxy})
+	p.task("nas", func(ctx context.Context) error {
+		stop := context.AfterFunc(ctx, func() { srv.Close() })
+		defer stop()
+		if err := srv.Serve(nl); !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return ctx.Err()
+	})
+	return nil
+}
+
 func (p *process) wireUTMaster(w *wiring) error {
 	cfg := p.o.Config
 	if !cfg.Enabled[app.ServiceUTMaster] {
@@ -640,6 +694,7 @@ func (p *process) wireWeb(w *wiring) error {
 			StaticDir: w.set.str("RENWSPY_WEB_GSA_STATIC_DIR", ""),
 		}),
 		GameStats: gamestats.New(rt, p.o.Store, statsOpts),
+		Conntest:  nas.NewConntest(rt),
 		Extra:     extra,
 	}
 	if w.set.boolean("RENWSPY_BF2142_STATS", true) {

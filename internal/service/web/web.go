@@ -107,6 +107,8 @@ type Handlers struct {
 	// serves its game prefixes on the same hosts.
 	GSA       http.Handler
 	GameStats Prefixed
+	// Conntest is the Nintendo Wi-Fi Connection test (internal/service/nas).
+	Conntest http.Handler
 	// Extra are game-owned sites on other hosts (Black Hawk Down's news).
 	Extra []Route
 }
@@ -119,6 +121,7 @@ var (
 	SakeHosts        = []string{"*.sake.gamespy.com"}
 	MOTDHosts        = []string{"motd.gamespy.com", "*.motd.gamespy.com", "gamespyarcade.com", "www.gamespyarcade.com", "www.gamespyid.com", "webservices.gamespyid.com"}
 	StellaHosts      = []string{"stella.prod.gamespy.com"}
+	ConntestHosts    = []string{"conntest.nintendowifi.net"}
 	// GameStatsHosts serve the per-game stats sites (Mortal Kombat asks
 	// gamestats.gamespy.com/<gamename>/...); the MOTD hosts serve them too.
 	GameStatsHosts = []string{"gamestats.gamespy.com", "*.gamestats.gamespy.com"}
@@ -141,6 +144,7 @@ func DefaultRoutes(h Handlers) []Route {
 		add("gamestats", append(append([]string{}, MOTDHosts...), GameStatsHosts...), h.GameStats.Prefixes(), h.GameStats)
 	}
 	add("stella", StellaHosts, nil, h.Stella)
+	add("conntest", ConntestHosts, nil, h.Conntest)
 	for _, r := range h.Extra {
 		add(r.Name, r.Hosts, r.Prefixes, r.Handler)
 	}
