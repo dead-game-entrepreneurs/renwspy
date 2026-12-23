@@ -18,10 +18,14 @@ import (
 func TestTHPS(t *testing.T) {
 	ctx := context.Background()
 	store := storage.NewMemory()
-	url := webtest.Serve(t, gamestats.New(servicetest.Runtime(t, "web", nil), store, gamestats.Options{}))
+	rt := servicetest.Runtime(t, "web", nil)
+	rt.Now = func() time.Time { return time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC) }
+	url := webtest.Serve(t, gamestats.New(rt, store, gamestats.Options{}))
 	res := webtest.Do(t, http.MethodGet, url+"/thug/hs_at.txt", "")
 	require.Equal(t, http.StatusOK, res.Status)
 	require.Empty(t, res.Body, "no document yet")
+	res = webtest.Do(t, http.MethodGet, url+"/thugpc/bc_mo.txt", "")
+	require.Equal(t, "11/23/2026\n", res.Body, "THUG dereferences the date line, so it is never empty")
 
 	doc := `{"high_scores_alltime":{"School":[{"score":1000,"rating":5,"nick":"Synth"},{"score":900,"nick":"Other"}],"Mall":[]},` +
 		`"high_scores_recent":{"Mall":[{"score":1.5,"rating":2,"nick":"Synth"}]}}`

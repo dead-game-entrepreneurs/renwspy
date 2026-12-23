@@ -231,7 +231,9 @@ this for Saints Row 2 (game 2110: table `user_file_storage`, `filename` =
 Per Tony Hawk's site (`gamestats.UpstreamTHPS`: prefix, game ID, ratings
 limit 20): `hs_at.txt`, `bc_at.txt` (`high_scores_alltime`,
 `best_combos_alltime`), `hs_mo.txt`, `bc_mo.txt` (`*_recent`, preceded by
-the document's date as `M/D/YYYY` with a zero-based month) print
+the document's date as `M/D/YYYY` with a zero-based month, or today's
+date before there is a document, since THUG reads that line unchecked:
+[thps5pc](../games/thps5pc/README.md#stats-files)) print
 `Level:<name>` and `score:rating:nick` lines from the game's leaderboard
 document (base key ""); `ratings.txt` prints `highscore:rating:last_name` of
 the game's best-rated player pages. Missing values print as JavaScript did

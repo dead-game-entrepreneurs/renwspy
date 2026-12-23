@@ -161,22 +161,28 @@ func (s *Service) document(ctx context.Context, gameID int) (*jsvalue.Object, ti
 func (s *Service) levelStats(site THPSSite, entry string, withDate bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		data, modified, err := s.document(r.Context(), site.GameID)
-		if errors.Is(err, storage.ErrNotFound) {
+		missing := errors.Is(err, storage.ErrNotFound)
+		if err != nil && !missing {
+			s.fail(w, r, err)
 			return
 		}
-		if err != nil {
-			s.fail(w, r, err)
+		var b strings.Builder
+		if withDate {
+			// THUG reads the date line without a NULL check (docs/games/thps5pc).
+			m := modified.UTC()
+			if missing {
+				m = s.rt.Now().UTC()
+			}
+			b.WriteString(strconv.Itoa(int(m.Month())-1) + "/" + strconv.Itoa(m.Day()) + "/" + strconv.Itoa(m.Year()) + "\n")
+		}
+		if missing {
+			w.Write([]byte(b.String()))
 			return
 		}
 		levels, ok := jsvalue.Get(data, entry).(*jsvalue.Object)
 		if !ok {
 			s.fail(w, r, errShape)
 			return
-		}
-		var b strings.Builder
-		if withDate {
-			m := modified.UTC()
-			b.WriteString(strconv.Itoa(int(m.Month())-1) + "/" + strconv.Itoa(m.Day()) + "/" + strconv.Itoa(m.Year()) + "\n")
 		}
 		for _, level := range levels.Keys() {
 			players, ok := jsvalue.Get(levels, level).([]any)
