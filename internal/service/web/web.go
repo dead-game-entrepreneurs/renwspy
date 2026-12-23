@@ -47,12 +47,31 @@ func ParseDomainAliases(v string) ([]DomainAlias, error) {
 	for part := range strings.SplitSeq(v, ",") {
 		from, to, ok := strings.Cut(strings.ToLower(strings.TrimSpace(part)), "=")
 		from, to = strings.Trim(strings.TrimSpace(from), "."), strings.Trim(strings.TrimSpace(to), ".")
-		if !ok || !strings.Contains(from, ".") || !strings.Contains(to, ".") || from == to {
+		if !ok || !domainName(from) || !domainName(to) || from == to {
 			return nil, fmt.Errorf("want from=to domain pairs, not %q", part)
 		}
 		out = append(out, DomainAlias{From: from, To: to})
 	}
 	return out, nil
+}
+
+// domainName reports whether v is a dotted name of letters, digits and inner hyphens.
+func domainName(v string) bool {
+	labels := strings.Split(v, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, l := range labels {
+		if l == "" || len(l) > 63 || l[0] == '-' || l[len(l)-1] == '-' {
+			return false
+		}
+		for _, c := range l {
+			if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Alias adds domain aliases to m and returns it.

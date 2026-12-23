@@ -93,7 +93,8 @@ func TestMuxDomainAliases(t *testing.T) {
 	aliases, err = web.ParseDomainAliases(" Example.NET = gamespy.com. , renwspy.com=gamespy.com")
 	require.NoError(t, err)
 	require.Equal(t, []web.DomainAlias{{From: "example.net", To: "gamespy.com"}, {From: "renwspy.com", To: "gamespy.com"}}, aliases)
-	for _, bad := range []string{"renwspy.com", "renwspy.com=", "com=gamespy.com", "gamespy.com=gamespy.com", "renwspy.com=gamespy.com,"} {
+	for _, bad := range []string{"renwspy.com", "renwspy.com=", "com=gamespy.com", "gamespy.com=gamespy.com", "renwspy.com=gamespy.com,",
+		"renwspy.com=gamespy.com=x.net", "a b.com=gamespy.com", "renwspy..com=gamespy.com", "-renwspy.com=gamespy.com"} {
 		_, err := web.ParseDomainAliases(bad)
 		require.Error(t, err, bad)
 	}

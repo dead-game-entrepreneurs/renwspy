@@ -118,7 +118,7 @@ func (m *MOTD) Message(ctx context.Context) string {
 	}
 	msgs, err := m.store.NewsMessages(ctx, GameID)
 	if err != nil {
-		m.log.Warn("thug2 motd from store failed; serving the welcome", "reason", err.Error())
+		m.log.Error("thug2 motd from store failed; serving the welcome", "err", err.Error())
 		return Welcome
 	}
 	if len(msgs) == 0 {

@@ -75,7 +75,8 @@ candidate). Record results there, with the game, disc or build, and date.
   the monthly stats screens open with an empty board
 - [Tony Hawk's Underground 2 (PC)](games/thps6pc/README.md#retail-tests):
   that the served `motd.dat` is accepted and shown and the game goes on to
-  GP login and the Beenox lobby; that the text shows on one line
+  GP login and the Beenox lobby; that the text shows on one line and which
+  characters the font draws; that the empty `motd.asp` reply is harmless
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting

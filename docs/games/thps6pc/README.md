@@ -31,8 +31,8 @@ The script functions `DownloadMotd` (`0x535f40`, state 6),
 `AlreadyGotMotd` (`0x535fa0`) and `CancelMotdDownload` (`0x535f30`) drive
 it from the menus.
 
-**Observed**: THUG 2 players reach the availability check and then nothing
-else; the only other request seen was `GET /motd.dat`, answered 404, after
+**Observed** (production logs, December 2026; the players' build is not
+known): THUG 2 players reach the availability check and then nothing else; the only other request seen was `GET /motd.dat`, answered 404, after
 which there is no GP login. That matches state `0xb`.
 
 ## motd.dat
@@ -57,9 +57,8 @@ it:
 Anything else, including an HTTP error, a failed lookup or a bad checksum,
 sets state `0xb`.
 
-A successful reply shorter than 8 bytes leaves the zeroed header in the
-buffer. Checksum 0 over length 0 then passes, and the blob size becomes
-`0 - 4`. An empty `200` for `motd.dat` is therefore worse than a 404.
+An empty successful reply leaves the zeroed header in the buffer.
+Checksum 0 over length 0 then passes, and the blob size becomes `0 - 4`. An empty `200` for `motd.dat` is therefore worse than a 404.
 
 ## Lobbies
 
@@ -103,4 +102,5 @@ MOTD host the same way.
 
 Candidate until a retail run: that the served file is accepted and shown,
 and the game goes on to GP login and the Beenox lobby; that the text shows
-on one line.
+on one line and which characters the game's font draws; that `gsa`'s empty
+reply to GameSpy's `motd.asp` is harmless.

@@ -35,7 +35,9 @@ PC players using renwspy-client, or an executable patched for renwspy, need
 no DNS change: the client puts `renwspy.com` in place of `gamespy.com`, and
 `*.renwspy.com` already points at the server. Their web requests then name
 `*.renwspy.com`, which the web services route as the `gamespy.com` names
-([domain aliases](services/web.md#domain-aliases)).
+([domain aliases](services/web.md#domain-aliases)). Public `*.renwspy.com`
+points at the public server only: a self-hosted server needs its players'
+DNS (or hosts file) to send `*.renwspy.com` to its `RENWSPY_ADVERTISE_IP`.
 
 Platform checks that come before GameSpy (the PS2's DNAS, for example) are
 not part of renwspy.
