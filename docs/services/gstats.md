@@ -80,8 +80,18 @@ A slot holds either one binary blob (`kv` 0) or keyed values (`kv` 1):
   every keyed value is returned as `\key\value` text, the form the SDK
   wrote them in (key order).
 - **Keyed read (`keys` names at least one key):** `keys` is `\x01`-separated
-  names. Reply data is `\x01key\x01value` per key found, in the requested
-  order (key order when all), and `\mod\` is the latest key's time.
+  names (the SDK turns the game's `\` into `\x01`). Reply data is
+  `\key\value` per key found, in the requested order (key order when all),
+  and `\mod\` is the latest key's time. **Client** (THUG `0x4dbae0`, THUG 2
+  `0x54ccf0`): the SDK hands the data over unchanged (no `\x01` handling in
+  THUG's `getpdr` path, `0x5d1300`), and the games split it on `\`
+  ([THUG](../games/thps5pc/README.md#persist-slots)).
+- **Defaults (`Options.KeyDefaults`):** a keyed read without `mod` gets the
+  hook's value for each requested key never stored. It has no `\mod\`
+  time. THUG's SDK passes an empty reply's data as the `\final\` that
+  follows it, and the game then crashes
+  ([THUG](../games/thps5pc/README.md#crash-after-login)), so
+  `thug.Defaults` answers its keys with `0`.
 - **`mod`:** when positive, only data modified at or after that Unix time is
   returned; otherwise the slot reads as empty.
 - A read for a profile the accounts service does not know answers `\getpdr\0`.
@@ -248,9 +258,10 @@ Intentional differences:
   SDK's trailing NUL and cut it when replying, which reads the same.
 - Keyed reads return keys in request order (key order when all); upstream
   returned database order.
-- A blob read (empty `keys`) of keyed values returns `\key\value` text;
-  upstream returned `\x01key\x01value` for every keyed read
-  (`server/commands/handle_getpd.cpp`). Reads naming keys keep `\x01`.
+- Keyed values are returned as `\key\value` text, by blob reads (empty
+  `keys`) and by reads naming keys; upstream returned `\x01key\x01value` for
+  every keyed read (`server/commands/handle_getpd.cpp`), which THUG's
+  stats screens cannot parse (above).
 - A keyed write with an empty value stores the empty value; upstream deleted
   and then re-created it, which ends the same.
 - A failed proof no longer adds profile 0 to the proved set.

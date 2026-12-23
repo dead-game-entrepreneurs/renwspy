@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
@@ -55,7 +56,10 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 		}
 		if keyed {
 			values, err := g.deps.Store.PersistValues(ctx, key, keys, since)
-			data, modified = keyedData(values, keys, 1)
+			if err == nil && since.IsZero() {
+				values = g.withDefaults(key, keys, values)
+			}
+			data, modified = keyedData(values, keys)
 			return err
 		}
 		d, err := g.deps.Store.PersistData(ctx, key, since)
@@ -72,7 +76,7 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 			// A blob read of keyed values gets them as the SDK wrote them,
 			// \key\value (docs/services/gstats.md#persist-types-and-slots).
 			values, err := g.deps.Store.PersistValues(ctx, key, nil, since)
-			data, modified = keyedData(values, nil, '\\')
+			data, modified = keyedData(values, nil)
 			return err
 		}
 		data, modified = d.Data, d.Modified
@@ -97,9 +101,26 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 	return service.Keep, nil
 }
 
-// keyedData is <sep>key<sep>value for each value, in the requested order when
-// keys were named, and the latest modification time.
-func keyedData(values []storage.PersistValue, keys []string, sep byte) ([]byte, time.Time) {
+// withDefaults adds Options.KeyDefaults' value of each requested key never
+// stored (docs/services/gstats.md#persist-types-and-slots).
+func (g *Service) withDefaults(k storage.PersistKey, keys []string, values []storage.PersistValue) []storage.PersistValue {
+	if g.opts.KeyDefaults == nil {
+		return values
+	}
+	for _, key := range keys {
+		if slices.ContainsFunc(values, func(v storage.PersistValue) bool { return v.Key == key }) {
+			continue
+		}
+		if v, ok := g.opts.KeyDefaults.PersistDefault(k, key); ok {
+			values = append(values, storage.PersistValue{Key: key, Value: v})
+		}
+	}
+	return values
+}
+
+// keyedData is \key\value for each value, in the requested order when keys
+// were named, and the latest modification time.
+func keyedData(values []storage.PersistValue, keys []string) ([]byte, time.Time) {
 	if len(keys) > 0 {
 		byKey := map[string]storage.PersistValue{}
 		for _, v := range values {
@@ -117,9 +138,9 @@ func keyedData(values []storage.PersistValue, keys []string, sep byte) ([]byte, 
 	var b bytes.Buffer
 	var latest time.Time
 	for _, v := range values {
-		b.WriteByte(sep)
+		b.WriteByte('\\')
 		b.WriteString(v.Key)
-		b.WriteByte(sep)
+		b.WriteByte('\\')
 		b.Write(cString(v.Value))
 		if v.Modified.After(latest) {
 			latest = v.Modified

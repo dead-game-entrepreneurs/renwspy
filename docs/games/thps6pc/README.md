@@ -98,9 +98,32 @@ renwspy-client (`game_thug2.h`) rewrites the URL in memory to
 `testmotd.dat` strings. An executable patched by hand must point it at an
 MOTD host the same way.
 
+## Stats
+
+THUG 2 uses THUG's stats rules (`internal/games/thug`,
+[THUG stats](../thps5pc/README.md#stats)) with its own keys, rating and
+levels:
+
+- **Client** (`0x54ce00`): reads type 2 index 0 `\THUG2Rating`, then
+  indexes 1 to 15 `\THUG2HighScore\THUG2HighCombo`. The callback
+  (`0x54ccf0`) splits on `\` and raises its "retrieved" event at index 14.
+  Like THUG's, it can crash on an empty reply, so renwspy answers keys never
+  stored with `0` ([THUG](../thps5pc/README.md#crash-after-login)).
+- **Client** (`0x54ddb0`): the personal stats screen pairs value n with
+  entry n of the 15-entry table at `0x67f260`: `tr`, `bo`, `ba`, `be`,
+  `au`, `no`, `st`, `se`, `se2`, `sc`, `ph`, `dj`, `la`, `ca`, `ap`.
+  Upstream's 14-level list left out `st` (entry 7), so from `se` on it
+  wrote every level one slot early, besides its index-0 error.
+- The best high score rates 3500 (upstream's), not 3000.
+- **Observed**: production's one THUG 2 snapshot (December 2026) was a
+  120-second Trick Attack (`gametypecrc` = checksum of `nettrickattack`)
+  in `ba`, with one player in a two-player game.
+
 ## Retail tests
 
 Candidate until a retail run: that the served file is accepted and shown,
 and the game goes on to GP login and the Beenox lobby; that the text shows
 on one line and which characters the game's font draws; that `gsa`'s empty
-reply to GameSpy's `motd.asp` is harmless.
+reply to GameSpy's `motd.asp` is harmless. For stats: that rounds count
+(proofs verify), the personal stats screen shows each level's bests on the
+right level (`st` included), and the boards show served rows.

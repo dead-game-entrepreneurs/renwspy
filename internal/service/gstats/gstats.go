@@ -88,6 +88,14 @@ type Options struct {
 	// CDKeyFallbackProfile, when set, is the profile a failed CD key
 	// \authp\ signs in as (upstream PersistCdKeyAuthFallbackProfile).
 	CDKeyFallbackProfile int
+	// KeyDefaults answers keyed reads of values never stored, for clients
+	// that cannot parse an empty reply (THUG); nil answers nothing.
+	KeyDefaults KeyDefaults
+}
+
+// KeyDefaults gives a keyed persist value's default, if its game has one.
+type KeyDefaults interface {
+	PersistDefault(k storage.PersistKey, key string) ([]byte, bool)
 }
 
 // Defaults.

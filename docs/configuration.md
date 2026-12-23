@@ -102,6 +102,8 @@ and none without the `web` service.
 | `RENWSPY_MC3_CLUBS` | `true` | Midnight Club 3: DUB Edition clubs on `clanquery.asp` ([clubs](games/mclub3ps2/README.md#clubs)) |
 | `RENWSPY_SNIPER_STATS` | `true` | Sniper Elite (PC) mission bests from gstats snapshots and its `score.asp` and `mission.asp` leaderboards ([sniperelpc](games/sniperelpc/README.md)) |
 | `RENWSPY_SNIPER_PROOFS` | `true` | Count a Sniper Elite run only when its `auth_0` proves its sender (needs `RENWSPY_PASSWORD_KEY_FILE`) |
+| `RENWSPY_THUG_STATS` | `true` | Tony Hawk's Underground 1 and 2 (PC) level bests, ratings and the `thugpc/` and `thug2pc/` leaderboards ([stats](games/thps5pc/README.md#stats)) |
+| `RENWSPY_THUG_PROOFS` | `true` | Count a THUG round only when every signed-in player's `auth_<n>` proves them (needs `RENWSPY_PASSWORD_KEY_FILE`) |
 | `RENWSPY_SNAPSTATS_POLL` | `30s` (else `RENWSPY_BHD_STATS_POLL`) | Sweep for gstats snapshots the [stats processor](services/snapstats.md) was not pushed |
 
 Ports are listed in [ports.md](ports.md).

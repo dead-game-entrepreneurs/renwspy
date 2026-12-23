@@ -29,6 +29,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/sniperelpc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/srow2pc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/thps6pc"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/thug"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
@@ -389,6 +390,7 @@ func (p *process) wireGStats(w *wiring) error {
 		KeepAlive:            w.set.duration("RENWSPY_GSTATS_KEEPALIVE", 0),
 		IdleTimeout:          w.set.duration("RENWSPY_GSTATS_IDLE_TIMEOUT", 0),
 		CDKeyFallbackProfile: w.set.integer("RENWSPY_GSTATS_CDKEY_FALLBACK_PROFILE", 0, 0, 1<<31-1),
+		KeyDefaults:          thug.Defaults{},
 	})
 	p.report(rt, g)
 	p.task("gstats keepalive", g.Run)
@@ -590,6 +592,13 @@ func (p *process) wireSnapStats(w *wiring) {
 		}
 		maps.Copy(rules, sniperelpc.Rulesets(proofs))
 	}
+	if w.set.boolean("RENWSPY_THUG_STATS", true) {
+		var proofs thug.ProofChecker
+		if w.set.boolean("RENWSPY_THUG_PROOFS", true) {
+			proofs = mkProofs{w.accounts}
+		}
+		maps.Copy(rules, thug.Rulesets(proofs))
+	}
 	if len(rules) == 0 {
 		return
 	}
@@ -598,7 +607,7 @@ func (p *process) wireSnapStats(w *wiring) {
 		poll = w.set.duration("RENWSPY_BHD_STATS_POLL", 0)
 	}
 	w.snapstats = snapstats.New(p.o.Log.With("service", "snapstats"),
-		snapstats.Deps{Snapshots: p.o.Store, Pages: p.o.Store, Profiles: p.o.Store, Persist: p.o.Store},
+		snapstats.Deps{Snapshots: p.o.Store, Pages: p.o.Store, Profiles: p.o.Store, Persist: p.o.Store, Boards: p.o.Store},
 		snapstats.Options{Rulesets: rules, PollInterval: poll})
 	p.task("snapshot stats", w.snapstats.Run)
 }

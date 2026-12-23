@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
@@ -53,6 +54,20 @@ type Matcher interface {
 	IsMatch(r Round) bool
 }
 
+// Ranker is an optional Ruleset hook for what depends on every page of the
+// game (standings, a leaderboard), run after each round, at sync and hourly.
+type Ranker interface {
+	// Rank reads every page of the game, as of now, into each profile's
+	// standing and the leaderboard document (nil when the game has none).
+	Rank(pages []storage.PlayerProgressPage, now time.Time) (map[int64]int, json.RawMessage, error)
+	// Ranked returns page with its standing, or nil when it has it already.
+	Ranked(page json.RawMessage, standing int) (json.RawMessage, error)
+}
+
+// RankEvery is how often a Ranker's game is ranked without new rounds, so
+// time windows (a month's best) move on.
+const RankEvery = time.Hour
+
 // Verdict is a Verifier's answer.
 type Verdict int
 
@@ -64,10 +79,12 @@ const (
 	Rejected
 )
 
-// Slot is one server-written gstats persist slot of the page's profile.
+// Slot is one server-written gstats persist slot of the page's profile:
+// a blob, or keyed values when Values is set.
 type Slot struct {
 	Type, Index int
 	Data        []byte
+	Values      []storage.PersistValue
 }
 
 // Snapshots are the stored gstats snapshots (storage.Persist satisfies it).
@@ -92,6 +109,12 @@ type Profiles interface {
 // Persist writes server-owned persist slots (storage.Persist satisfies it).
 type Persist interface {
 	SetPersistData(ctx context.Context, k storage.PersistKey, data []byte) (time.Time, error)
+	SetPersistValues(ctx context.Context, k storage.PersistKey, values []storage.PersistValue) (time.Time, error)
+}
+
+// Boards stores Rankers' leaderboard documents (storage.Sake satisfies it).
+type Boards interface {
+	PutLeaderboard(ctx context.Context, l storage.Leaderboard) error
 }
 
 // Deps are the processor's dependencies.
@@ -100,6 +123,8 @@ type Deps struct {
 	Pages     Pages
 	Profiles  Profiles
 	Persist   Persist
+	// Boards is optional: without it, Rankers' leaderboards are not stored.
+	Boards Boards
 }
 
 // Options configure the processor; zero values take the defaults.
@@ -119,11 +144,14 @@ const queueSize = 256
 
 // Processor applies completed snapshots to their players' pages.
 type Processor struct {
-	log   *slog.Logger
-	deps  Deps
-	opts  Options
-	queue chan pushed
-	flush chan flushed
+	log    *slog.Logger
+	deps   Deps
+	opts   Options
+	queue  chan pushed
+	flush  chan flushed
+	rankMu sync.Mutex
+	// ranked is when each Ranker's game was last ranked.
+	ranked map[int]time.Time
 }
 
 // flushed is a Flush request; done gets the drain's outcome.
@@ -160,7 +188,7 @@ func New(log *slog.Logger, deps Deps, opts Options) *Processor {
 		log = slog.Default()
 	}
 	return &Processor{log: log.With("component", "snapstats"), deps: deps, opts: opts, queue: make(chan pushed, queueSize),
-		flush: make(chan flushed)}
+		flush: make(chan flushed), ranked: map[int]time.Time{}}
 }
 
 // Handles reports whether gameID has a ruleset.
@@ -254,6 +282,25 @@ func (p *Processor) Run(ctx context.Context) error {
 			}
 			goto wait
 		case <-t.C:
+			p.rankStale(ctx)
+		}
+	}
+}
+
+// rankStale ranks each Ranker's game not ranked for RankEvery.
+func (p *Processor) rankStale(ctx context.Context) {
+	for id, rules := range p.opts.Rulesets {
+		if _, ok := rules.(Ranker); !ok {
+			continue
+		}
+		p.rankMu.Lock()
+		last := p.ranked[id]
+		p.rankMu.Unlock()
+		if p.opts.Now().Sub(last) < RankEvery {
+			continue
+		}
+		if err := p.Rank(ctx, id); err != nil && ctx.Err() == nil {
+			p.log.Error("ranking failed", "game_id", id, "err", err.Error())
 		}
 	}
 }
@@ -367,6 +414,9 @@ func (p *Processor) handle(ctx context.Context, s storage.GameSnapshot) error {
 	}
 	if accepted {
 		if err := p.apply(ctx, rules, r); err != nil {
+			return err
+		}
+		if err := p.Rank(ctx, s.GameID); err != nil {
 			return err
 		}
 	} else {
@@ -497,6 +547,69 @@ func (p *Processor) SyncPersist(ctx context.Context, gameID int) error {
 		}
 	}
 	p.log.Debug("persist slots synced", "game_id", gameID, "profiles", len(pages), "refreshed", refreshed)
+	return p.Rank(ctx, gameID)
+}
+
+// Rank brings every page of a Ranker's game to its standing, rewriting the
+// persist slots of those that changed, and stores the game's leaderboard.
+func (p *Processor) Rank(ctx context.Context, gameID int) error {
+	rules := p.opts.Rulesets[gameID]
+	ranker, ok := rules.(Ranker)
+	if !ok {
+		return nil
+	}
+	now := p.opts.Now()
+	pages, err := p.deps.Pages.PlayerProgressPages(ctx, gameID, rules.PageKey())
+	if err != nil {
+		return err
+	}
+	standings, board, err := ranker.Rank(pages, now)
+	if err != nil {
+		return err
+	}
+	changed := 0
+	for _, pg := range pages {
+		standing, ok := standings[pg.ProfileID]
+		if !ok {
+			continue
+		}
+		if next, err := ranker.Ranked(pg.Data, standing); next == nil || err != nil {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		var page json.RawMessage
+		err = p.deps.Pages.UpdatePlayerProgress(ctx, gameID, pg.ProfileID, rules.PageKey(), func(old json.RawMessage) (json.RawMessage, error) {
+			page = old
+			next, err := ranker.Ranked(old, standing)
+			if next == nil || err != nil {
+				return nil, err
+			}
+			ids, err := applied(old)
+			if err != nil {
+				return nil, err
+			}
+			page, err = withApplied(next, ids)
+			return page, err
+		})
+		if err != nil {
+			return err
+		}
+		if err := p.writePersist(ctx, rules, gameID, pg.ProfileID, page); err != nil {
+			return err
+		}
+		changed++
+	}
+	if board != nil && p.deps.Boards != nil {
+		if err := p.deps.Boards.PutLeaderboard(ctx, storage.Leaderboard{GameID: gameID, Data: board, Modified: now}); err != nil {
+			return err
+		}
+	}
+	p.rankMu.Lock()
+	p.ranked[gameID] = now
+	p.rankMu.Unlock()
+	p.log.Debug("standings ranked", "game_id", gameID, "profiles", len(pages), "changed", changed)
 	return nil
 }
 
@@ -539,7 +652,13 @@ func (p *Processor) writePersist(ctx context.Context, rules Ruleset, gameID int,
 	}
 	for _, s := range slots {
 		k := storage.PersistKey{ProfileID: int(profileID), GameID: gameID, Type: s.Type, Index: s.Index}
-		if _, err := p.deps.Persist.SetPersistData(ctx, k, s.Data); err != nil {
+		var err error
+		if s.Values != nil {
+			_, err = p.deps.Persist.SetPersistValues(ctx, k, s.Values)
+		} else {
+			_, err = p.deps.Persist.SetPersistData(ctx, k, s.Data)
+		}
+		if err != nil {
 			return err
 		}
 	}

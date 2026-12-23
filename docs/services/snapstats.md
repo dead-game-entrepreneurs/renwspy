@@ -80,9 +80,10 @@ type Ruleset interface {
   `PlayerProgressPages`.
 - `Persist` derives slots from the page alone (no clock), so rewriting them
   is repeatable; anything dated belongs in the page, through `Add` or
-  `Refresh`. Slots are written with `storage.Persist.SetPersistData` for the
-  page's profile and game, typically public read-only (type 2), which clients
-  read with `\getpd\`.
+  `Refresh`. Slots are written for the page's profile and game, typically
+  public read-only (type 2), which clients read with `\getpd\`: a blob
+  (`SetPersistData`), or keyed values when `Slot.Values` is set
+  (`SetPersistValues`).
 - A ruleset that also implements `PlayerLister` (`Players(r Round) []Player`)
   names the players a round updates, for games whose snapshots identify
   players by other keys than `pid_<n>`. Mortal Kombat: Armageddon's reports
@@ -93,6 +94,13 @@ type Ruleset interface {
   update sent at sign-in. `Processor.IsMatch` answers for NAT negotiation's
   [success signal](natneg.md#adaptive-signals); a game without one counts
   every snapshot.
+- A ruleset that also implements `Ranker` has values that depend on every
+  page of the game: each player's standing (a rating against the field)
+  and the game's leaderboard document. `Rank(pages, now)` returns both;
+  `Ranked(page, standing)` sets a page's standing. The processor ranks the
+  game after each applied round, at startup and every hour (`RankEvery`,
+  so time windows move on), rewrites the slots of the pages whose standing
+  changed, and stores the document with `Deps.Boards` (base key `""`).
 - Rules decide what a round means. Keep formulas that are not in the client
   (merit, ranks) computed from stored totals, so a change applies to every
   past round.
@@ -105,6 +113,7 @@ type Ruleset interface {
 | Midnight Club 3: DUB Edition (PS2) | `mclub3ps2.Rules` | `mc3_stats` | none: the game reads its leaderboards over HTTP ([mclub3ps2](../games/mclub3ps2/README.md#stats)) |
 | Mortal Kombat: Deception (PS2, NTSC and PAL) | `kombat.Rules` with `mkdeceptionps2.Game` | `mkstats` | none, as Armageddon ([mkdeceptionps2](../games/mkdeceptionps2/README.md)) |
 | Sniper Elite (PC) | `sniperelpc.Rules` | `sniper_missions` | none: the game reads its leaderboards over HTTP ([sniperelpc](../games/sniperelpc/README.md)) |
+| Tony Hawk's Underground 1 and 2 (PC) | `thug.Rules` with `thug.THUG`, `thug.THUG2` | `thug_stats` | keyed rating, type 2 index 0, and each level's bests at its index; a `Ranker` for ratings and the `gamestats` boards ([stats](../games/thps5pc/README.md#stats)) |
 
 BF2142 keeps its own processor (`internal/games/bf2142/stats`) for its
 Stella stats site.
@@ -127,7 +136,9 @@ their players' proofs with it (the SDK's `GetChallenge`).
 Mortal Kombat: Armageddon checks `aut_0`
 ([proofs](../games/mkarmps2/README.md#proofs)), Deception and Sniper Elite
 the same proof as `auth_0` ([proofs](../games/mkdeceptionps2/README.md#proofs),
-[sniperelpc](../games/sniperelpc/README.md#stats)). That Black Hawk Down's
+[sniperelpc](../games/sniperelpc/README.md#stats)). THUG checks every counted
+player's `auth_<n>`, which each player makes with the host's challenge
+([THUG](../games/thps5pc/README.md#snapshot)). That Black Hawk Down's
 `auth_<n>` keys are the same kind of proof is a **candidate** (not read from
 its client yet), and nothing checks them.
 
@@ -146,8 +157,9 @@ its client yet), and nothing checks them.
 Info: `game snapshot applied` (snapshot, game_id, host_profile_id, players).
 Debug: `player stats added`, `snapshot player has no profile`,
 `snapshot not counted`, `unfinished snapshot dropped`, `persist slots
-synced` (profiles, refreshed), `snapshot queue full; left for the sweep`.
-Error: processing and persist sync failures. Snapshot contents are not logged.
+synced` (profiles, refreshed), `standings ranked` (profiles, changed),
+`snapshot queue full; left for the sweep`.
+Error: processing, persist sync and ranking failures. Snapshot contents are not logged.
 
 ## Not done
 
@@ -155,7 +167,7 @@ Error: processing and persist sync failures. Snapshot contents are not logged.
   the players already added and the snapshot unprocessed. The retry finishes
   it without adding anyone twice (above), as long as fewer than 32 other
   snapshots reached those pages in between.
-- Only Mortal Kombat and Sniper Elite check their proofs ([above](#proofs)). For
+- Only Mortal Kombat, Sniper Elite and THUG check their proofs ([above](#proofs)). For
   other games the `auth_<n>` proofs hosts send with each player are not
   checked, so a
   modified host could report rounds for any profile.

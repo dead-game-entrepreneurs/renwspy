@@ -234,9 +234,13 @@ limit 20): `hs_at.txt`, `bc_at.txt` (`high_scores_alltime`,
 the document's date as `M/D/YYYY` with a zero-based month, or today's
 date before there is a document, since THUG reads that line unchecked:
 [thps5pc](../games/thps5pc/README.md#stats-files)) print
-`Level:<name>` and `score:rating:nick` lines from the game's leaderboard
+`Level:<key>` and `score:rating:nick` lines from the game's leaderboard
 document (base key ""); `ratings.txt` prints `highscore:rating:last_name` of
-the game's best-rated player pages. Missing values print as JavaScript did
+the game's best-rated player pages. For THUG and THUG 2 on PC (`thugpc/`,
+`thug2pc/`), the [stats processor](snapstats.md) writes both from their
+snapshots, keyed by level checksum
+([THUG stats](../games/thps5pc/README.md#leaderboards)); the other Tony
+Hawk's sites have no processor yet. Missing values print as JavaScript did
 (`undefined`). Per Mortal Kombat prefix (`UpstreamMK`, all game 986 upstream):
 `GetHOFStats.asp` / `GetOnlineStats.asp` write `HOFStats` / `OnlineStats`
 (`tagName`, `rootAttributes`, `pages` with `columns`, `sorts`, `entries`) as

@@ -71,12 +71,17 @@ candidate). Record results there, with the game, disc or build, and date.
   `score=` windows hold the run of equal totals with a neighbour each side;
   replies may exceed `rows` for long ties
 - [Tony Hawk's Underground (PC)](games/thps5pc/README.md#retail-tests):
-  why a saved account's launches crash about two seconds after login; that
-  the monthly stats screens open with an empty board
+  that an account gets past the stats screen after login now that empty
+  persist replies are answered with defaults; that
+  the monthly stats screens open with an empty board; that rounds count
+  (`auth_<n>` verifies), the personal stats screen shows the rating and each
+  level's bests on the right level, and the level boards and `ratings.txt`
+  show served rows
 - [Tony Hawk's Underground 2 (PC)](games/thps6pc/README.md#retail-tests):
   that the served `motd.dat` is accepted and shown and the game goes on to
   GP login and the Beenox lobby; that the text shows on one line and which
-  characters the font draws; that the empty `motd.asp` reply is harmless
+  characters the font draws; that the empty `motd.asp` reply is harmless;
+  the same stats checks as THUG, with `st` in the level table
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting
