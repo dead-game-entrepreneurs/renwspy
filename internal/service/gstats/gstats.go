@@ -88,14 +88,22 @@ type Options struct {
 	// CDKeyFallbackProfile, when set, is the profile a failed CD key
 	// \authp\ signs in as (upstream PersistCdKeyAuthFallbackProfile).
 	CDKeyFallbackProfile int
-	// KeyDefaults answers keyed reads of values never stored, for clients
-	// that cannot parse an empty reply (THUG); nil answers nothing.
+	// KeyDefaults answers keyed reads of values never stored, for games
+	// that show a value for each (THUG); nil answers nothing.
 	KeyDefaults KeyDefaults
+	// DataLengths replaces the \length\ of successful getpd replies, for
+	// clients that read that field as something else (THUG 1); nil keeps it.
+	DataLengths DataLengths
 }
 
 // KeyDefaults gives a keyed persist value's default, if its game has one.
 type KeyDefaults interface {
 	PersistDefault(k storage.PersistKey, key string) ([]byte, bool)
+}
+
+// DataLengths gives the \length\ to report for n bytes of a key's data.
+type DataLengths interface {
+	PersistLength(k storage.PersistKey, n int) int
 }
 
 // Defaults.

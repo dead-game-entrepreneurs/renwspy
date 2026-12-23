@@ -94,7 +94,11 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 	if !modified.IsZero() {
 		b.WriteString(`\mod\` + strconv.FormatInt(modified.Unix(), 10))
 	}
-	b.WriteString(`\length\` + strconv.Itoa(len(data)) + `\data\`)
+	n := len(data)
+	if ok == 1 && g.opts.DataLengths != nil {
+		n = g.opts.DataLengths.PersistLength(key, n)
+	}
+	b.WriteString(`\length\` + strconv.Itoa(n) + `\data\`)
 	b.Write(data)
 	s.Send(gstats.Encode(b.Bytes()))
 	return service.Keep, nil

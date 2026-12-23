@@ -88,10 +88,14 @@ A slot holds either one binary blob (`kv` 0) or keyed values (`kv` 1):
   ([THUG](../games/thps5pc/README.md#persist-slots)).
 - **Defaults (`Options.KeyDefaults`):** a keyed read without `mod` gets the
   hook's value for each requested key never stored. It has no `\mod\`
-  time. THUG's SDK passes an empty reply's data as the `\final\` that
-  follows it, and the game then crashes
-  ([THUG](../games/thps5pc/README.md#crash-after-login)), so
-  `thug.Defaults` answers its keys with `0`.
+  time. `thug.Defaults` answers THUG's keys with `0`, so the games' stats
+  screens show a value.
+- **Lengths (`Options.DataLengths`):** replaces the `\length\` of a
+  successful `getpd` reply; the data is unchanged. THUG 1's callback reads
+  that number as its data pointer, so `thug.Defaults` sends the address of
+  an empty string in its exe
+  ([THUG](../games/thps5pc/README.md#crash-after-login)). The SDK finds the
+  data by searching for `\data\`, not by length.
 - **`mod`:** when positive, only data modified at or after that Unix time is
   returned; otherwise the slot reads as empty.
 - A read for a profile the accounts service does not know answers `\getpdr\0`.

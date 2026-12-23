@@ -27,6 +27,9 @@ func (s *Service) handleV2(d service.Datagram) error {
 		status := uint32(0)
 		if g, ok := s.rt.Catalog.ByName(gamename); ok {
 			status = uint32(g.Availability)
+			if s.opts.OnAvailable != nil {
+				s.opts.OnAvailable(g, d.From.Addr())
+			}
 		}
 		log.Debug("qr2 available", "game", gamename, "status", status)
 		d.Reply(qr2.AvailablePacket(status))

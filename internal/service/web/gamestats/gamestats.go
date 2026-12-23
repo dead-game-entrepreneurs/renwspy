@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -60,6 +61,14 @@ type Options struct {
 	NewsIndex, NewsFile string
 	// Pages are games' own GET pages by exact path (internal/games).
 	Pages map[string]http.Handler
+	// Boards, when set, decides which clients get the entries of a THPS
+	// site's files; the others get the files without them.
+	Boards Boards
+}
+
+// Boards tells whether a client can be sent a game's board entries.
+type Boards interface {
+	Entries(gameID int, ip netip.Addr) bool
 }
 
 // Service is the stats site handler; it implements web.Prefixed.
@@ -145,6 +154,19 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 var errShape = errors.New("gamestats: unexpected leaderboard shape")
 
+// entries is whether Options.Boards lets the client have site's entries.
+func (s *Service) entries(r *http.Request, site THPSSite) bool {
+	if s.opts.Boards == nil {
+		return true
+	}
+	ip, _ := netip.ParseAddr(web.ClientIP(r))
+	if s.opts.Boards.Entries(site.GameID, ip) {
+		return true
+	}
+	s.rt.Log.Debug("gamestats entries withheld", "ip", ip.String(), "path", r.URL.Path)
+	return false
+}
+
 func (s *Service) document(ctx context.Context, gameID int) (*jsvalue.Object, time.Time, error) {
 	lb, err := s.store.Leaderboard(ctx, gameID, "")
 	if err != nil {
@@ -175,7 +197,7 @@ func (s *Service) levelStats(site THPSSite, entry string, withDate bool) http.Ha
 			}
 			b.WriteString(strconv.Itoa(int(m.Month())-1) + "/" + strconv.Itoa(m.Day()) + "/" + strconv.Itoa(m.Year()) + "\n")
 		}
-		if missing {
+		if missing || !s.entries(r, site) {
 			w.Write([]byte(b.String()))
 			return
 		}
@@ -203,6 +225,9 @@ func (s *Service) levelStats(site THPSSite, entry string, withDate bool) http.Ha
 // topRatings prints highscore:rating:last_name of the best-rated pages.
 func (s *Service) topRatings(site THPSSite) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !s.entries(r, site) {
+			return
+		}
 		pages, err := s.store.PlayerProgressPages(r.Context(), site.GameID, "")
 		if err != nil {
 			s.fail(w, r, err)

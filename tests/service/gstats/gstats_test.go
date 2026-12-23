@@ -455,7 +455,7 @@ func (zeroRating) PersistDefault(k storage.PersistKey, key string) ([]byte, bool
 	return []byte("0"), k.GameID == gameID && k.Type == storage.PersistPublicRO && k.Index == 0 && key == "Rating"
 }
 
-// THUG crashes on an empty keyed reply (docs/games/thps5pc/README.md#crash-after-login),
+// THUG shows a value for each key (docs/services/gstats.md#persist-types-and-slots),
 // so a game's KeyDefaults answer for keys never stored.
 func TestKeyDefaults(t *testing.T) {
 	h := setup(t, gstats.Options{KeyDefaults: zeroRating{}})
@@ -479,4 +479,35 @@ func TestKeyDefaults(t *testing.T) {
 	require.NoError(t, err)
 	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\0\\keys\\\x01Rating\\lid\\3")
 	require.Equal(t, `\Rating\1750`, c.recv().Value("data"))
+}
+
+// fixedLength reports every reply of game gameID as 6480312 bytes long.
+type fixedLength struct{}
+
+func (fixedLength) PersistLength(k storage.PersistKey, n int) int {
+	if k.GameID == gameID {
+		return 6480312
+	}
+	return n
+}
+
+// THUG 1 reads \length\ as its data pointer (docs/games/thps5pc/README.md#crash-after-login).
+func TestDataLengths(t *testing.T) {
+	h := setup(t, gstats.Options{DataLengths: fixedLength{}})
+	c := h.dial(t)
+	c.login()
+
+	_, err := h.store.SetPersistValues(context.Background(), storage.PersistKey{ProfileID: 100, GameID: gameID,
+		Type: storage.PersistPublicRO}, []storage.PersistValue{{Key: "Rating", Value: []byte("1750")}})
+	require.NoError(t, err)
+	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\0\\keys\\\x01Rating\\lid\\1")
+	b, err := proto.ReadMessage(c.r, proto.MaxMessage)
+	require.NoError(t, err)
+	// The client finds \data\ by search, not by length (0x5d13c1).
+	require.Contains(t, string(b), `\length\6480312\data\\Rating\1750`)
+
+	c.send(`\getpd\\pid\777\ptype\3\dindex\0\lid\2`)
+	m := c.recv()
+	require.Equal(t, "0", m.Value("getpdr"))
+	require.Equal(t, "0", m.Value("length"), "a failed read keeps its length")
 }

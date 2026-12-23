@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"testing"
@@ -15,7 +16,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/thug"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gamestats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
@@ -257,6 +260,56 @@ func TestDefaults(t *testing.T) {
 	require.False(t, ok)
 	_, ok = d.PersistDefault(key(706, 0), "Rating")
 	require.False(t, ok, "another game")
+
+	// THUG 1 reads \length\ as its data pointer: an empty string in its exe.
+	require.Equal(t, 0x62e1b8, d.PersistLength(key(1005, 0), 9))
+	require.Equal(t, 9, d.PersistLength(key(1003, 0), 9), "THUG 2 reads the data")
+	require.Equal(t, 9, d.PersistLength(key(706, 0), 9))
+}
+
+// Board entries wait for a level load online, which only hosting shows
+// (docs/games/thps5pc/README.md#board-crash).
+func TestBoards(t *testing.T) {
+	now := time.Date(2026, 12, 23, 21, 50, 0, 0, time.UTC)
+	b := thug.NewBoards(func() time.Time { return now })
+	ip := netip.MustParseAddr("203.0.113.7")
+	thug2 := &catalog.Game{ID: 1003}
+	host := func(game *catalog.Game, kind registry.Kind) {
+		b.Event(registry.Event{Kind: kind, Server: &registry.Server{Game: game, From: netip.AddrPortFrom(ip, 6500)}})
+	}
+
+	require.False(t, b.Entries(1003, ip), "an unknown client may not have made its heap")
+	require.True(t, b.Entries(706, ip), "other games are not gated")
+	b.Online(thug2, ip)
+	require.False(t, b.Entries(1003, ip))
+	host(thug2, registry.NewServer)
+	require.True(t, b.Entries(1003, ip))
+	require.True(t, b.Entries(1003, netip.MustParseAddr("::ffff:203.0.113.7")), "a mapped address is the same client")
+	require.False(t, b.Entries(1005, ip), "per title")
+	b.Online(&catalog.Game{ID: 1005}, ip)
+	require.False(t, b.Entries(1005, ip))
+	require.False(t, b.Entries(1003, netip.MustParseAddr("203.0.113.8")))
+	host(thug2, registry.DeleteServer)
+	require.True(t, b.Entries(1003, ip), "the heap outlives the game")
+
+	b.Online(thug2, ip)
+	require.False(t, b.Entries(1003, ip), "going online again starts without the heap")
+	host(&catalog.Game{ID: 706}, registry.NewServer)
+	require.False(t, b.Entries(1003, ip))
+	host(thug2, registry.UpdateServer)
+	now = now.Add(thug.BoardsTTL)
+	require.False(t, b.Entries(1003, ip), "forgotten after a day")
+
+	// The site sends a client without the heap no entries.
+	store := storage.NewMemory()
+	doc := `{"high_scores_alltime":{"Level1":[{"score":1000,"rating":5,"nick":"Synth"}]},"high_scores_recent":{}}`
+	require.NoError(t, store.PutLeaderboard(context.Background(), storage.Leaderboard{GameID: 1003, Data: json.RawMessage(doc), Modified: now}))
+	url := webtest.Serve(t, gamestats.New(servicetest.Runtime(t, "web", nil), store, gamestats.Options{Boards: b}))
+	from := "X-Real-IP: " + ip.String()
+	b.Online(thug2, ip)
+	require.Empty(t, webtest.Do(t, http.MethodGet, url+"/thug2pc/hs_at.txt", "", from).Body)
+	host(thug2, registry.NewServer)
+	require.Equal(t, "Level:Level1\n1000:5:Synth\n", webtest.Do(t, http.MethodGet, url+"/thug2pc/hs_at.txt", "", from).Body)
 }
 
 // failOnce fails the first rating slot write of one profile.
