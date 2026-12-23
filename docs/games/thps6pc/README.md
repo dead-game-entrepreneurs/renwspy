@@ -107,8 +107,13 @@ levels:
 - **Client** (`0x54ce00`): reads type 2 index 0 `\THUG2Rating`, then
   indexes 1 to 15 `\THUG2HighScore\THUG2HighCombo`. The callback
   (`0x54ccf0`) splits on `\` and raises its "retrieved" event at index 14.
-  Like THUG's, it can crash on an empty reply, so renwspy answers keys never
-  stored with `0` ([THUG](../thps5pc/README.md#crash-after-login)).
+  Unlike THUG's, it reads the data from the right argument
+  ([THUG](../thps5pc/README.md#crash-after-login)). renwspy answers keys
+  never stored with `0`.
+- **Boards:** the board parsers allocate from a heap the client only makes
+  when it loads a level online, so renwspy sends entries only to clients it
+  has seen host since they went online
+  ([board crash](../thps5pc/README.md#board-crash)).
 - **Client** (`0x54ddb0`): the personal stats screen pairs value n with
   entry n of the 15-entry table at `0x67f260`: `tr`, `bo`, `ba`, `be`,
   `au`, `no`, `st`, `se`, `se2`, `sc`, `ph`, `dj`, `la`, `ca`, `ap`.
@@ -126,4 +131,5 @@ and the game goes on to GP login and the Beenox lobby; that the text shows
 on one line and which characters the game's font draws; that `gsa`'s empty
 reply to GameSpy's `motd.asp` is harmless. For stats: that rounds count
 (proofs verify), the personal stats screen shows each level's bests on the
-right level (`st` included), and the boards show served rows.
+right level (`st` included), and the boards show served rows after hosting
+and come up empty, without a crash, straight after signing in.

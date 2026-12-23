@@ -33,8 +33,8 @@ requests at once, then fetches `hs_at.txt` about two seconds later.
 **Client** (`0x4dbc60`): the 13 reads are public read-only (`ptype` 2)
 keyed reads of profile data: index 0 `\Rating`, indexes 1 to 12
 `\HighScore\HighCombo`, all answered by `0x4dbae0`. That callback splits
-the data on `\` with `strtok`. An empty reply can crash it
-([below](#crash-after-login)). The reply for index 11 raises
+what it takes for the data on `\` with `strtok`, but it reads the wrong
+argument ([below](#crash-after-login)). The reply for index 11 raises
 `stats_retrieved`.
 
 ## Stats files
@@ -145,39 +145,93 @@ sort does not handle, so its boards were not in order.
 ## Crash after login
 
 **Observed** in production (December 2026): guest sessions reached the
-lobby, but almost every launch with an account was reset by the client
-about two seconds after the `getpd` replies, before any HTTP request.
-This happened to several players at several addresses. The replies were
-empty (`\length\0\data\`), because nothing had stored those keys.
+lobby, but launches with an account were reset by the client about two
+seconds after the `getpd` replies, before any HTTP request. Before renwspy
+answered keys never stored with `0`, a few launches survived; after, none
+did. A player's crash report (Windows Error Reporting) put the fault in
+`THUG.exe` (timestamp `0x46dda2fd`) at offset `0x1fb6e6`: an access
+violation inside the C library's `strtok` (`0x5fb686`), reading the string
+it was given.
 
-**Client.** The gstats SDK finds each message's plaintext `\final\`
-(`0x5d0560`), decodes the bytes before it and parses them in place
-(`0x5d1550`) without ending the string there. `getpdr` (`0x5d1300`) passes
-the text after `\data\` as the data. For an empty reply that text is
-`\final\` and whatever was received after it. For index 0, the callback
-(`0x4dbae0`) calls `strtok` twice and gives the second token to `atol`:
+**Client.** The callback reads its arguments one slot late:
 
-1. The first token is `final`.
-2. When that reply ends the receive buffer, the second token is NULL.
-   `atol(NULL)` fails the CRT's parameter check, which ends the process.
+- The SDK's `getpdr` handler (`0x5d1300`) finds the data by searching for
+  `\data\` (`0x5d13c1`) and passes `\length\` through as a number. Its
+  dispatcher (`0x5d0620`) calls the callback with the standard persist
+  arguments: `localid, profileid, type, index, success, modified, data,
+  len, instance`, with a 32-bit `modified`.
+- The callback (`0x4dbae0`) gives argument 8, which is `len`, to `strtok`
+  as the data string, and prints argument 9 as the length. That is the
+  layout of a 64-bit `modified`, so the game was probably built with a
+  64-bit `time_t` against an SDK built with a 32-bit one (a **candidate**
+  explanation; the effect is read from the code).
+- So the game tokenizes address `len`. An empty reply (`\length\0`) is
+  `strtok(NULL)`, which continues whatever string that thread last split
+  and only sometimes survives. A `\Rating\0` reply is `strtok(9)`, which
+  always faults.
 
-The game sends the index 0 read about 85 ms before the other twelve, so
-its reply usually arrives alone. That explains why most launches failed
-and a few did not. Upstream sent the same empty replies.
+**renwspy** answers every successful THUG 1 `getpd` with `\length\6480312`
+(`thug.THUG.DataLength`, through gstats' `DataLengths`). That is
+`0x62e1b8`, the empty string the SDK itself uses as a default. The game
+reads it as empty data:
 
-renwspy answers THUG's reads of keys never stored with `0`
-(`thug.Defaults` through gstats' `KeyDefaults`), so index 0 reads
-`\Rating\0`. That this fixes the crash is a **candidate** until a
-retail run. THUG 2's callback (`0x54ccf0`) has the same pattern, and the
-same defaults cover it.
+- index 0 finds no token and returns;
+- indexes 1 to 12 find none either, and index 11 raises `stats_retrieved`,
+  so the stats step ends normally.
+
+The cost is that the personal stats screen shows nothing from the server;
+the web boards are unaffected. The address is only valid for this exe
+build. A build without the bug would only print the number. That this ends
+the crash is a **candidate** until a retail run.
+
+THUG 2 (`0x54ccf0`) reads its data from argument 7, as the SDK passes it,
+so it keeps the true length.
+
+## Board crash
+
+**Observed.** THUG 2 crashed 2.4 s after fetching `thug2pc/hs_at.txt`
+straight after signing in, but fetched all five files without trouble
+after hosting a game in the same launch. A player's crash report put the
+fault in `THUG2.exe` (timestamp `0x41477593`) at offset `0x1bafd4`.
+
+**Client** (THUG 2; THUG has the same code at `0x57bdb0`):
+
+- `0x1bafd4` is in the allocator (`0x5bafc0`), loading the current heap
+  through a NULL pointer.
+- Both board parsers (`0x54d910` levels, `0x54d7b0` ratings) switch to the
+  heap at offset `0x13c` without a check. They allocate one node per
+  `Level` line and per entry.
+- That heap is `InternetTopDown`. Only `0x5bb660` creates it, called from
+  the `Cleanup` script function (`0x59fe50`), which runs on every level
+  change and creates it only in online mode. Leaving online mode deletes
+  it (`0x5bb560`).
+- So a board with entries crashes a client that has not loaded a level
+  since going online. Before renwspy had stats, the boards were empty and
+  nothing was allocated.
+
+**renwspy** sends board entries only to a client it has seen host since it
+last went online (`thug.Boards`, through gamestats' `Boards`):
+
+- going online is the QR2 availability check, which both titles send each
+  time (qr's `OnAvailable`);
+- hosting is a heartbeat from that address for that title (a registry
+  event);
+- everyone else gets the files without entries: monthly files keep their
+  date line, and `ratings.txt` is empty.
+
+Players who only join a game stay without entries, as the server cannot see
+a join, and two players behind one address share a state. That this ends
+the crash is a **candidate** until a retail run.
 
 ## Retail tests
 
-- That an account now gets past the stats screen after login (the crash
-  above)
+- That an account now gets past the stats step after login with
+  `\length\6480312` (the crash above), and the stats screen opens empty
+- That the boards are empty right after signing in, and show entries,
+  without a crash, after hosting a game
 - That the monthly stats screens open with an empty board
 - That rounds count: the `auth_<n>` proofs verify against the stored
-  challenge, and the personal stats screen shows the rating and each
-  level's bests on the right level
+  challenge (the personal stats screen stays empty while the reply length
+  stands in for the data)
 - That the four level boards and `ratings.txt` show served rows under the
   right levels

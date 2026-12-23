@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/qr"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
@@ -400,4 +401,22 @@ func TestQR2RepeatedHeartbeatKeepsChallenge(t *testing.T) {
 	send(t, g, f.addr, pkt(0x03, heartbeatBody("3")))
 	third := recv(t, g)
 	require.NotEqual(t, first, third)
+}
+
+// A client going online checks availability; games watch for it (THUG's boards).
+func TestQR2AvailableHook(t *testing.T) {
+	type check struct {
+		game string
+		ip   netip.Addr
+	}
+	var got []check
+	f := start(t, qr.Deps{}, qr.Options{OnAvailable: func(g *catalog.Game, ip netip.Addr) { got = append(got, check{g.Name, ip}) }})
+	g := game(t)
+	send(t, g, f.addr, pkt(0x09, nts("gmtest")))
+	recv(t, g)
+	send(t, g, f.addr, pkt(0x09, nts("nosuchgame")))
+	recv(t, g)
+	f.locked(func() {
+		assert.Equal(t, []check{{"gmtest", netip.MustParseAddr("127.0.0.1")}}, got, "only catalog games")
+	})
 }

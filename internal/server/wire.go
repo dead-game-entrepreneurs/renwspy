@@ -73,6 +73,8 @@ type wiring struct {
 	natneg *natneg.Service
 	// waiting counts group-room users for server lists, nil without peerchat.
 	waiting *peerchat.Waiting
+	// boards gates THUG's board entries, nil without the master runtime.
+	boards *thug.Boards
 }
 
 // wire builds the enabled services' runtimes and binds their listeners, in
@@ -202,9 +204,12 @@ func (p *process) wireMaster(w *wiring) error {
 	rt := p.newRuntime("master")
 	reg := registry.New(rt)
 	w.master, w.registry = rt, reg
+	// THUG's boards wait for a level load online (docs/games/thps5pc/README.md#board-crash).
+	w.boards = thug.NewBoards(rt.Now)
+	reg.Subscribe(w.boards.Event)
 	q := qr.New(rt, reg, qr.Deps{}, qr.Options{
 		ExpireScan: w.set.duration("RENWSPY_QR_EXPIRE_SCAN", 0), ExpireIdle: w.set.duration("RENWSPY_QR_EXPIRE_IDLE", 0),
-		TTL: w.set.duration("RENWSPY_QR_TTL", 0),
+		TTL: w.set.duration("RENWSPY_QR_TTL", 0), OnAvailable: w.boards.Online,
 	})
 	p.report(rt, q)
 	p.task("qr tick", q.Run)
@@ -391,6 +396,7 @@ func (p *process) wireGStats(w *wiring) error {
 		IdleTimeout:          w.set.duration("RENWSPY_GSTATS_IDLE_TIMEOUT", 0),
 		CDKeyFallbackProfile: w.set.integer("RENWSPY_GSTATS_CDKEY_FALLBACK_PROFILE", 0, 0, 1<<31-1),
 		KeyDefaults:          thug.Defaults{},
+		DataLengths:          thug.Defaults{},
 	})
 	p.report(rt, g)
 	p.task("gstats keepalive", g.Run)
@@ -676,6 +682,9 @@ func (p *process) wireWeb(w *wiring) error {
 		statsPages[sniperelpc.PathMission] = board
 	}
 	statsOpts := gamestats.Options{Pages: statsPages}
+	if w.boards != nil {
+		statsOpts.Boards = w.boards
+	}
 	if games := w.kombatGames(); len(games) > 0 {
 		// Mortal Kombat folders move from OpenSpy's stubs to each game's own site.
 		statsOpts.THPS = gamestats.UpstreamTHPS

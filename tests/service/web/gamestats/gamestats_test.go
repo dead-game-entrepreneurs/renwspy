@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"testing"
 	"time"
 
@@ -63,4 +64,26 @@ func TestMK(t *testing.T) {
 	require.Equal(t, gamestats.DefaultNewsIndex, res.Body)
 	res = webtest.Do(t, http.MethodGet, url+"/mkarmps2/GetOnlineStats.asp", "")
 	require.Equal(t, http.StatusInternalServerError, res.Status)
+}
+
+// denyAt withholds entries from one address.
+type denyAt netip.Addr
+
+func (d denyAt) Entries(gameID int, ip netip.Addr) bool { return ip != netip.Addr(d) }
+
+func TestTHPSBoards(t *testing.T) {
+	ctx := context.Background()
+	store := storage.NewMemory()
+	rt := servicetest.Runtime(t, "web", nil)
+	url := webtest.Serve(t, gamestats.New(rt, store, gamestats.Options{Boards: denyAt(netip.MustParseAddr("203.0.113.7"))}))
+	doc := `{"high_scores_recent":{"Mall":[{"score":1,"rating":2,"nick":"Synth"}]}}`
+	require.NoError(t, store.PutLeaderboard(ctx, storage.Leaderboard{GameID: 706, Data: json.RawMessage(doc), Modified: time.Date(2026, 1, 9, 0, 0, 0, 0, time.UTC)}))
+	require.NoError(t, store.PutPlayerProgress(ctx, storage.PlayerProgressPage{GameID: 706, ProfileID: 11, PageKey: "stats",
+		Data: json.RawMessage(`{"rating":10,"highscore":500,"last_name":"Synth"}`)}))
+
+	denied := "X-Real-IP: 203.0.113.7"
+	require.Equal(t, "0/9/2026\n", webtest.Do(t, http.MethodGet, url+"/thug/hs_mo.txt", "", denied).Body, "the date line stays")
+	require.Empty(t, webtest.Do(t, http.MethodGet, url+"/thug/ratings.txt", "", denied).Body)
+	require.Equal(t, "0/9/2026\nLevel:Mall\n1:2:Synth\n", webtest.Do(t, http.MethodGet, url+"/thug/hs_mo.txt", "").Body)
+	require.Equal(t, "500:10:Synth\n", webtest.Do(t, http.MethodGet, url+"/thug/ratings.txt", "").Body)
 }

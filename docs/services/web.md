@@ -240,7 +240,9 @@ the game's best-rated player pages. For THUG and THUG 2 on PC (`thugpc/`,
 `thug2pc/`), the [stats processor](snapstats.md) writes both from their
 snapshots, keyed by level checksum
 ([THUG stats](../games/thps5pc/README.md#leaderboards)); the other Tony
-Hawk's sites have no processor yet. Missing values print as JavaScript did
+Hawk's sites have no processor yet. `Options.Boards` withholds a site's
+entries from some clients (`thug.Boards`: THUG clients not seen hosting
+since they went online, [board crash](../games/thps5pc/README.md#board-crash)). Missing values print as JavaScript did
 (`undefined`). Per Mortal Kombat prefix (`UpstreamMK`, all game 986 upstream):
 `GetHOFStats.asp` / `GetOnlineStats.asp` write `HOFStats` / `OnlineStats`
 (`tagName`, `rootAttributes`, `pages` with `columns`, `sorts`, `entries`) as

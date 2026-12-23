@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
@@ -46,6 +47,9 @@ type Options struct {
 	// the game acknowledges (2 s, 3).
 	MessageResend  time.Duration
 	MessageRetries int
+	// OnAvailable sees each QR2 availability check for a catalog game, which
+	// a client sends as it goes online; it runs under Runtime.Mu.
+	OnAvailable func(g *catalog.Game, ip netip.Addr)
 }
 
 func (o Options) withDefaults() Options {

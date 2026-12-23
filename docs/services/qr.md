@@ -169,6 +169,9 @@ differences:
 
 - **Availability** answers the catalog's `disabledservices`. Upstream looked
   the game up but never copied it into the reply, so it always answered 0.
+  `Options.OnAvailable` sees each check for a catalog game; THUG's board
+  gate counts it as the client going online
+  ([board crash](../games/thps5pc/README.md#board-crash)).
 - **Version 2 heartbeats replace** the stored keys and rows. Upstream merged
   (`HMSET`), so cleared keys and departed players lingered up to 10 minutes;
   its unused `Heartbeat_ClearExistingKeys` request shows the intent. Version 1

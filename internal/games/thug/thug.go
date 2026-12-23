@@ -21,6 +21,9 @@ type Game struct {
 	// Levels are the client's level checksums in persist index order, from
 	// index 1.
 	Levels []int32
+	// DataLength, when set, is every getpd reply's \length\: the address of
+	// an empty string in a client that reads that field as its data pointer.
+	DataLength int
 }
 
 // The titles, read from their clients (docs/games/thps5pc, docs/games/thps6pc).
@@ -30,6 +33,8 @@ var (
 		// nj ny fl sd hi vc sj ru se vn hn sc2 (table at 0x685328).
 		Levels: []int32{-154656044, 1920361226, -680391191, -300129329, 966513896, 219087401,
 			161763016, -1648921988, -1726262439, 1941864084, -1476443829, -1935473659},
+		// Callback 0x4dbae0 takes len as data (docs/games/thps5pc/README.md#crash-after-login).
+		DataLength: 0x62e1b8,
 	}
 	THUG2 = &Game{
 		GameID: 1003, RatingMax: 3500, RatingKey: "THUG2Rating", ScoreKey: "THUG2HighScore", ComboKey: "THUG2HighCombo",
@@ -57,8 +62,18 @@ const (
 )
 
 // Defaults answers gstats reads of THUG's keys before any are stored with
-// "0": an empty reply can crash the client (docs/games/thps5pc/README.md#crash-after-login).
+// "0", and sets THUG 1's reply lengths (docs/games/thps5pc/README.md#crash-after-login).
 type Defaults struct{}
+
+// PersistLength is the title's DataLength, else n.
+func (Defaults) PersistLength(k storage.PersistKey, n int) int {
+	for _, g := range Games {
+		if g.GameID == k.GameID && g.DataLength != 0 {
+			return g.DataLength
+		}
+	}
+	return n
+}
 
 // PersistDefault is "0" for a title's type 2 rating and level keys.
 func (Defaults) PersistDefault(k storage.PersistKey, key string) ([]byte, bool) {
