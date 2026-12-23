@@ -216,8 +216,10 @@ string. Upstream quirks kept for compatibility:
 
 ## Logging
 
-`info`: `server list requested` (target, source, filter, mode or options) and
-`server list refused`. `debug`: other requests, validation, send-message
+`info`: `server list requested` (target, source, filter, mode or options, and
+`results`: the servers or groups sent, absent when the request asked for no
+list) and `server list refused` (with target and source once the request
+named them). `debug`: other requests, validation, send-message
 sizes (never contents).
 
 ## Upstream

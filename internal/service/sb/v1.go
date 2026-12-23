@@ -174,22 +174,23 @@ func (p *v1) list(s *service.Session, st *v1State, msg kvreader.Reader) {
 		gamename = v
 	}
 	f := filter.Parse(msg.Value("where"))
-	s.Log.Info("server list requested", "for", gamename, "from", st.game.Name, "mode", mode,
-		"filter", msg.Value("where"))
 	target, ok := p.svc.rt.Catalog.ByName(gamename)
+	results := 0
 	switch {
 	case mode == "groups":
 		var groups []entry
 		if ok {
 			groups = p.svc.groups(target, nil, f, true, 0)
 		}
+		results = len(groups)
 		p.sendGroups(s, st, groups)
 	case mode == "info2":
-		p.sendInfo(s, st, target, ok, f)
+		results = p.sendInfo(s, st, target, ok, f)
 	default:
 		var out []byte
 		if ok {
 			for _, e := range p.svc.servers(target, nil, f, false, 0) {
+				results++
 				if mode == "cmp" {
 					out = append(out, e.ip[:]...)
 					out = binary.BigEndian.AppendUint16(out, e.port)
@@ -200,6 +201,8 @@ func (p *v1) list(s *service.Session, st *v1State, msg kvreader.Reader) {
 		}
 		p.sendPacket(s, st, string(out), true)
 	}
+	s.Log.Info("server list requested", "for", gamename, "from", st.game.Name, "mode", mode,
+		"filter", msg.Value("where"), "results", results)
 	p.finish(s, st)
 }
 
@@ -209,8 +212,8 @@ func addrString(e entry) string {
 }
 
 // sendInfo is SendServerInfo: \fieldcount\, the field names (ip first, then
-// every key any listed server has), then each server's values.
-func (p *v1) sendInfo(s *service.Session, st *v1State, target *catalog.Game, ok bool, f filter.Filter) {
+// every key any listed server has), then each server's values; it returns the row count.
+func (p *v1) sendInfo(s *service.Session, st *v1State, target *catalog.Game, ok bool, f filter.Filter) int {
 	fields := []string{"ip"}
 	var rows []entry
 	if ok {
@@ -243,6 +246,7 @@ func (p *v1) sendInfo(s *service.Session, st *v1State, target *catalog.Game, ok 
 		}
 	}
 	p.sendPacket(s, st, b.String(), true)
+	return len(rows)
 }
 
 var groupFields = []string{"groupid", "hostname", "numplayers", "maxwaiting", "numwaiting", "numservers",

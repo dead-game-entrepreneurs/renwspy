@@ -3,6 +3,7 @@ package sb_test
 import (
 	"encoding/binary"
 	"io"
+	"log/slog"
 	"net"
 	"net/netip"
 	"strconv"
@@ -52,7 +53,16 @@ type fixture struct {
 
 func start(t *testing.T, opts sb.Options) *fixture {
 	t.Helper()
+	return startLogged(t, opts, nil)
+}
+
+// startLogged is start with log (when set) as the runtime's logger.
+func startLogged(t *testing.T, opts sb.Options, log *slog.Logger) *fixture {
+	t.Helper()
 	f := &fixture{rt: servicetest.Runtime(t, "master", nil), msgs: &messages{}, waiting: waiting{}}
+	if log != nil {
+		f.rt.Log = log
+	}
 	f.reg = registry.New(f.rt)
 	f.svc = sb.New(f.rt, f.reg, sb.Deps{Messages: f.msgs, Waiting: f.waiting}, opts)
 	f.v1 = servicetest.ServeTCP(t, f.rt, f.svc.V1())
