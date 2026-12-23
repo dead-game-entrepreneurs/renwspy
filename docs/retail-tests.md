@@ -13,8 +13,8 @@ candidate). Record results there, with the game, disc or build, and date.
 - [NAT negotiation](services/natneg.md#retail-tests) and the [relay](services/relay.md#retail-tests):
   most important is whether games accept a relay endpoint in CONNECT
   (observed for Black Hawk Down, PS2); then the adaptive prediction's
-  symmetric-mapping check, filtering classes and direct-failure prediction
-  on real symmetric and carrier-grade NATs
+  symmetric-mapping check and filtering classes on real symmetric and
+  carrier-grade NATs, and whether rematches after a relayed game connect
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a

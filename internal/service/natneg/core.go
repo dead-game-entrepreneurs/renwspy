@@ -399,5 +399,8 @@ func (s *Service) tick(now time.Time) {
 			s.endSession(sess, "connect-retries", false)
 		}
 	}
+	if s.opts.Mode == relay.ModeAdaptive {
+		s.adaptive.relayedTraffic(now, s.opts.AdaptiveMemory, s.relay.Active)
+	}
 	s.adaptive.expire(now, s.opts.AdaptiveMemory)
 }

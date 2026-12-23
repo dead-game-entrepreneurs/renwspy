@@ -38,6 +38,8 @@ const maxResends = 3
 // Runtime.Mu held, so the relay must share this service's runtime.
 type Relay interface {
 	Lease(p relay.Pair) ([2]netip.AddrPort, error)
+	// Active is a lease's last traffic once both peers used it, and whether it is open.
+	Active(id string) (last time.Time, open bool)
 }
 
 // Deps are the services natneg calls.

@@ -183,13 +183,18 @@ session first sends CONNECTs; the session's `signal` is logged.
 | `report-failure` | A REPORT with result 3 for a cookie that got direct endpoints in the last 10 min | Candidate. The REPORT layout is read from upstream `structs.h`, but upstream only logs the result and never says what it means. Value 3 is `nr_pingtimeout` if the SDK sends its `NegotiateResult` enum (success 0); if it sends 1/0 for success/failure, 3 never occurs and the signal never fires. No false positive under either reading |
 | `retry` | The same pair negotiates again within 10 min of an earlier handoff, unless a game report or a QR join proved it connected, or one client is open (below) | Candidate: a failed join is typically retried by the player. A game that negotiates for every match (Spy vs Spy, below) and proves nothing gets its rematches relayed, which costs bandwidth but still connects |
 | `unusable-private` | Both clients are behind one public address and their private addresses are not distinct LAN addresses (either outside 10/8, 172.16/12, 192.168/16, or both the same), so exchanging them cannot connect ([one public address](#one-public-address)) | Observed 2026-12-14: two WWE SmackDown! vs. Raw 2006 consoles in PCSX2's Sockets mode behind one router both report 192.0.2.100 and dropped every match |
-| `symmetric-nat` | Direct predicted to fail: both clients map each destination to a new port, or one does and the other's filtering is port-restricted or unknown (below) | Mapping: upstream's symmetric verdict, or (candidate) NN1/NN2/NN3 INITs from one client reaching two different server sockets from different source ports; needs natneg1/2 on different addresses. Prediction: candidate, from the client behavior below |
+| `relayed` | The pair's relay lease, used by both peers, carried a datagram in the last 10 min ([working relay](#working-relay)) | Observed 2026-12-23: an SvR 2006 rematch sent direct right after an 11-minute relayed match failed and was retried |
+| `symmetric-nat` | Direct predicted to fail: either client maps each destination to a new port, whatever its peer's filtering reads (below) | Mapping: upstream's symmetric verdict, or (candidate) NN1/NN2/NN3 INITs from one client reaching two different server sockets from different source ports; needs natneg1/2 on different addresses |
+
+Checked in that order: a failure report, then `relayed`, then a proof of a
+direct connection (which clears `retry`), then `retry`; `symmetric-nat` and
+`unusable-private` apply only when none of those named the pair.
 
 **Prediction.** A client whose NAT maps each destination to a new port
-(symmetric mapping) pings its peer from a port natneg never saw. That reaches
-the peer only if the peer's NAT admits new ports of an address it contacted.
-Filtering is read from the ERT probes, which go to the game-socket INIT
-source:
+(symmetric mapping) pings its peer from a port natneg never saw, so such a
+pair is relayed. Filtering, read from the ERT probes (which go to the
+game-socket INIT source), is logged and decides the [open client](#open-client)
+rule:
 
 | Filtering | Evidence |
 | --- | --- |
@@ -209,13 +214,16 @@ or the resends run out. For half a resend interval after that switch an ack
 is ignored, since it may answer an NN1 probe (`TestDelayedERTAckKeepsItsEndpoint`,
 `TestGameSocketReprobedAfterLateInit`).
 
-Direct is predicted to work unless a symmetric client faces a peer whose
-filtering is `port` or `unknown`, or both are symmetric. It relies on the
-client resolving its peer to the **source of the CONNECT_PING** it receives,
-not to the CONNECT's endpoint (read from Black Hawk Down's client, below).
-Without a second address, symmetric mapping cannot be told from port-restricted
-filtering; the prediction then never fires and the `retry` signal is the
-fallback. For a game that does not use its game socket (`use_game_port` 0),
+Until 2026-12-23 a symmetric client facing a peer whose filtering read
+`address` went direct, since clients resolve their peer to the **source of
+the CONNECT_PING** they receive (read from Black Hawk Down's client, below).
+**Observed** on 2026-12-23 in production: one SvR 2006 peer's filtering read
+`unknown`, `port` and `address` in six negotiations within 40 minutes, and
+the direct attempt made on an `address` reading failed. A filtering reading
+is not reliable enough to bet a match on, so any symmetric mapping now means
+relay (`TestAdaptiveRelaysAnySymmetricMapping`). Without a second address,
+symmetric mapping cannot be told from port-restricted filtering; the
+prediction then never fires and the `retry` signal is the fallback. For a game that does not use its game socket (`use_game_port` 0),
 the ERT goes to the socket that also sent NN2 to the second address, which
 is the IP probe's socket in production. That probe then comes from an
 endpoint the mapping contacted, so its reply is not counted
@@ -225,8 +233,7 @@ stays `unknown`.
 ### One public address
 
 Two clients behind **one public address** are sent each other's private
-addresses, which their public filtering says nothing about, so the old rule
-holds for them: either one symmetric means relay. Two consoles on one LAN
+addresses; as for any pair, either one symmetric means relay. Two consoles on one LAN
 behind a NAT that is not symmetric still go direct, unless their private
 addresses are unusable (`unusable-private`): emulators in PCSX2's Sockets
 mode all report 192.0.2.100, which is no LAN address and the same for both.
@@ -251,7 +258,9 @@ code `0x284c8`-`0x295f8`, read from client code):
 - No REPORT is sent, so `report-failure` never fires for it; `retry` and the
   prediction are its signals.
 
-**Open client.** A `retry` is dropped when one client's filtering is `open`
+### Open client
+
+A `retry` is dropped when one client's filtering is `open`
 and its mapping is not symmetric. **Candidate** (reasoned, not seen on a
 retail pair): its NAT admits any sender on the port natneg saw, so the
 peer's pings reach it and the answers return to the peer's mapping. Only
@@ -263,7 +272,22 @@ INIT with `use_game_port` 0 is probed but not advertised, so it keeps the
 `TestAdaptiveUnadvertisedGameSocketRetried`). A `report-failure`
 still relays.
 
-**Success signals.** A game report or a QR join proves a direct introduction
+### Working relay
+
+A pair whose relay worked stays on it. Each tick, natneg asks the relay
+when each open lease it handed out last carried a datagram (`Relay.Active`,
+counted once both peers have used the lease) and records that time for the
+pair. The `relayed` signal then holds for 10 min (`AdaptiveMemory`) after
+the last relayed datagram, however long the game ran, and is not dropped
+for an open client. Before, the memory ran from the handoff. **Observed**
+on 2026-12-23: two SvR 2006 players finished an 11-minute relayed match and
+queued a rematch 1 s before the lease's idle release. Its memory had lapsed,
+the rematch was sent direct, failed and was retried 3 minutes later
+(`TestAdaptiveKeepsAWorkingRelay`, `TestRelayedTraffic`).
+
+### Success signals
+
+A game report or a QR join proves a direct introduction
 worked. Both have the same effect, below.
 
 **QR join.** The host's listed server gains a player (its QR player rows or
@@ -303,11 +327,12 @@ Spy vs Spy is observed.
     emulator and a console in Chile connected directly, desynced about a
     minute into the fight, and every re-match was relayed and desynced the
     same way.
-- **Otherwise:** the pair's memory expires 10 min after its last handoff
-  or failure report (`AdaptiveMemory`).
+- **Otherwise:** the pair's memory expires 10 min after its last handoff,
+  failure report or relayed datagram (`AdaptiveMemory`).
 
 Tests: a working-direct and a blocked-direct case
 (`TestAdaptiveRelaysARetry`, `TestAdaptiveRelaysSymmetricMapping`), a
+working relay kept (`TestAdaptiveKeepsAWorkingRelay`), a
 reported game or a QR join keeping a pair direct
 (`TestAdaptiveDesyncStaysDirect`, `TestAdaptivePlayerJoinedStaysDirect`,
 `TestPlayerJoinsOnlyOnRise`), and an open client
@@ -371,9 +396,9 @@ verdict), `symmetric_mapping` and `filtering`, which explain the route.
 | Suite | Covers |
 | --- | --- |
 | `internal/service/natneg/core_test.go`, `resolver_test.go` | Ports of natneg-helper's `NatNegCore_test.go`, `IHandler_test.go` and `NatNegResolver_test.go` (fake clock), the one-sided-ack fix and out-of-range client index |
-| `internal/service/natneg/route_test.go` | Adaptive memory and the symmetric-mapping check |
+| `internal/service/natneg/route_test.go` | Adaptive memory, relayed traffic and the symmetric-mapping check |
 | `tests/protocol/natneg` | Byte layouts, version 1, ignored bodies, report round trip |
-| `tests/service/natneg` | Over loopback with simulated NATs (`tests/support/nattest`): forced relay for symmetric and carrier-grade pairs, lease outliving the session, relay capacity refusal, direct working and blocked, adaptive retry and symmetric detection, ERT probes and unset probes, deadbeat, the direct replies and stats |
+| `tests/service/natneg` | Over loopback with simulated NATs (`tests/support/nattest`): forced relay for symmetric and carrier-grade pairs, lease outliving the session, relay capacity refusal, direct working and blocked, adaptive retry, symmetric detection and a kept relay, ERT probes and unset probes, deadbeat, the direct replies and stats |
 
 ## Upstream
 
@@ -437,10 +462,13 @@ Intentional differences:
 - **Candidate:** the `symmetric-nat` mapping check (INITs from one client
   reaching natneg1 and natneg2 from different source ports) against a real
   symmetric NAT or carrier-grade NAT.
-- **Candidate:** the direct-failure prediction from mapping and filtering:
-  a symmetric client and a port-restricted peer fail direct and connect
-  through relay; a symmetric client and an address-restricted peer connect
-  direct (read from Black Hawk Down's client: pings answered at their source).
+- **Candidate:** the filtering classes on real NATs: one SvR 2006 peer's
+  reading changed between `unknown`, `port` and `address` within 40 minutes
+  (observed 2026-12-23), so which probe answers mislead is open.
+- **Candidate:** a rematch right after a relayed game connects again through
+  the relay (the `relayed` signal); one SvR 2006 pair's relayed rematches
+  carried full matches, others ended after 12 to 62 datagrams, which
+  `packets_from` on `relay lease released` should now explain.
 - **Candidate:** Mortal Kombat: Deception's match reports, finished or
   not, mark its pair connected, and its sign-in profile snapshots do not
   ([mkdeceptionps2](../games/mkdeceptionps2/README.md#relay)).

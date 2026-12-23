@@ -120,6 +120,8 @@ type lease struct {
 	created time.Time
 	active  time.Time
 	packets uint64
+	// from counts the datagrams each peer sent that were forwarded or held.
+	from    [2]uint64
 	dropped uint64
 	proved  bool
 }
@@ -278,7 +280,21 @@ func (r *Relay) release(l *lease, reason string) {
 		r.reuse[port] = r.rt.Now().Add(ReuseDelay)
 	}
 	r.log.Info("relay lease released", "pair", l.pair.ID, "relay_ports", l.ports[:], "reason", reason,
-		"packets", l.packets, "dropped", l.dropped, "leases", len(r.leases))
+		"packets", l.packets, "packets_from", l.from[:], "dropped", l.dropped, "leases", len(r.leases))
+}
+
+// Active reports whether pair id holds a lease and, once both peers used it,
+// when it last carried a datagram (zero before). Runtime.Mu held.
+func (r *Relay) Active(id string) (last time.Time, open bool) {
+	for _, l := range r.leases {
+		if l.pair.ID == id {
+			if l.proved {
+				return l.active, true
+			}
+			return time.Time{}, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func (r *Relay) receive(ctx context.Context, port int, conn *net.UDPConn) {
@@ -354,6 +370,7 @@ func (r *Relay) handle(port int, src netip.AddrPort, data []byte) {
 	}
 	l.active = now
 	l.packets++
+	l.from[sender]++
 	// The sender's NAT now admits datagrams from port: release what waited.
 	for _, h := range l.held[sender] {
 		r.queue(port, h.data, src)
