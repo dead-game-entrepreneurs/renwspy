@@ -150,8 +150,10 @@ type Processor struct {
 	queue  chan pushed
 	flush  chan flushed
 	rankMu sync.Mutex
-	// ranked is when each Ranker's game was last ranked.
+	// ranked is when each Ranker's game was last ranked; stale lists, per
+	// game, profiles whose ranked page may be ahead of their slots.
 	ranked map[int]time.Time
+	stale  map[int]map[int64]bool
 }
 
 // flushed is a Flush request; done gets the drain's outcome.
@@ -188,7 +190,7 @@ func New(log *slog.Logger, deps Deps, opts Options) *Processor {
 		log = slog.Default()
 	}
 	return &Processor{log: log.With("component", "snapstats"), deps: deps, opts: opts, queue: make(chan pushed, queueSize),
-		flush: make(chan flushed), ranked: map[int]time.Time{}}
+		flush: make(chan flushed), ranked: map[int]time.Time{}, stale: map[int]map[int64]bool{}}
 }
 
 // Handles reports whether gameID has a ruleset.
@@ -573,32 +575,40 @@ func (p *Processor) Rank(ctx context.Context, gameID int) error {
 		if !ok {
 			continue
 		}
-		if next, err := ranker.Ranked(pg.Data, standing); next == nil || err != nil {
+		next, err := ranker.Ranked(pg.Data, standing)
+		if err != nil {
+			return err
+		}
+		page := pg.Data
+		if next == nil {
+			if !p.slotsStale(gameID, pg.ProfileID) {
+				continue
+			}
+		} else {
+			// Marked first: a slot write failing after the page commits is
+			// redone by the next ranking, though the page then matches.
+			p.setSlotsStale(gameID, pg.ProfileID, true)
+			err = p.deps.Pages.UpdatePlayerProgress(ctx, gameID, pg.ProfileID, rules.PageKey(), func(old json.RawMessage) (json.RawMessage, error) {
+				page = old
+				next, err := ranker.Ranked(old, standing)
+				if next == nil || err != nil {
+					return nil, err
+				}
+				ids, err := applied(old)
+				if err != nil {
+					return nil, err
+				}
+				page, err = withApplied(next, ids)
+				return page, err
+			})
 			if err != nil {
 				return err
 			}
-			continue
-		}
-		var page json.RawMessage
-		err = p.deps.Pages.UpdatePlayerProgress(ctx, gameID, pg.ProfileID, rules.PageKey(), func(old json.RawMessage) (json.RawMessage, error) {
-			page = old
-			next, err := ranker.Ranked(old, standing)
-			if next == nil || err != nil {
-				return nil, err
-			}
-			ids, err := applied(old)
-			if err != nil {
-				return nil, err
-			}
-			page, err = withApplied(next, ids)
-			return page, err
-		})
-		if err != nil {
-			return err
 		}
 		if err := p.writePersist(ctx, rules, gameID, pg.ProfileID, page); err != nil {
 			return err
 		}
+		p.setSlotsStale(gameID, pg.ProfileID, false)
 		changed++
 	}
 	if board != nil && p.deps.Boards != nil {
@@ -611,6 +621,27 @@ func (p *Processor) Rank(ctx context.Context, gameID int) error {
 	p.rankMu.Unlock()
 	p.log.Debug("standings ranked", "game_id", gameID, "profiles", len(pages), "changed", changed)
 	return nil
+}
+
+// slotsStale reports a profile whose ranked page may be ahead of its slots;
+// the set is in memory, as startup's persist sync rewrites every slot.
+func (p *Processor) slotsStale(gameID int, profileID int64) bool {
+	p.rankMu.Lock()
+	defer p.rankMu.Unlock()
+	return p.stale[gameID][profileID]
+}
+
+func (p *Processor) setSlotsStale(gameID int, profileID int64, stale bool) {
+	p.rankMu.Lock()
+	defer p.rankMu.Unlock()
+	if !stale {
+		delete(p.stale[gameID], profileID)
+		return
+	}
+	if p.stale[gameID] == nil {
+		p.stale[gameID] = map[int64]bool{}
+	}
+	p.stale[gameID][profileID] = true
 }
 
 // applied reads a page's recently added snapshot IDs.

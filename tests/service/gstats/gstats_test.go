@@ -470,13 +470,13 @@ func TestKeyDefaults(t *testing.T) {
 
 	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\1\\keys\\\x01Rating\\lid\\2")
 	require.Empty(t, c.recv().Value("data"), "no default for another slot")
+	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\0\\keys\\\x01Rating\\lid\\5\\mod\\1")
+	require.Empty(t, c.recv().Value("data"), "a read since a time gets no defaults")
 
-	// A stored value wins; a read since a time gets no defaults.
+	// A stored value wins.
 	_, err := h.store.SetPersistValues(context.Background(), storage.PersistKey{ProfileID: 100, GameID: gameID,
 		Type: storage.PersistPublicRO}, []storage.PersistValue{{Key: "Rating", Value: []byte("1750")}})
 	require.NoError(t, err)
 	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\0\\keys\\\x01Rating\\lid\\3")
 	require.Equal(t, `\Rating\1750`, c.recv().Value("data"))
-	c.send("\\getpd\\\\pid\\100\\ptype\\2\\dindex\\0\\keys\\\x01Other\\lid\\4\\mod\\1")
-	require.Empty(t, c.recv().Value("data"))
 }

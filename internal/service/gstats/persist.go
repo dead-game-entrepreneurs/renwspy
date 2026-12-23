@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"slices"
 	"strconv"
 	"time"
 
@@ -107,10 +106,15 @@ func (g *Service) withDefaults(k storage.PersistKey, keys []string, values []sto
 	if g.opts.KeyDefaults == nil {
 		return values
 	}
+	stored := make(map[string]bool, len(values))
+	for _, v := range values {
+		stored[v.Key] = true
+	}
 	for _, key := range keys {
-		if slices.ContainsFunc(values, func(v storage.PersistValue) bool { return v.Key == key }) {
+		if stored[key] {
 			continue
 		}
+		stored[key] = true
 		if v, ok := g.opts.KeyDefaults.PersistDefault(k, key); ok {
 			values = append(values, storage.PersistValue{Key: key, Value: v})
 		}

@@ -100,7 +100,10 @@ type Ruleset interface {
   `Ranked(page, standing)` sets a page's standing. The processor ranks the
   game after each applied round, at startup and every hour (`RankEvery`,
   so time windows move on), rewrites the slots of the pages whose standing
-  changed, and stores the document with `Deps.Boards` (base key `""`).
+  changed, and stores the document with `Deps.Boards` (base key `""`). A
+  profile whose slot write failed after its page was ranked keeps its slots
+  rewritten at each ranking until one succeeds (in memory; startup's sync
+  rewrites every slot).
 - Rules decide what a round means. Keep formulas that are not in the client
   (merit, ranks) computed from stored totals, so a change applies to every
   past round.

@@ -5,6 +5,7 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -256,4 +257,44 @@ func TestDefaults(t *testing.T) {
 	require.False(t, ok)
 	_, ok = d.PersistDefault(key(706, 0), "Rating")
 	require.False(t, ok, "another game")
+}
+
+// failOnce fails the first rating slot write of one profile.
+type failOnce struct {
+	*storage.Memory
+	pid    int64
+	failed bool
+}
+
+func (f *failOnce) SetPersistValues(ctx context.Context, k storage.PersistKey, values []storage.PersistValue) (time.Time, error) {
+	if !f.failed && int64(k.ProfileID) == f.pid && k.Index == 0 {
+		f.failed = true
+		return time.Time{}, errors.New("slot write failed")
+	}
+	return f.Memory.SetPersistValues(ctx, k, values)
+}
+
+func TestRerankedSlotWriteRetried(t *testing.T) {
+	f := setup(t, "Alpha", "Bravo", "Charlie")
+	a, b, c := f.pids["Alpha"], f.pids["Bravo"], f.pids["Charlie"]
+	f.send(t, a, round(ba, player{a, "Alpha", 5000, 900}, player{b, "Bravo", 3000, 1200}))
+	require.Equal(t, map[string]string{"THUG2Rating": "1750"}, f.values(t, b, 0))
+
+	persist := &failOnce{Memory: f.store, pid: b}
+	f.proc = snapstats.New(nil, snapstats.Deps{Snapshots: f.store, Pages: f.store, Profiles: f.store, Persist: persist, Boards: f.store},
+		snapstats.Options{Rulesets: thug.Rulesets(passwords{}), PollInterval: time.Hour, Now: func() time.Time { return f.now }})
+	ctx := context.Background()
+	sid, err := f.store.CreateGameSnapshot(ctx, thug.THUG2.GameID, int(c), "192.0.2.40:6500", challenge)
+	require.NoError(t, err)
+	require.NoError(t, f.store.AppendGameSnapshot(ctx, sid, storage.GameSnapshotUpdate{ProfileID: int(c),
+		GameID: thug.THUG2.GameID, Data: round(se, player{c, "Charlie", 9000, 100}), Completed: true}))
+
+	// Charlie's round rerates Bravo, whose page commits before the slot fails.
+	require.Error(t, f.proc.ProcessSnapshot(ctx, sid))
+	require.Equal(t, 1312, f.page(t, b).Rating)
+	require.Equal(t, map[string]string{"THUG2Rating": "1750"}, f.values(t, b, 0))
+
+	// The retry finds Bravo's page already rated and still rewrites the slot.
+	require.NoError(t, f.proc.ProcessSnapshot(ctx, sid))
+	require.Equal(t, map[string]string{"THUG2Rating": "1312"}, f.values(t, b, 0))
 }
