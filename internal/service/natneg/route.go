@@ -20,6 +20,7 @@ const (
 	signalRetry     = "retry"
 	signalSymmetric = "symmetric-nat"
 	signalPrivate   = "unusable-private"
+	signalRelayed   = "relayed"
 )
 
 // pairKey is a pair's two public addresses, in order.
@@ -38,14 +39,18 @@ type handoff struct {
 }
 
 // adaptiveMemory remembers recent handoffs and reported failures per pair,
-// recent direct introductions per address, and pairs a game report proved
-// connected (docs/services/natneg.md#adaptive-signals).
+// recent direct introductions per address, pairs a game report proved
+// connected, and pairs whose relay lease carried traffic (docs/services/natneg.md#adaptive-signals).
 type adaptiveMemory struct {
 	attempts  map[pairKey]time.Time
 	cookies   map[uint32]handoff
 	failures  map[pairKey]time.Time
 	intros    map[netip.Addr][]intro
 	connected map[pairKey]time.Time
+	// leases maps open relay pair IDs to their pair; relayed holds each
+	// pair's latest relayed traffic.
+	leases  map[string]pairKey
+	relayed map[pairKey]time.Time
 }
 
 // intro is a direct introduction of a pair for a game.
@@ -57,14 +62,19 @@ type intro struct {
 
 func newAdaptiveMemory() adaptiveMemory {
 	return adaptiveMemory{attempts: map[pairKey]time.Time{}, cookies: map[uint32]handoff{},
-		failures: map[pairKey]time.Time{}, intros: map[netip.Addr][]intro{}, connected: map[pairKey]time.Time{}}
+		failures: map[pairKey]time.Time{}, intros: map[netip.Addr][]intro{}, connected: map[pairKey]time.Time{},
+		leases: map[string]pairKey{}, relayed: map[pairKey]time.Time{}}
 }
 
-// signal is why a pair should be relayed: a reported failure, else a retry,
-// unless the pair connected directly since (a desync is not a failed connection).
+// signal is why a pair should be relayed: a reported failure, recent relayed
+// traffic, else a retry, unless the pair connected directly since (a desync is
+// not a failed connection).
 func (m adaptiveMemory) signal(key pairKey) string {
 	if _, ok := m.failures[key]; ok {
 		return signalReport
+	}
+	if _, ok := m.relayed[key]; ok {
+		return signalRelayed
 	}
 	if _, ok := m.connected[key]; ok {
 		return ""
@@ -107,6 +117,21 @@ func (m adaptiveMemory) report(now time.Time, cookie uint32, result uint8) {
 	}
 }
 
+// relayedTraffic records each open lease's traffic of the last keep, so a
+// rematch right after a long relayed game is relayed again; ended leases are dropped.
+func (m adaptiveMemory) relayedTraffic(now time.Time, keep time.Duration, active func(string) (time.Time, bool)) {
+	for id, key := range m.leases {
+		last, open := active(id)
+		if !open {
+			delete(m.leases, id)
+			continue
+		}
+		if !last.IsZero() && now.Sub(last) < keep && last.After(m.relayed[key]) {
+			m.relayed[key] = last
+		}
+	}
+}
+
 func (m adaptiveMemory) expire(now time.Time, keep time.Duration) {
 	for k, at := range m.attempts {
 		if now.Sub(at) >= keep {
@@ -126,6 +151,11 @@ func (m adaptiveMemory) expire(now time.Time, keep time.Duration) {
 	for k, at := range m.connected {
 		if now.Sub(at) >= keep {
 			delete(m.connected, k)
+		}
+	}
+	for k, at := range m.relayed {
+		if now.Sub(at) >= keep {
+			delete(m.relayed, k)
 		}
 	}
 	for ip, list := range m.intros {
@@ -204,24 +234,10 @@ func probedMappingSentTo(c *client, r role) bool {
 	return false
 }
 
-// directFails predicts that hole punching cannot open the pair: a NAT that
-// maps each destination to a new port reaches only a peer admitting new ports
-// of its address, since clients answer the ping's source (docs/services/natneg.md#adaptive-signals).
-func (s *Service) directFails(c0, c1 *client) bool {
-	sym0, sym1 := symmetricMapping(c0), symmetricMapping(c1)
-	switch {
-	case !sym0 && !sym1:
-		return false
-	case sym0 && sym1:
-		return true
-	case c0.publicIP == c1.publicIP:
-		// They are sent private addresses, which public filtering says nothing about.
-		return true
-	case sym0:
-		c0, c1 = c1, c0
-	}
-	f := s.filtering(c0)
-	return f != filterOpen && f != filterAddress
+// directFails predicts that hole punching cannot open the pair: either NAT
+// maps each destination to a new port (docs/services/natneg.md#adaptive-signals).
+func directFails(c0, c1 *client) bool {
+	return symmetricMapping(c0) || symmetricMapping(c1)
 }
 
 // privateUnusable: clients behind one public address are sent each other's
@@ -275,7 +291,7 @@ func (s *Service) chooseRoute(sess *session, now time.Time) bool {
 		if sess.signal == signalRetry && s.directWorks(c0, c1) {
 			sess.signal = ""
 		}
-		if _, proved := s.adaptive.connected[key]; sess.signal == "" && !proved && s.directFails(c0, c1) {
+		if _, proved := s.adaptive.connected[key]; sess.signal == "" && !proved && directFails(c0, c1) {
 			sess.signal = signalSymmetric
 		}
 		if sess.signal == "" && privateUnusable(c0, c1) {
@@ -290,6 +306,9 @@ func (s *Service) chooseRoute(sess *session, now time.Time) bool {
 			// eps[i] stands for client i and goes to the other client.
 			c1.connectTo, c0.connectTo = eps[0], eps[1]
 			sess.route = "relay"
+			if s.opts.Mode == relay.ModeAdaptive {
+				s.adaptive.leases[pairID(sess.cookie)] = key
+			}
 			return true
 		}
 		if s.opts.Mode == relay.ModeRelay {

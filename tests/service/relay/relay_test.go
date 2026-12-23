@@ -226,3 +226,34 @@ func TestReport(t *testing.T) {
 	rt.Mu.Unlock()
 	assert.Equal(t, 2, rep.Title("gmtest", "Test", "PC").PlayersOnline)
 }
+
+// TestActive: a lease is open but has no traffic time until both peers used
+// it, then reports its last datagram, and is gone once released.
+func TestActive(t *testing.T) {
+	rt, r, clk := setup(t, 2, func(c *relay.Config) { c.IdleTimeout = 20 * time.Second })
+	active := func(id string) (time.Time, bool) {
+		rt.Mu.Lock()
+		defer rt.Mu.Unlock()
+		return r.Active(id)
+	}
+	natA := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.PortDependent)
+	natB := nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.PortDependent)
+	eps, err := lease(t, rt, r, "", natA, natB)
+	require.NoError(t, err)
+	last, open := active("natneg:1")
+	require.True(t, open)
+	require.True(t, last.IsZero(), "no traffic yet")
+	_, open = active("natneg:2")
+	require.False(t, open)
+
+	clk.Advance(5 * time.Second)
+	exchange(t, natA.Console(), natB.Console(), eps[1], eps[0])
+	last, open = active("natneg:1")
+	require.True(t, open)
+	require.Equal(t, clk.Now(), last)
+
+	clk.Advance(20 * time.Second)
+	r.Tick()
+	_, open = active("natneg:1")
+	require.False(t, open, "released when idle")
+}

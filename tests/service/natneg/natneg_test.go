@@ -265,34 +265,6 @@ func negotiateTogether(t *testing.T, s *server, a, b *client) (nn.Packet, nn.Pac
 	return got[0], got[1]
 }
 
-// pingsToSource models the SDK client (Black Hawk Down 0x28f98): a
-// CONNECT_PING from any source becomes the peer endpoint the next pings go to.
-func pingsToSource(a, b *client, ca, cb nn.Packet) bool {
-	to := map[*client]netip.AddrPort{a: ca.Connect.Remote, b: cb.Connect.Remote}
-	got := map[*client]bool{}
-	for range 8 {
-		for _, c := range []*client{a, b} {
-			c.send(to[c], nn.Packet{Version: 2, Type: nn.ConnectPing, Connect: nn.ConnectBody{Remote: to[c]}})
-		}
-		deadline := time.Now().Add(150 * time.Millisecond)
-		for !(got[a] && got[b]) && time.Now().Before(deadline) {
-			for _, c := range []*client{a, b} {
-				pkt, err := c.c.Receive(10 * time.Millisecond)
-				if err != nil {
-					continue
-				}
-				if p, err := nn.Parse(pkt.Data); err == nil && p.Type == nn.ConnectPing && p.Cookie == c.cookie {
-					to[c], got[c] = pkt.From, true
-				}
-			}
-		}
-		if got[a] && got[b] {
-			return true
-		}
-	}
-	return false
-}
-
 func (s *server) isRelay(ap netip.AddrPort) bool {
 	return ap.Addr() == s.relay.Address && int(ap.Port()) >= s.relay.First && int(ap.Port()) <= s.relay.Last
 }
@@ -531,17 +503,15 @@ func TestAdaptiveRelaysSymmetricMapping(t *testing.T) {
 	require.True(t, pings(c, d, cc, cd))
 }
 
-// TestAdaptivePredictsFromFiltering: with every probe and natneg2 on the
-// second address, a symmetric NAT goes direct to a peer admitting new ports of
-// a contacted address, and is relayed to a port-restricted one.
-func TestAdaptivePredictsFromFiltering(t *testing.T) {
+// TestAdaptiveRelaysAnySymmetricMapping: with every probe and natneg2 on the
+// second address, a symmetric NAT is relayed whatever its peer's filtering reads.
+func TestAdaptiveRelaysAnySymmetricMapping(t *testing.T) {
 	s := start(t, config{mode: relay.ModeAdaptive, probes: true, secondMain: true})
 	a := newClient(t, nattest.New(t, "127.0.0.2", nattest.Symmetric, nattest.PortDependent), 0, 60)
 	b := newClient(t, nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.AddressDependent), 1, 60)
 	ca, cb := negotiateTogether(t, s, a, b)
-	require.False(t, s.isRelay(ca.Connect.Remote), "predicted to work: direct")
-	require.False(t, pings(a, b, ca, cb), "the symmetric side's pings come from a new port")
-	require.True(t, pingsToSource(a, b, ca, cb), "and connect once each answers the ping's source")
+	require.True(t, s.isRelay(ca.Connect.Remote), "an address-restricted peer: relayed too")
+	require.True(t, pings(a, b, ca, cb))
 
 	c := newClient(t, nattest.New(t, "127.0.0.5", nattest.Symmetric, nattest.PortDependent), 0, 61)
 	d := newClient(t, nattest.New(t, "127.0.0.6", nattest.EndpointIndependent, nattest.PortDependent), 1, 61)
@@ -553,6 +523,36 @@ func TestAdaptivePredictsFromFiltering(t *testing.T) {
 // TestAdaptiveSharedIPProbe: with natneg2 on the IP probe socket (production),
 // a port-restricted client answers that probe from a contacted endpoint, which
 // must not read as open filtering.
+// TestAdaptiveKeepsAWorkingRelay: a rematch after a relayed game that outlasted
+// the memory window is relayed again (SvR 2006, 2026-12-23), and goes
+// direct once the relay has been quiet for the window.
+func TestAdaptiveKeepsAWorkingRelay(t *testing.T) {
+	const memory = 600 * time.Millisecond
+	s := start(t, config{mode: relay.ModeAdaptive, skipERT: true,
+		edit: func(o *natneg.Options) { o.AdaptiveMemory = memory }})
+	natA := nattest.New(t, "127.0.0.2", nattest.EndpointIndependent, nattest.PortDependent)
+	natB := nattest.New(t, "127.0.0.3", nattest.EndpointIndependent, nattest.PortDependent)
+	a, b := newClient(t, natA, 0, 110), newClient(t, natB, 1, 110)
+	ca, _ := negotiate(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote))
+	a, b = newClient(t, natA, 0, 111), newClient(t, natB, 1, 111)
+	ca, cb := negotiate(t, s, a, b)
+	require.True(t, s.isRelay(ca.Connect.Remote), "a retry is relayed")
+
+	for end := time.Now().Add(2 * memory); time.Now().Before(end); { // the game outlasts the window
+		require.True(t, pings(a, b, ca, cb))
+	}
+	a2, b2 := newClient(t, natA, 0, 112), newClient(t, natB, 1, 112)
+	ca2, cb2 := negotiate(t, s, a2, b2)
+	require.True(t, s.isRelay(ca2.Connect.Remote), "the rematch stays on the relay")
+	require.True(t, s.isRelay(cb2.Connect.Remote))
+
+	time.Sleep(2 * memory)
+	a, b = newClient(t, natA, 0, 113), newClient(t, natB, 1, 113)
+	ca, _ = negotiate(t, s, a, b)
+	require.False(t, s.isRelay(ca.Connect.Remote), "the relay went quiet: no signal")
+}
+
 // TestAdaptiveRelaysUnusablePrivates: a shared public IP with unusable private
 // addresses is relayed; distinct LAN ones go direct (docs/services/natneg.md#one-public-address).
 func TestAdaptiveRelaysUnusablePrivates(t *testing.T) {

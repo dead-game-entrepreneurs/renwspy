@@ -33,6 +33,44 @@ func TestAdaptiveMemory(t *testing.T) {
 	assert.Empty(t, m.cookies)
 }
 
+// TestRelayedTraffic: a lease's traffic keeps its pair relayed for the memory
+// window after the last datagram, not after the handoff.
+func TestRelayedTraffic(t *testing.T) {
+	m := newAdaptiveMemory()
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	keep := 10 * time.Minute
+	key := newPairKey(netip.MustParseAddr("203.0.113.2"), netip.MustParseAddr("198.51.100.1"))
+	m.attempt(now, key, 10)
+	m.leases["natneg:10"] = key
+	var last time.Time
+	open := true
+	active := func(id string) (time.Time, bool) { return last, open && id == "natneg:10" }
+
+	m.relayedTraffic(now, keep, active)
+	assert.Equal(t, signalRetry, m.signal(key), "no traffic yet")
+	last = now.Add(11 * time.Minute) // a long game
+	m.relayedTraffic(last, keep, active)
+	m.expire(last, keep)
+	assert.Equal(t, signalRelayed, m.signal(key), "the handoff aged out, the traffic did not")
+
+	open = false
+	m.relayedTraffic(last.Add(time.Minute), keep, active)
+	assert.Empty(t, m.leases, "an ended lease is forgotten")
+	m.expire(last.Add(9*time.Minute), keep)
+	assert.Equal(t, signalRelayed, m.signal(key))
+	m.expire(last.Add(10*time.Minute), keep)
+	assert.Empty(t, m.signal(key))
+
+	// An open lease idle past the window does not bring the pair back.
+	m.leases["natneg:10"], open = key, true
+	m.relayedTraffic(last.Add(10*time.Minute), keep, active)
+	assert.Empty(t, m.signal(key))
+	m.attempt(now, key, 11)
+	m.report(now, 11, reportPingTimeout)
+	m.relayed[key] = now
+	assert.Equal(t, signalReport, m.signal(key), "a reported failure still names itself")
+}
+
 func TestSymmetricMappingNeedsTwoServerSockets(t *testing.T) {
 	d1, d2 := &driver{}, &driver{}
 	c := &client{inits: []addrInfo{

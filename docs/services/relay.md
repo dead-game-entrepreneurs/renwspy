@@ -53,7 +53,7 @@ pings and game traffic go through the relay, opaquely.
 | Lease | Natneg sends a pair its first CONNECTs | Two ports leased, info `relay lease opened` |
 | Learn | A peer's first datagram on its port | Path recorded; info `relay lease confirmed` once both peers have sent |
 | Forward | Every accepted datagram | Sent from the sender's port to the recipient's path, or held |
-| Sweep | Every second (`Run`) | Drops held datagrams older than 5 s, ends unused and idle leases (info `relay lease released`, with `reason`, `packets`, `dropped`) |
+| Sweep | Every second (`Run`) | Drops held datagrams older than 5 s, ends unused and idle leases (info `relay lease released`, with `reason`, `packets`, `packets_from` per peer, `dropped`) |
 
 ## Modes
 
@@ -151,7 +151,8 @@ until its context ends, then closes the sockets and forgets the leases.
 
 - **Info:** `relay listening`, `relay lease opened` (pair, game, ports,
   peers' IPs), `relay lease confirmed` (both paths), `relay lease released`
-  (reason `idle` or `unused`, packets, dropped).
+  (reason `idle` or `unused`, packets, `packets_from`: datagrams each peer
+  sent, dropped).
 - **Warn:** `relay capacity exhausted`.
 - **Debug:** `relay packet dropped` (reason `too-large`, `no-lease`,
   `unknown-source`, `rate-limit`), `relay packet held`, `relay path learned`,
