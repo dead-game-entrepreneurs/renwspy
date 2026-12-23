@@ -4,6 +4,7 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -23,8 +24,54 @@ type Route struct {
 
 // Mux is the web listener's handler.
 type Mux struct {
-	routes []Route
-	log    *slog.Logger
+	routes  []Route
+	log     *slog.Logger
+	aliases []DomainAlias
+}
+
+// DomainAlias makes hosts under From route as the same names under To
+// (motd.renwspy.com as motd.gamespy.com; docs/services/web.md#domain-aliases).
+type DomainAlias struct{ From, To string }
+
+// DefaultDomainAliases is RENWSPY_WEB_DOMAIN_ALIASES' default: the name
+// renwspy-client and patched executables put in place of gamespy.com.
+const DefaultDomainAliases = "renwspy.com=gamespy.com"
+
+// ParseDomainAliases reads "from=to" pairs separated by commas; "off" is none.
+func ParseDomainAliases(v string) ([]DomainAlias, error) {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.EqualFold(v, "off") {
+		return nil, nil
+	}
+	var out []DomainAlias
+	for part := range strings.SplitSeq(v, ",") {
+		from, to, ok := strings.Cut(strings.ToLower(strings.TrimSpace(part)), "=")
+		from, to = strings.Trim(strings.TrimSpace(from), "."), strings.Trim(strings.TrimSpace(to), ".")
+		if !ok || !strings.Contains(from, ".") || !strings.Contains(to, ".") || from == to {
+			return nil, fmt.Errorf("want from=to domain pairs, not %q", part)
+		}
+		out = append(out, DomainAlias{From: from, To: to})
+	}
+	return out, nil
+}
+
+// Alias adds domain aliases to m and returns it.
+func (m *Mux) Alias(aliases ...DomainAlias) *Mux {
+	m.aliases = append(m.aliases, aliases...)
+	return m
+}
+
+// Canonical is host with the first matching alias applied.
+func (m *Mux) Canonical(host string) string {
+	for _, a := range m.aliases {
+		if host == a.From {
+			return a.To
+		}
+		if rest, ok := strings.CutSuffix(host, "."+a.From); ok {
+			return rest + "." + a.To
+		}
+	}
+	return host
 }
 
 // NewMux returns a mux over routes; for a host, the longest matching prefix
@@ -85,7 +132,7 @@ func (m *Mux) match(host, path string) (Route, bool) {
 
 func (m *Mux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	host := RequestHost(r)
-	rt, ok := m.match(host, r.URL.Path)
+	rt, ok := m.match(m.Canonical(host), r.URL.Path)
 	m.log.Debug("web request", "ip", ClientIP(r), "method", r.Method, "host", host, "path", r.URL.Path, "route", rt.Name)
 	if !ok {
 		http.NotFound(w, r)

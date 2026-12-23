@@ -261,7 +261,7 @@ func TestAdminAPI(t *testing.T) {
 	r := start(t, "RENWSPY_ADMIN_TOKEN_FILE", path)
 	code, doc := capabilities(r, "RENWSPY_HTTP_PORT")
 	require.Equal(t, http.StatusOK, code)
-	require.Equal(t, []string{"blkhwkdnps2", "blkhwkdntsps2", "mkarmpalps2", "mkarmps2", "mkdeceppalps2", "mkdeceptionps2"}, slugs(doc))
+	require.Equal(t, []string{"blkhwkdnps2", "blkhwkdntsps2", "mkarmpalps2", "mkarmps2", "mkdeceppalps2", "mkdeceptionps2", "thps6pc"}, slugs(doc))
 	if os.Getenv("RENWSPY_TEST_LOG") != "" {
 		b, _ := json.MarshalIndent(doc, "", "  ")
 		t.Log(string(b))
@@ -269,7 +269,8 @@ func TestAdminAPI(t *testing.T) {
 	code, _ = capabilities(r, "RENWSPY_WEB_PORT")
 	require.NotEqual(t, http.StatusOK, code, "never on the web services listener")
 
-	off := start(t, "RENWSPY_ADMIN_TOKEN_FILE", path, "RENWSPY_MKA_STATS", "false", "RENWSPY_BHD_NEWS", "false")
+	off := start(t, "RENWSPY_ADMIN_TOKEN_FILE", path, "RENWSPY_MKA_STATS", "false", "RENWSPY_BHD_NEWS", "false",
+		"RENWSPY_THUG2_MOTD", "false")
 	_, doc = capabilities(off, "RENWSPY_HTTP_PORT")
 	require.Equal(t, []string{"mkdeceppalps2", "mkdeceptionps2"}, slugs(doc), "switched-off games are not listed")
 	off = start(t, "RENWSPY_ADMIN_TOKEN_FILE", path, "RENWSPY_SERVICES", "qr,sb")

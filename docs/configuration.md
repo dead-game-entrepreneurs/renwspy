@@ -88,6 +88,8 @@ and none without the `web` service.
 | `RENWSPY_WEB_PS3_PROFILE_ID` | 0 (refuse) | Profile `LoginPs3Cert` signs in |
 | `RENWSPY_WEB_SAKE_MAX_FILE` | 16 MiB | SAKE upload limit |
 | `RENWSPY_WEB_GSA_PRODUCT_ID`, `RENWSPY_WEB_GSA_STATIC_DIR` | 60, unset | GameSpy Arcade product and download files |
+| `RENWSPY_WEB_DOMAIN_ALIASES` | `renwspy.com=gamespy.com` | Domains routed as other domains, `from=to` pairs separated by commas, `off` for none ([domain aliases](services/web.md#domain-aliases)) |
+| `RENWSPY_THUG2_MOTD` | `true` | Tony Hawk's Underground 2's `motd.dat`, which the game needs to go online: the newest post stored with `renwspy-news` or the [admin API](admin-api.md), or a built-in welcome ([thps6pc](games/thps6pc/README.md)) |
 | `RENWSPY_BF2142_STATS`, `RENWSPY_BF2142_STATS_POLL` | `true`, `30s` | BF2142 stats site and snapshot processing |
 | `RENWSPY_BHD_NEWS` | `true` | Black Hawk Down ANNOUNCEMENTS, from messages stored with `renwspy-news` or the [admin API](admin-api.md) (a built-in welcome when a game has none; [announcements.md](games/blkhwkdnps2/announcements.md)) |
 | `RENWSPY_BHD_STATS` | `true` | Black Hawk Down leaderboards, rank slots and snapshot processing ([leaderboards.md](games/blkhwkdnps2/leaderboards.md)) |

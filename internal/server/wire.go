@@ -28,6 +28,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/smackdn2ps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/sniperelpc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/srow2pc"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/thps6pc"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
@@ -632,6 +633,13 @@ func (p *process) wireWeb(w *wiring) error {
 			return err
 		}
 	}
+	if w.set.boolean("RENWSPY_THUG2_MOTD", true) {
+		extra = append(extra, web.Route{Name: "thps6pc-motd", Hosts: web.MOTDHosts, Prefixes: thps6pc.Paths,
+			Handler: thps6pc.NewMOTD(rt.Log, p.o.Store)})
+		if err := p.adminNews(thps6pc.NewsFeatures(p.o.Store)); err != nil {
+			return err
+		}
+	}
 	if w.set.boolean("RENWSPY_BHD_STATS", true) {
 		for _, site := range blkhwkdnps2.Sites {
 			statsPages[site.Path] = blkhwkdnps2.NewLeaderboard(rt.Log, p.o.Store, site)
@@ -704,11 +712,15 @@ func (p *process) wireWeb(w *wiring) error {
 			bfstats.ProcessorOptions{PollInterval: w.set.duration("RENWSPY_BF2142_STATS_POLL", 0)})
 		p.task("bf2142 stats", proc.Run)
 	}
+	aliases, err := web.ParseDomainAliases(w.set.str("RENWSPY_WEB_DOMAIN_ALIASES", web.DefaultDomainAliases))
+	if err != nil {
+		return fmt.Errorf("RENWSPY_WEB_DOMAIN_ALIASES: %w", err)
+	}
 	ln, err := p.listenTCP(rt.Log, "web", cfg.WebBind, cfg.WebPort)
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: web.NewMux(rt.Log, web.DefaultRoutes(h)...), ReadHeaderTimeout: 10 * time.Second,
+	srv := &http.Server{Handler: web.NewMux(rt.Log, web.DefaultRoutes(h)...).Alias(aliases...), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: time.Minute, WriteTimeout: time.Minute}
 	p.task("web", func(ctx context.Context) error {
 		stop := context.AfterFunc(ctx, func() { srv.Close() })

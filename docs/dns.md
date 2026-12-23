@@ -31,5 +31,11 @@ a retail test).
 | `bf2142-pc.fesl.ea.com` | FESL for Battlefield 2142 (TCP 18300) |
 | `ut2004master1.epicgames.com`, `ut2004master2.epicgames.com` (UT2004), `ut2003master1.epicgames.com` (UT2003) | UT master (TCP 28902) |
 
+PC players using renwspy-client, or an executable patched for renwspy, need
+no DNS change: the client puts `renwspy.com` in place of `gamespy.com`, and
+`*.renwspy.com` already points at the server. Their web requests then name
+`*.renwspy.com`, which the web services route as the `gamespy.com` names
+([domain aliases](services/web.md#domain-aliases)).
+
 Platform checks that come before GameSpy (the PS2's DNAS, for example) are
 not part of renwspy.

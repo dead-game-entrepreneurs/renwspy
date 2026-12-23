@@ -70,6 +70,9 @@ candidate). Record results there, with the game, disc or build, and date.
   bests; rank is board position; `pid=` windows centre on the player and
   `score=` windows hold the run of equal totals with a neighbour each side;
   replies may exceed `rows` for long ties
+- [Tony Hawk's Underground 2 (PC)](games/thps6pc/README.md#retail-tests):
+  that the served `motd.dat` is accepted and shown and the game goes on to
+  GP login and the Beenox lobby; that the text shows on one line
 - [TOCA Race Driver 3](games/rdriver3ps2/README.md#retail-tests): the
   empty leaderboard screens, the lobby's ratings, the rating record's header
   and tail, and the cause of "could not access this session" when hosting

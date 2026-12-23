@@ -49,12 +49,25 @@ comments in gsa-motd-web `index.js`). A `*.` pattern matches any subdomain
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | the same prefixes, `/blkhwkdnps2/bhd_score2.asp`, `/blkhwkdntsps2/bhdts_score2.asp`, `/smackdn2ps2/web/TR_201.asp`, `TR_202.asp` and `TR_203.asp` ([smackdn2ps2](../games/smackdn2ps2/README.md#rankings)), `/mclub3ps2/customgamequery.asp` and `clanquery.asp` ([mclub3ps2](../games/mclub3ps2/README.md)), `/sniperelpc/score.asp` and `mission.asp` ([sniperelpc](../games/sniperelpc/README.md)) (on the MOTD hosts too) | `gamestats` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkarmps2/`, `/mkarmpalps2/` | Mortal Kombat: Armageddon's site ([mkarmps2](../games/mkarmps2/README.md#stats-site)), through `Handlers.Extra` |
 | `gamestats.gamespy.com`, `*.gamestats.gamespy.com` | `/mkdeceptionps2/`, `/mkdeceppalps2/` | Mortal Kombat: Deception's site ([mkdeceptionps2](../games/mkdeceptionps2/README.md#stats-site)), through `Handlers.Extra` |
+| MOTD hosts | `/motd.dat`, `/testmotd.dat` | Tony Hawk's Underground 2's message of the day ([thps6pc](../games/thps6pc/README.md)), a game route added through `Handlers.Extra` |
 | MOTD hosts | everything else (`/motd/`, `/software/`, `/users/`, `/aunit1.asp`, `/bundle.asp`, `/`) | `gsa` |
 | `stella.prod.gamespy.com` | all | BF2142 stella |
 | `conntest.nintendowifi.net` | all (GET, HEAD) | Nintendo Wi-Fi Connection test ([nas](nas.md#connection-test)) |
 | `www.novalogic.com`, `novalogic.com` | `/rebellion/...` | Black Hawk Down news ([announcements](../games/blkhwkdnps2/announcements.md)), a game route added through `Handlers.Extra` |
 
 Anything else answers 404. DNS for these names must point at the proxy.
+
+### Domain aliases
+
+renwspy-client and executables patched for renwspy put `renwspy.com` in
+place of `gamespy.com` in every URL (the name has the same length), so their
+`Host` header is, for example, `motd.renwspy.com`. The mux routes a host
+under an alias domain as the same name under its target:
+`RENWSPY_WEB_DOMAIN_ALIASES` (default `renwspy.com=gamespy.com`, `off` for
+none) takes comma-separated `from=to` pairs. The bare alias domain routes
+as the bare target (`renwspy.com` as `gamespy.com`, which has no route). The
+reverse proxy must forward the alias names too
+([web-nginx.conf](web-nginx.conf)). Handlers see the original `Host`.
 [web-nginx.conf](web-nginx.conf) is a sample server block. The client
 address is the peer's, or `X-Real-IP` / the last `X-Forwarded-For` entry
 when the peer is a loopback proxy (`web.ClientIP`).
