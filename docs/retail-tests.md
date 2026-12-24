@@ -26,7 +26,8 @@ candidate). Record results there, with the game, disc or build, and date.
   and 34); whether SvR 2006 joins work with the host listed first (also from two
   consoles behind one IP),
   and whether its lobby list shows `numwaiting`; whether consoles accept
-  the generated `X<ip>X|0` username
+  the generated `X<ip>X|0` username; whether GameSpy Arcade recovers from a
+  `711` for `REGISTERNICK`
 - [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [NAS](services/nas.md#retail-tests): that a DS takes the Wii-signed chain
   over SSL 3.0, the reply format, the token's length and GP's `\lc\2\`

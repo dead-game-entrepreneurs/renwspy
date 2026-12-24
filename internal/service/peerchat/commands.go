@@ -119,13 +119,21 @@ func handleCrypt(_ context.Context, so *Service, u *user, f []string) {
 
 func handleNick(_ context.Context, so *Service, u *user, f []string) {
 	nick := strings.TrimPrefix(f[1], ":")
+	u.wantsLoginNick = false
 	if nick == "*" {
 		if u.uniquenick == "" {
+			u.wantsLoginNick = true
 			so.numeric(u, 709, "", "No uniquenick registered", true)
 			return
 		}
 		nick = u.loginNick()
 	}
+	so.takeNick(u, nick)
+}
+
+// takeNick gives u nick if it is valid and free: announced after
+// registration, otherwise it may complete registration.
+func (so *Service) takeNick(u *user, nick string) {
 	if !peerchat.ValidNick(nick) {
 		so.numeric(u, 432, nick, "Erroneous nickname", true)
 		return
@@ -160,11 +168,13 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 var partnerSuffixes = map[int]string{7: "-thq"}
 
 // loginNick is the nick NICK * takes: GameSpy's namespaces get "-gs".
-func (u *user) loginNick() string {
-	if u.namespaceID <= 1 {
-		return u.uniquenick + "-gs"
+func (u *user) loginNick() string { return loginNick(u.uniquenick, u.namespaceID) }
+
+func loginNick(uniquenick string, namespaceID int) string {
+	if namespaceID <= 1 {
+		return uniquenick + "-gs"
 	}
-	return u.uniquenick + partnerSuffixes[u.namespaceID]
+	return uniquenick + partnerSuffixes[namespaceID]
 }
 
 // handleUser also accepts the empty username and realname of a plain
@@ -338,6 +348,17 @@ func (so *Service) operCheck(ctx context.Context, u *user) {
 
 func handleRegisterNick(ctx context.Context, so *Service, u *user, f []string) {
 	namespace, uniquenick := atoi(f[1]), f[2]
+	// Namespace 0 has no uniquenicks: storing one there would clear the
+	// profile's own.
+	if namespace <= 0 {
+		so.numeric(u, 711, "", `0 \`, true)
+		return
+	}
+	// A login nick the nick rules refuse could not complete registration.
+	if u.wantsLoginNick && u.nick == "" && !peerchat.ValidNick(loginNick(uniquenick, namespace)) {
+		so.numeric(u, 711, "", `0 \`, true)
+		return
+	}
 	var err error = errNoAccounts
 	if so.deps.Accounts != nil && u.profileID != 0 {
 		var ok bool
@@ -354,6 +375,10 @@ func handleRegisterNick(ctx context.Context, so *Service, u *user, f []string) {
 	}
 	u.uniquenick, u.namespaceID = uniquenick, namespace
 	u.s.Log.Info("peerchat uniquenick registered", "uniquenick", uniquenick, "namespaceid", namespace)
+	// A client whose NICK * got 709 waits here for 001 (docs/services/peerchat.md#registration).
+	if u.wantsLoginNick && u.nick == "" {
+		so.takeNick(u, u.loginNick())
+	}
 }
 
 type staticError string

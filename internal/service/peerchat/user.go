@@ -71,6 +71,7 @@ type user struct {
 	modes                    int
 	oper                     int
 	registered               bool
+	wantsLoginNick           bool // the last NICK was a NICK * answered 709
 	out                      *peerchat.Cipher
 	keys                     *keyStore
 	channels                 map[*channel]bool

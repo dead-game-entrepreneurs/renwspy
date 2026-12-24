@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,9 +22,12 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/tests/support/servicetest"
 )
 
-// fakeAccounts knows profiles by uniquenick; the password is "secret" or
-// its MD5 hex.
-type fakeAccounts struct{ profiles map[string]pc.Profile }
+// fakeAccounts knows profiles by uniquenick, or by nick for one without; the
+// password is "secret" or its MD5 hex.
+type fakeAccounts struct {
+	profiles   map[string]pc.Profile
+	registered atomic.Int32 // RegisterUniquenick calls
+}
 
 func (f *fakeAccounts) check(uniquenick, password string) (pc.Profile, error) {
 	sum := md5.Sum([]byte("secret"))
@@ -53,6 +57,7 @@ func (f *fakeAccounts) LoginPreAuth(_ context.Context, token, challenge string) 
 }
 
 func (f *fakeAccounts) RegisterUniquenick(_ context.Context, _, _ int, uniquenick string) error {
+	f.registered.Add(1)
 	if uniquenick == "Taken" {
 		return errors.New("uniquenick taken")
 	}
@@ -80,6 +85,7 @@ func startWith(t *testing.T, opts pc.Options, edit func(*pc.Deps)) *server {
 		"admin":    {UserID: 1, ProfileID: 100, Uniquenick: "Admin"},
 		"tester":   {UserID: 2, ProfileID: 200, Uniquenick: "Tester"},
 		"wrestler": {UserID: 3, ProfileID: 300, Uniquenick: "Wrestler", NamespaceID: 7},
+		"newbie":   {UserID: 4, ProfileID: 400, NamespaceID: 1},
 	}}
 	require.NoError(t, store.SetPeerchatOper(context.Background(), 100, (1<<3)|(1<<7)|(1<<9)))
 	deps := pc.Deps{Accounts: accounts}
@@ -225,6 +231,179 @@ func TestRegistration(t *testing.T) {
 
 	c.send("QUIT :gone home")
 	c.expect("ERROR: Closing Link: s (gone home)")
+}
+
+func TestRegisterNick(t *testing.T) {
+	s := start(t, pc.Options{})
+
+	// GameSpy Arcade's first chat login with a profile that has no uniquenick.
+	c := s.dial(t)
+	c.send("LOGIN 1 * secret :Newbie@mailbox")
+	c.expect(":s 707 * 4 400")
+	c.send("USER newbie 127.0.0.1 s :realname")
+	c.send("NICK *")
+	c.expect(":s 709 * :No uniquenick registered")
+	c.send("REGISTERNICK 1 Newbie ")
+	c.expect(
+		":s 001 Newbie-gs :Welcome to the Matrix Newbie-gs",
+		":s 002 Newbie-gs :Your host is Matrix, running version 1.0",
+		":s 003 Newbie-gs :This server was created Fri Oct 19 1979 at 21:50:00 PDT",
+		":s 004 Newbie-gs s 1.0 iq biklmnopqustvhe",
+		":s 375 Newbie-gs :- (M) Message of the day - ",
+		":s 372 Newbie-gs :- Welcome to GameSpy",
+		":s 376 Newbie-gs :End of MOTD command",
+		":s 377 Newbie-gs :Your backend ID is 1",
+	)
+	c.send("PING :once")
+	c.expect(":s PONG s :once")
+	c.send("QUIT :done")
+	c.expect("ERROR: Closing Link: s (done)")
+
+	// Before USER, the welcome waits for USER. As for NICK *, a guest on the
+	// nick is disconnected.
+	d, squatter := s.dial(t), s.dial(t)
+	squatter.register("Newbie-gs")
+	d.send("LOGIN 1 * secret :Newbie@mailbox")
+	d.expect(":s 707 * 4 400")
+	d.send("NICK *")
+	d.expect(":s 709 * :No uniquenick registered")
+	d.send("REGISTERNICK 1 Newbie")
+	squatter.expect("ERROR: Closing Link: s (Duplicate Login)")
+	d.send("PING :wait")
+	d.expect(":s PONG s :wait")
+	d.send("USER newbie 127.0.0.1 s :realname")
+	d.expect(":s 001 Newbie-gs :Welcome to the Matrix Newbie-gs")
+	d.until(" 377 ")
+
+	// A nick sent before USER is kept.
+	k := s.dial(t)
+	k.send("LOGIN 1 * secret :Newbie@mailbox")
+	k.expect(":s 707 * 4 400")
+	k.send("NICK Keeper")
+	k.send("REGISTERNICK 1 Rookie")
+	k.send("USER keeper 127.0.0.1 s :realname")
+	k.expect(":s 001 Keeper :Welcome to the Matrix Keeper")
+	k.until(" 377 ")
+
+	// A registered user keeps its nick; NICK * then takes the new uniquenick.
+	r := s.dial(t)
+	r.register("Plain")
+	r.send("LOGIN 1 Tester secret")
+	r.expect(":s 707 Plain 2 200")
+	r.send("REGISTERNICK 1 Champ")
+	r.send("PING :quiet")
+	r.expect(":s PONG s :quiet")
+	r.send("NICK *")
+	r.expect(":Plain!plain@* NICK :Champ-gs")
+
+	// Failures answer 711 and leave the user unregistered.
+	f := s.dial(t)
+	f.send("REGISTERNICK 1 Nobody")
+	f.expect(`:s 711 * :0 \`)
+	f.send("LOGIN 1 * secret :Newbie@mailbox")
+	f.expect(":s 707 * 4 400")
+	f.send("REGISTERNICK 1 Taken")
+	f.expect(`:s 711 * :0 \`)
+	f.send("USER newbie 127.0.0.1 s :realname")
+	f.send("NICK *")
+	f.expect(":s 709 * :No uniquenick registered")
+
+	// Partner namespaces get their own login nick.
+	p := s.dial(t)
+	p.send("LOGIN 7 * secret :Newbie@mailbox")
+	p.expect(":s 707 * 4 400")
+	p.send("USER newbie 127.0.0.1 s :realname")
+	p.send("NICK *")
+	p.expect(":s 709 * :No uniquenick registered")
+	p.send("REGISTERNICK 7 Grappler")
+	p.expect(":s 001 Grappler-thq :Welcome to the Matrix Grappler-thq")
+	p.until(" 377 ")
+	// Later ones only set the uniquenick.
+	p.send("REGISTERNICK 7 Bruiser")
+	p.send("PING :kept")
+	p.expect(":s PONG s :kept")
+}
+
+func TestRegisterNickNotWaiting(t *testing.T) {
+	s := start(t, pc.Options{})
+	login := func() *client {
+		c := s.dial(t)
+		c.send("LOGIN 1 * secret :Newbie@mailbox")
+		c.expect(":s 707 * 4 400")
+		c.send("USER newbie 127.0.0.1 s :realname")
+		return c
+	}
+
+	// Without a NICK * first, the client still picks its own nick.
+	c := login()
+	c.send("REGISTERNICK 1 Newbie")
+	c.send("PING :quiet")
+	c.expect(":s PONG s :quiet")
+	c.send("NICK Chosen")
+	c.expect(":s 001 Chosen :Welcome to the Matrix Chosen")
+
+	// A NICK after the 709, even a refused one, is a choice too.
+	d := login()
+	d.send("NICK *")
+	d.expect(":s 709 * :No uniquenick registered")
+	d.send("NICK #bad")
+	d.expect(":s 432 * #bad :Erroneous nickname")
+	d.send("REGISTERNICK 1 Rookie")
+	d.send("PING :quiet")
+	d.expect(":s PONG s :quiet")
+	// So its uniquenick need not make a valid login nick.
+	d.send("REGISTERNICK 1 =Clan=")
+	d.send("PING :quiet")
+	d.expect(":s PONG s :quiet")
+}
+
+func TestRegisterNickRefusals(t *testing.T) {
+	var accounts *fakeAccounts
+	s := startWith(t, pc.Options{}, func(d *pc.Deps) { accounts = d.Accounts.(*fakeAccounts) })
+	admin := s.dial(t)
+	admin.register("Admin-gs")
+	c := s.dial(t)
+	c.send("LOGIN 1 * secret :Newbie@mailbox")
+	c.expect(":s 707 * 4 400")
+	c.send("USER newbie 127.0.0.1 s :realname")
+	c.send("NICK *")
+	c.expect(":s 709 * :No uniquenick registered")
+
+	// No uniquenicks below namespace 1: nobody is disconnected and nothing
+	// is stored.
+	for _, ns := range []string{"0", "-1", "x"} {
+		c.send("REGISTERNICK " + ns + " Admin")
+		c.expect(`:s 711 * :0 \`)
+	}
+	c.send("REGISTERNICK 0 #lobby")
+	c.expect(`:s 711 * :0 \`)
+	assert.Zero(t, accounts.registered.Load())
+	admin.send("PING :alive")
+	admin.expect(":s PONG s :alive")
+	c.send("NICK *")
+	c.expect(":s 709 * :No uniquenick registered")
+
+	// A login nick that fails the nick rules is not stored either; another
+	// try can still succeed.
+	c.send("REGISTERNICK 1 =Clan=")
+	c.expect(`:s 711 * :0 \`)
+	assert.Zero(t, accounts.registered.Load())
+	c.send("NICK *")
+	c.expect(":s 709 * :No uniquenick registered")
+	c.send("REGISTERNICK 1 Clan")
+	c.expect(":s 001 Clan-gs :Welcome to the Matrix Clan-gs")
+
+	// A client with its own nick may store such a uniquenick.
+	r := s.dial(t)
+	r.register("Plain")
+	r.send("LOGIN 1 * secret :Newbie@mailbox")
+	r.expect(":s 707 Plain 4 400")
+	r.send("NICK *")
+	r.expect(":s 709 Plain :No uniquenick registered")
+	r.send("REGISTERNICK 1 =Clan=")
+	r.send("PING :quiet")
+	r.expect(":s PONG s :quiet")
+	assert.EqualValues(t, 2, accounts.registered.Load())
 }
 
 // A plain chatConnect (SvR 2005) sends USER without a username or realname
