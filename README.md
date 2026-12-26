@@ -93,6 +93,7 @@ port 80: add [docs/services/web-nginx.conf](docs/services/web-nginx.conf) to it.
 | QR (server reporting) | | 27900 |
 | Server browsing | 28900, 28910 | |
 | NAT negotiation | | 27901, 27902 |
+| RT address lookup (Infected, PSP) | | 10070 |
 | GP and search | 29900, 29901 | |
 | gstats | 29920 | |
 | CD key | | 29910 |

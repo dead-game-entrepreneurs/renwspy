@@ -44,6 +44,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/qr"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/registry"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/relay"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/rtnat"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/sb"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/search"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/snapstats"
@@ -98,6 +99,7 @@ func (p *process) wire(ctx context.Context) error {
 	}{
 		{app.ServiceQR, p.wireMaster},
 		{app.ServiceNatNeg, p.wireNatNeg},
+		{app.ServiceRTNAT, p.wireRTNAT},
 		{app.ServiceGP, p.wirePresence},
 		{app.ServiceGStats, p.wireGStats},
 		{app.ServiceCDKey, p.wireCDKey},
@@ -411,6 +413,18 @@ func (p *process) wireCDKey(w *wiring) error {
 	rt := p.newRuntime("cdkey")
 	c := cdkey.New(rt, cdkey.Deps{Store: p.o.Store}, cdkey.Options{Enforce: w.set.boolean("RENWSPY_CDKEY_ENFORCE", false)})
 	_, err := p.serveUDP(rt, "cdkey", cfg.BindIP, cfg.PortOf["RENWSPY_CDKEY_PORT"], c.Handle)
+	return err
+}
+
+// wireRTNAT runs the RT library's public address lookup.
+func (p *process) wireRTNAT(*wiring) error {
+	cfg := p.o.Config
+	if !cfg.Enabled[app.ServiceRTNAT] {
+		return nil
+	}
+	rt := p.newRuntime("rtnat")
+	s := rtnat.New(rt)
+	_, err := p.serveUDP(rt, s.Name(), cfg.BindIP, cfg.PortOf["RENWSPY_RTNAT_PORT"], s.Handle)
 	return err
 }
 

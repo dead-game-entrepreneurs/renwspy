@@ -123,6 +123,15 @@ func TestServerServesEveryService(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []byte{0xfe, 0xfd, 0x09, 0, 0, 0, 0}, buf[:n])
 
+	// The RT address lookup answers with this socket's IPv4 address and port.
+	nat := servicetest.Dial(t, "udp4", r.addr("RENWSPY_RTNAT_PORT"))
+	_, err = nat.Write([]byte{0, 0, 0xe4, 0})
+	require.NoError(t, err)
+	n, err = nat.Read(buf)
+	require.NoError(t, err)
+	local := nat.LocalAddr().(*net.UDPAddr)
+	assert.Equal(t, []byte{127, 0, 0, 1, byte(local.Port >> 8), byte(local.Port)}, buf[:n])
+
 	// GP greets with a login challenge.
 	gp := servicetest.Dial(t, "tcp4", r.addr("RENWSPY_GP_PORT"))
 	var greeting []byte
