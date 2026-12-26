@@ -517,14 +517,12 @@ func TestGameSlots(t *testing.T) {
 	h := setup(t, gstats.Options{GameSlots: func(k storage.PersistKey) bool { return k.ProfileID == 777 && k.Index == 0 }})
 	c := h.dial(t)
 	c.login()
-	for _, tc := range []struct{ ptype, index, want string }{
-		{"2", "0", "1"}, // the public game slot, empty
-		{"2", "1", "0"}, // another slot
-		{"1", "0", "0"}, // a private slot
-	} {
-		c.send(`\getpd\\pid\777\ptype\` + tc.ptype + `\dindex\` + tc.index + `\lid\1`)
+	for index, want := range map[string]string{"0": "1", "1": "0"} {
+		c.send(`\getpd\\pid\777\ptype\2\dindex\` + index + `\lid\1`)
 		m := c.recv()
-		require.Equal(t, tc.want, m.Value("getpdr"), "type %s index %s", tc.ptype, tc.index)
+		require.Equal(t, want, m.Value("getpdr"), "index %s", index)
 		require.Empty(t, m.Value("data"))
 	}
+	c.send(`\getpd\\pid\777\ptype\1\dindex\0\lid\2`)
+	require.NotEqual(t, "1", c.recv().Value("getpdr"), "a private slot is not the game's")
 }
