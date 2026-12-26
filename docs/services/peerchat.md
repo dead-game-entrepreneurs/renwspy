@@ -425,7 +425,8 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
 - Group rooms' user counts fill server lists' `numwaiting`
   ([group rooms](#group-rooms)); upstream never filled it.
 - `NICK *` adds `-gs` only for GameSpy's namespaces, `-thq` for THQ's and
-  `-wtc` for Squad Command's ([login nicks](#login-nicks)); upstream added `-gs` for every namespace.
+  `-wtc` for Squad Command's ([login nicks](#login-nicks)); upstream added
+  `-gs` for every namespace.
 
 ## Retail tests
 

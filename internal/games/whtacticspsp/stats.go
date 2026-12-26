@@ -166,9 +166,8 @@ func (rl Rules) Verify(ctx context.Context, r snapstats.Round) (snapstats.Verdic
 	return snapstats.Verified, nil
 }
 
-// Add adds a match's changes to a player's totals. Of several reports of one
-// match the last to complete counts: a host who quits reports a win of its own
-// before the players it left report theirs.
+// Add adds a match's changes to a player's totals. Of a match's reports the
+// last to complete counts (docs/games/whtacticspsp/README.md#results).
 func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (json.RawMessage, error) {
 	page, err := DecodePage(old)
 	if err != nil {

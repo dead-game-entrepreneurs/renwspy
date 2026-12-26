@@ -1,6 +1,5 @@
-// Package whtacticspsp is Warhammer 40,000: Squad Command (PSP): player
-// totals from gstats snapshots, the ranking pages and the settings slot
-// (docs/games/whtacticspsp/README.md).
+// Package whtacticspsp is Warhammer 40,000: Squad Command (PSP): match
+// totals, ranking pages, settings slot (docs/games/whtacticspsp/README.md).
 package whtacticspsp
 
 import "github.com/dead-game-entrepreneurs/renwspy/internal/storage"

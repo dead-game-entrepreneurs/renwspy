@@ -47,8 +47,8 @@ func ParseRound(s storage.GameSnapshot) (r Round, ok bool) {
 		return Round{}, false
 	}
 	last := s.Updates[len(s.Updates)-1]
-	r = Round{SnapshotID: s.ID, GameID: s.GameID, HostProfileID: s.ProfileID, Time: last.Created, Started: s.Created, Game: map[string]string{},
-		Challenge: s.Challenge}
+	r = Round{SnapshotID: s.ID, GameID: s.GameID, HostProfileID: s.ProfileID, Time: last.Created, Started: s.Created,
+		Game: map[string]string{}, Challenge: s.Challenge}
 	if r.Time.IsZero() {
 		r.Time = s.Created
 	}
