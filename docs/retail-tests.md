@@ -22,8 +22,8 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.
   Raw 2006 readies sync and matches start with `-thq` nicks, and whether
   other partner-namespace games accept bare-uniquenick nicks (AND1: Streetball
-  Online, namespace 19, and the unidentified games in namespaces 13, 17
-  and 34); whether SvR 2006 joins work with the host listed first (also from two
+  Online, namespace 19, and the unidentified games in namespaces 13
+  and 17); whether SvR 2006 joins work with the host listed first (also from two
   consoles behind one IP),
   and whether its lobby list shows `numwaiting`; whether consoles accept
   the generated `X<ip>X|0` username
@@ -90,6 +90,10 @@ candidate). Record results there, with the game, disc or build, and date.
   and how the two title-defense boards differ; that only the host reports a
   1v1 (the two-minute duplicate skip relies on it); that a disconnect counts
   as a played match and ends the streak; the ranking order and tie-break
+- [Warhammer 40,000: Squad Command](games/whtacticspsp/README.md#retail-tests):
+  everything; it was written from client code alone. First that two consoles
+  find each other through automatch and start a match, then the staging room
+  nicks, the result snapshot and its proofs, and both ranking pages
 - [Server stats](services/registry.md#stats): the names behind games' numbered
   settings, such as Midnight Club 3's `city` and `type` (observed in a retail
   heartbeat on 2026-12-11: `gamemode` `openstaging`, `city` 3, `type` 4)

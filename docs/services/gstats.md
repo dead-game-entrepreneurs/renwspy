@@ -96,9 +96,14 @@ A slot holds either one binary blob (`kv` 0) or keyed values (`kv` 1):
   an empty string in its exe
   ([THUG](../games/thps5pc/README.md#crash-after-login)). The SDK finds the
   data by searching for `\data\`, not by length.
+- **Game slots (`Options.GameSlots`):** a public slot a game reads for
+  itself answers as an empty slot when its profile does not exist. Squad
+  Command reads its match settings from profile 1
+  ([whtacticspsp](../games/whtacticspsp/README.md#match-settings)).
 - **`mod`:** when positive, only data modified at or after that Unix time is
   returned; otherwise the slot reads as empty.
-- A read for a profile the accounts service does not know answers `\getpdr\0`.
+- Any other read for a profile the accounts service does not know answers
+  `\getpdr\0`.
 
 Modification times are stored in whole seconds.
 

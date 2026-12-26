@@ -116,6 +116,7 @@ type Ruleset interface {
 | Midnight Club 3: DUB Edition (PS2) | `mclub3ps2.Rules` | `mc3_stats` | none: the game reads its leaderboards over HTTP ([mclub3ps2](../games/mclub3ps2/README.md#stats)) |
 | Mortal Kombat: Deception (PS2, NTSC and PAL) | `kombat.Rules` with `mkdeceptionps2.Game` | `mkstats` | none, as Armageddon ([mkdeceptionps2](../games/mkdeceptionps2/README.md)) |
 | Sniper Elite (PC) | `sniperelpc.Rules` | `sniper_missions` | none: the game reads its leaderboards over HTTP ([sniperelpc](../games/sniperelpc/README.md)) |
+| Warhammer 40,000: Squad Command (PSP) | `whtacticspsp.Rules` | `squad_command` | none: the game reads its totals over HTTP ([whtacticspsp](../games/whtacticspsp/README.md)) |
 | Tony Hawk's Underground 1 and 2 (PC) | `thug.Rules` with `thug.THUG`, `thug.THUG2` | `thug_stats` | keyed rating, type 2 index 0, and each level's bests at its index; a `Ranker` for ratings and the `gamestats` boards ([stats](../games/thps5pc/README.md#stats)) |
 
 BF2142 keeps its own processor (`internal/games/bf2142/stats`) for its
