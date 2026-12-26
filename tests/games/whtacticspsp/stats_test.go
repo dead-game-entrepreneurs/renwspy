@@ -140,11 +140,16 @@ func TestTotals(t *testing.T) {
 
 	var many []snapstats.Round
 	for i := range 40 {
-		many = append(many, round(time.Duration(i)*time.Hour, time.Duration(i)*time.Hour+time.Minute, "10", "1"))
+		many = append(many, round(time.Duration(i)*5*time.Minute, time.Duration(i)*5*time.Minute+time.Minute, "10", "1"))
 	}
 	long := total(append(many, many[20])...)
 	assert.Equal(t, int64(1400), long.Rating)
 	assert.Equal(t, 40, long.Matches)
+	next := total(many[0], many[1], round(24*time.Hour, 25*time.Hour, "10", "1"))
+	assert.Equal(t, int64(1030), next.Rating)
+	assert.Len(t, next.Recent, 1, "matches no report can replace any more are folded in")
+
+	assert.Equal(t, total(loss, win).Rating, total(win, loss).Rating, "matches count in the order they started")
 
 	got := total(quitter, stayed, round(6*time.Minute, 9*time.Minute, "30", "1"))
 	assert.Equal(t, int64(30), got.Rating, "a new match counts from zero")
@@ -206,6 +211,21 @@ func TestReportsThatDoNotCount(t *testing.T) {
 	} {
 		f.report(override)
 		assert.Empty(t, f.get("/whtacticspsp/toplist.asp?n=10"), name)
+	}
+}
+
+// With proofs on, a report without a session challenge cannot be checked.
+func TestNoChallenge(t *testing.T) {
+	r := snapstats.Round{Players: []snapstats.Player{
+		{Index: 0, ProfileID: 5, Keys: map[string]string{"games": "1", "auth": "proof-5"}},
+		{Index: 1, ProfileID: 6, Keys: map[string]string{"games": "1", "auth": "proof-6"}}}}
+	for rules, want := range map[whtacticspsp.Rules]snapstats.Verdict{
+		{Proofs: proofs{}}: snapstats.Rejected,
+		{}:                 snapstats.Unchecked,
+	} {
+		got, err := rules.Verify(context.Background(), r)
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
 	}
 }
 

@@ -93,7 +93,9 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Warhammer 40,000: Squad Command](games/whtacticspsp/README.md#retail-tests):
   checked in an emulator only (sign-in, automatch, matches ended by quitting,
   results, rankings). Real consoles and NAT negotiation first, then a match
-  played to its end and matches of 4 and 8 players
+  played to its end and matches of 4 and 8 players; whether reports opened
+  within 20 seconds are always one match and the last to complete is right,
+  whether a proof is ever missing, and the ranking order and tie-break
 - [Server stats](services/registry.md#stats): the names behind games' numbered
   settings, such as Midnight Club 3's `city` and `type` (observed in a retail
   heartbeat on 2026-12-11: `gamemode` `openstaging`, `city` 3, `type` 4)

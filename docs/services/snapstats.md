@@ -139,7 +139,7 @@ their players' proofs with it (the SDK's `GetChallenge`).
 
 `Round.Started` is when the snapshot was opened and `Round.Time` when it
 completed. Squad Command tells several consoles' reports of one match apart
-from a new match by it ([results](../games/whtacticspsp/README.md#results)).
+from a new match by it (**candidate**, [results](../games/whtacticspsp/README.md#results)).
 
 Mortal Kombat: Armageddon checks `aut_0`
 ([proofs](../games/mkarmps2/README.md#proofs)), Deception and Sniper Elite

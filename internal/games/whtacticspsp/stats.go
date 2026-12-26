@@ -1,6 +1,7 @@
 package whtacticspsp
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -24,11 +25,12 @@ const maxChange = 1_000_000
 const maxPlayers = 8
 
 // startWindow: consoles open their reports of a match together (within 40 ms
-// in a real run), so a report opened this close, same players, is the same match.
+// in a real run), so a player's reports opened this close are of one match.
 const startWindow = 20 * time.Second
 
-// keepRecent is how many of a player's matches a late report can still replace.
-const keepRecent = 32
+// keepRecent is how long a match can still be replaced: snapstats drops a
+// report left unfinished for 6 hours (Options.Abandon).
+const keepRecent = 6 * time.Hour
 
 // Totals are the summed values besides the rating, in reply order.
 var Totals = []string{"ep", "euk", "oukbe", "wins", "games", "hqs", "ptime"}
@@ -43,9 +45,8 @@ type Page struct {
 }
 
 // Seen is a recently counted match: when its report was opened and completed
-// (Unix ms) and the changes it reported, so that a later one can replace it.
+// (Unix µs) and the changes it reported, so that a later one can replace it.
 type Seen struct {
-	Key     string           `json:"key"`
 	Started int64            `json:"started"`
 	Ended   int64            `json:"ended"`
 	Changes map[string]int64 `json:"changes"`
@@ -112,14 +113,11 @@ func named(r snapstats.Round) []snapstats.Player {
 	return out
 }
 
-// checked reports whether a round's proofs are checked.
-func (rl Rules) checked(r snapstats.Round) bool { return rl.Proofs != nil && r.Challenge != "" }
-
 // Players are the named players; when proofs are checked, those without one
 // (their console never answered the reporter) are left out.
 func (rl Rules) Players(r snapstats.Round) []snapstats.Player {
 	return slices.DeleteFunc(named(r), func(p snapstats.Player) bool {
-		return rl.checked(r) && p.Keys["auth"] == ""
+		return rl.Proofs != nil && p.Keys["auth"] == ""
 	})
 }
 
@@ -151,11 +149,11 @@ func (Rules) IsMatch(r snapstats.Round) bool { return len(named(r)) >= 2 }
 // Verify checks every auth_<n> sent against its player's password and the
 // reporter's session challenge: one wrong proof, or none, rejects the report.
 func (rl Rules) Verify(ctx context.Context, r snapstats.Round) (snapstats.Verdict, error) {
-	if !rl.checked(r) {
+	if rl.Proofs == nil {
 		return snapstats.Unchecked, nil
 	}
 	players := rl.Players(r)
-	if len(players) == 0 {
+	if len(players) == 0 || r.Challenge == "" {
 		return snapstats.Rejected, nil
 	}
 	for _, p := range players {
@@ -177,13 +175,13 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (js
 	if err != nil {
 		return nil, err
 	}
-	m := Seen{Key: matchKey(named(r)), Started: r.Started.UnixMilli(), Ended: r.Time.UnixMilli(), Changes: map[string]int64{}}
+	m := Seen{Started: r.Started.UnixMicro(), Ended: r.Time.UnixMicro(), Changes: map[string]int64{}}
 	for _, k := range append([]string{"sp"}, Totals...) {
 		m.Changes[k], _ = change(p, k)
 	}
 	i := slices.IndexFunc(page.Recent, func(s Seen) bool {
 		d := m.Started - s.Started
-		return s.Key == m.Key && max(d, -d) <= startWindow.Milliseconds()
+		return max(d, -d) <= startWindow.Microseconds()
 	})
 	if i < 0 {
 		page.Matches++
@@ -200,7 +198,9 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (js
 	for _, k := range Totals {
 		page.Totals[k] += m.Changes[k]
 	}
-	for len(page.Recent) > keepRecent {
+	slices.SortStableFunc(page.Recent, func(a, b Seen) int { return cmp.Compare(a.Started, b.Started) })
+	newest := page.Recent[len(page.Recent)-1].Started
+	for newest-page.Recent[0].Started > keepRecent.Microseconds() {
 		page.Base = rate(page.Base, page.Recent[:1])
 		page.Recent = page.Recent[1:]
 	}
@@ -215,16 +215,6 @@ func rate(rating int64, matches []Seen) int64 {
 		rating = max(0, rating+m.Changes["sp"])
 	}
 	return rating
-}
-
-// matchKey names a match by its players.
-func matchKey(players []snapstats.Player) string {
-	ids := make([]string, len(players))
-	for i, p := range players {
-		ids[i] = strconv.FormatInt(p.ProfileID, 10)
-	}
-	slices.Sort(ids)
-	return strings.Join(ids, ",")
 }
 
 // Refresh changes nothing: ranks are worked out when served.

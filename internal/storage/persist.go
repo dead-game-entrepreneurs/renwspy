@@ -104,6 +104,6 @@ type GameSnapshotFilter struct {
 // as the wire carries Unix seconds.
 func persistNow() time.Time { return time.Now().UTC().Truncate(time.Second) }
 
-// snapshotUpdateNow keeps milliseconds: several consoles can complete their
+// snapshotUpdateNow keeps microseconds: several consoles can complete their
 // reports of one match within a second, and their order matters.
-func snapshotUpdateNow() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
+func snapshotUpdateNow() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }

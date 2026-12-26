@@ -43,7 +43,8 @@ disc's `BOOT.BIN` (file offset = address + `0xc0`).
   `groupid is null` or a group (`0x0a2b04`). No group room is joined
   (**inferred**), so the catalog has no groups for this game.
 
-OpenSpy's game list has no secret key for `whtacticspspam`. Every automatch
+**Upstream:** OpenSpy's game list (`sql/Gamemaster.sql`) has no secret key
+for `whtacticspspam`. Every automatch
 report was refused with "No such gamename" and every automatch search with
 "Invalid target gamename", so two players could never meet. The catalog now
 has the client's key. **Upstream:** many other automatch names lack a key
@@ -125,7 +126,7 @@ The screens show `sp` and `ep` divided by 100 (`pntsdiv`).
   1000 can drop below zero. The client shows a negative rating as 0 and
   counts its next result from 0.
 
-Server rules:
+Server rules (**candidate**: nothing in the client fixes them):
 
 - A result counts when it names 2 to 8 different profiles, every value is a
   whole number within a million, only `sp` is negative, and the session's
@@ -133,15 +134,18 @@ Server rules:
 - With `RENWSPY_SQUADCMD_PROOFS` on, one wrong `auth_<n>`, or none at all,
   rejects the result. Checking needs the encrypted copy of each password
   (`RENWSPY_PASSWORD_KEY_FILE`, [accounts](../../services/accounts.md#passwords));
-  a result naming an account without one is rejected. A player whose proof is missing (their console never
-  answered) is left out and the others count (**candidate**).
+  a result naming an account without one, or stored without its session's
+  challenge, is rejected. A player whose proof is missing (their console never
+  answered) is left out and the others count; an earlier report that credited
+  that player then stands for them.
 - Ratings start at 1000, the client's default, add every `sp`, and never go
   below 0.
-- Reports of the same players opened within 20 seconds of each other are one
-  match, and the last to complete replaces the others (**candidate**): a host
+- A player's reports opened within 20 seconds of each other are one match,
+  and the last to complete replaces the others: a host
   who quits always reports before the players it left, so it does not keep
   the win. If the remaining player's report never arrives, the host's counts.
-  A report can replace one among a player's last 32 matches.
+  A report can replace one for 6 hours, after which snapstats drops an
+  unfinished report anyway. Ratings follow the order matches started in.
 
 ## Ranking pages
 
