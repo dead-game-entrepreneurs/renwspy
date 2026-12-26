@@ -35,19 +35,19 @@ disc's `BOOT.BIN` (file offset = address + `0xc0`).
 - It rates a host by how close the host's `sp` key is to the player's own
   rating; a host without one is accepted when `maxplayers` fits (`0x14b680`).
 - **Observed:** a player who searches lists nobody, hosts, and is found by the
-  next one, who joins its staging room; team setup counts
-  down and the match starts. Two players who start searching within seconds of each other join
-  and leave each other's rooms for about a second before one stays. The
-  consoles then connected directly, without NAT negotiation.
+  next one, who joins its staging room; team setup counts down and the match
+  starts. Two players who start searching within seconds of each other join
+  and leave each other's rooms for about a second before one stays. The two
+  emulators, on one computer, connected directly without NAT negotiation.
 - The ordinary room list of `whtacticspsp` is requested too, with
   `groupid is null` or a group (`0x0a2b04`). No group room is joined
   (**inferred**), so the catalog has no groups for this game.
 
 **Upstream:** OpenSpy's game list (`sql/Gamemaster.sql`) has no secret key
-for `whtacticspspam`. Every automatch
-report was refused with "No such gamename" and every automatch search with
-"Invalid target gamename", so two players could never meet. The catalog now
-has the client's key. **Upstream:** many other automatch names lack a key
+for `whtacticspspam`. Without one, renwspy refused every automatch report
+with "No such gamename" and every automatch search with "Invalid target
+gamename" (reproduced in a test), so two players could never meet. The
+catalog now has the client's key. **Upstream:** many other automatch names lack a key
 as well; whether their games use automatch has not been checked.
 
 ## Chat
@@ -132,18 +132,20 @@ Server rules (**candidate**: nothing in the client fixes them):
   whole number within a million, only `sp` is negative, and the session's
   proved profile, if any, is among them.
 - With `RENWSPY_SQUADCMD_PROOFS` on, one wrong `auth_<n>`, or none at all,
-  rejects the result. Checking needs the encrypted copy of each password
-  (`RENWSPY_PASSWORD_KEY_FILE`, [accounts](../../services/accounts.md#passwords));
-  a result naming an account without one, or stored without its session's
-  challenge, is rejected. A player whose proof is missing (their console never
-  answered) is left out and the others count; an earlier report that credited
-  that player then stands for them.
+  rejects the result, as does a result stored without its session's challenge.
+  The game makes its proofs from the password itself, so they only verify for
+  accounts with an encrypted copy of it (`RENWSPY_PASSWORD_KEY_FILE`). The
+  shared check also accepts a proof made from the password's MD5
+  ([accounts](../../services/accounts.md#passwords)), which this game never
+  sends.
+- A player whose proof is missing (their console never answered) is left out
+  and the others count; an earlier report that credited that player then
+  stands for them.
 - Ratings start at 1000, the client's default, add every `sp`, and never go
   below 0.
 - A player's reports opened within 20 seconds of each other are one match,
-  and the last to complete replaces the others: a host
-  who quits always reports before the players it left, so it does not keep
-  the win. If the remaining player's report never arrives, the host's counts.
+  and the last to complete replaces the others: a host who quits always
+  reports before the players it left, so it does not keep the win. If the remaining player's report never arrives, the host's counts.
   A report can replace one for 6 hours, after which snapstats drops an
   unfinished report anyway. Ratings follow the order matches started in.
 
