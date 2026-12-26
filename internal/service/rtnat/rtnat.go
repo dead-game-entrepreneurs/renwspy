@@ -15,8 +15,8 @@ const Port = 10070
 
 const (
 	requestLen = 4
-	// lookup is a request's third byte, keepalive its fourth; clients leave
-	// the other bytes unset.
+	// lookup is a request's third byte, keepalive its fourth; clients never
+	// write the other bytes, so they hold any value.
 	lookup    = 0xe4
 	keepalive = 0xd4
 )

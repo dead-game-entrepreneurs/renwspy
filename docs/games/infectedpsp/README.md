@@ -39,8 +39,9 @@ the custom keys `viralid` (`0x33`), `playerid` (`0x34`) and `netverid`
 (`0x35`); a host whose `netverid` is not 139 is skipped.
 
 **Observed:** the first player hosts and waits on "Looking for victim...";
-the second joins its staging room. Both sides look for hosts while they
-wait, so sometimes each leaves to join the other. They then retry, or show
+the second joins its staging room. Sometimes each leaves its own room to join
+the other's; that both keep looking for hosts while they wait is a
+**candidate** for the cause. They then retry, or show
 "Failed to connect to matchmaking server" and the player has to search again.
 
 ## Connecting
@@ -97,9 +98,13 @@ Death. **Observed:** a 0-0 match kept running after the clock reached zero,
 until one player surrendered. That player was infected, the other won, and
 both returned to the menu.
 
-The Track Your Virus screen reads the key `web` from profile 1's public
-read-only record 0. **Observed:** without that profile the game starts its
-browser module, which has no page to show, and returns to the menu.
+**Client** (`0x0d57b0`): the game asks for the key `web` of profile 1's public
+read-only record 0. **Observed:** it asks right after some gstats sign-ins,
+not all, and plays on when that profile does not exist. What the value is for
+was not traced; the stats page's address is a **candidate**.
+
+**Observed:** without that profile, Track Your Virus starts the game's browser
+module, which has no page to show, and returns to the menu.
 
 ## Retail tests
 
@@ -108,5 +113,6 @@ browser module, which has no page to show, and returns to the menu.
 - Whether the chat nick's hex digits are the console's MAC address.
 - A match won by kills; the observed one ended by surrender.
 - How often two players miss each other in matchmaking over real
-  connections.
+  connections, and why.
+- What the `web` value is for.
 - The PAL disc.
