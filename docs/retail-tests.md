@@ -1,7 +1,9 @@
 # Retail tests
 
 Little in renwspy has yet been checked against a retail game; what has is
-labelled **observed** on its page with the game, build and date. Each service
+labelled **observed** on its page with the game, build and date. Squad
+Command's results come from an emulator, not a console, so they are labelled
+**emulator** and still need a retail test. Each service
 page ends with a **Retail tests** section listing its unverified claims,
 labelled by evidence (read from upstream code, read from client code, or a
 candidate). Record results there, with the game, disc or build, and date.
@@ -22,8 +24,8 @@ candidate). Record results there, with the game, disc or build, and date.
 - [Peerchat](services/peerchat.md#retail-tests): whether WWE SmackDown! vs.
   Raw 2006 readies sync and matches start with `-thq` nicks, and whether
   other partner-namespace games accept bare-uniquenick nicks (AND1: Streetball
-  Online, namespace 19, and the unidentified games in namespaces 13, 17
-  and 34); whether SvR 2006 joins work with the host listed first (also from two
+  Online, namespace 19, and the unidentified games in namespaces 13
+  and 17); whether SvR 2006 joins work with the host listed first (also from two
   consoles behind one IP),
   and whether its lobby list shows `numwaiting`; whether consoles accept
   the generated `X<ip>X|0` username
@@ -90,6 +92,15 @@ candidate). Record results there, with the game, disc or build, and date.
   and how the two title-defense boards differ; that only the host reports a
   1v1 (the two-minute duplicate skip relies on it); that a disconnect counts
   as a played match and ends the streak; the ranking order and tie-break
+- [Warhammer 40,000: Squad Command](games/whtacticspsp/README.md#retail-tests):
+  checked in an emulator only (sign-in, automatch, matches ended by quitting,
+  results, rankings). Real consoles and NAT negotiation first, then a match
+  played to its end and matches of 4 and 8 players; whether reports opened
+  within 20 seconds are always one match and the last to complete is right,
+  whether a proof is ever missing, whether `-wtc` chat nicks work, the ranking order and tie-break, a player
+  without matches' row, the last known totals after 2 seconds, the empty
+  settings slot, and the other
+  [server rules](games/whtacticspsp/README.md#results)
 - [Server stats](services/registry.md#stats): the names behind games' numbered
   settings, such as Midnight Club 3's `city` and `type` (observed in a retail
   heartbeat on 2026-12-11: `gamemode` `openstaging`, `city` 3, `type` 4)

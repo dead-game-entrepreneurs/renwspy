@@ -117,6 +117,7 @@ type Ruleset interface {
 | Mortal Kombat: Deception (PS2, NTSC and PAL) | `kombat.Rules` with `mkdeceptionps2.Game` | `mkstats` | none, as Armageddon ([mkdeceptionps2](../games/mkdeceptionps2/README.md)) |
 | Sniper Elite (PC) | `sniperelpc.Rules` | `sniper_missions` | none: the game reads its leaderboards over HTTP ([sniperelpc](../games/sniperelpc/README.md)) |
 | Tony Hawk's Underground 1 and 2 (PC) | `thug.Rules` with `thug.THUG`, `thug.THUG2` | `thug_stats` | keyed rating, type 2 index 0, and each level's bests at its index; a `Ranker` for ratings and the `gamestats` boards ([stats](../games/thps5pc/README.md#stats)) |
+| Warhammer 40,000: Squad Command (PSP) | `whtacticspsp.Rules` | `squad_command` | none: the game reads its totals over HTTP ([whtacticspsp](../games/whtacticspsp/README.md)) |
 
 BF2142 keeps its own processor (`internal/games/bf2142/stats`) for its
 Stella stats site.
@@ -136,12 +137,17 @@ round counts:
 under (empty for snapshots stored before migration `0009`). Games make
 their players' proofs with it (the SDK's `GetChallenge`).
 
+`Round.Started` is when the snapshot was opened and `Round.Time` when it
+completed. Squad Command tells several consoles' reports of one match apart
+from a new match by it (**candidate**, [results](../games/whtacticspsp/README.md#results)).
+
 Mortal Kombat: Armageddon checks `aut_0`
 ([proofs](../games/mkarmps2/README.md#proofs)), Deception and Sniper Elite
 the same proof as `auth_0` ([proofs](../games/mkdeceptionps2/README.md#proofs),
 [sniperelpc](../games/sniperelpc/README.md#stats)). THUG checks every counted
 player's `auth_<n>`, which each player makes with the host's challenge
-([THUG](../games/thps5pc/README.md#snapshot)). That Black Hawk Down's
+([THUG](../games/thps5pc/README.md#snapshot)). Squad Command checks every
+`auth_<n>` sent ([whtacticspsp](../games/whtacticspsp/README.md#results)). That Black Hawk Down's
 `auth_<n>` keys are the same kind of proof is a **candidate** (not read from
 its client yet), and nothing checks them.
 
@@ -170,7 +176,8 @@ Error: processing, persist sync and ranking failures. Snapshot contents are not 
   the players already added and the snapshot unprocessed. The retry finishes
   it without adding anyone twice (above), as long as fewer than 32 other
   snapshots reached those pages in between.
-- Only Mortal Kombat, Sniper Elite and THUG check their proofs ([above](#proofs)). For
+- Only Mortal Kombat, Sniper Elite, THUG and Squad Command (unless
+  `RENWSPY_SQUADCMD_PROOFS` is off) check their proofs ([above](#proofs)). For
   other games the `auth_<n>` proofs hosts send with each player are not
   checked, so a
   modified host could report rounds for any profile.

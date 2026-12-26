@@ -21,7 +21,7 @@ web-backend calls became storage calls or calls into the accounts service.
 | webservices, bf2142-stella_stats, bf2142-snapshot-processor, os-gamestats-web, gsa-motd-web | `internal/service/web`, `internal/games/bf2142/stats` | [web](services/web.md#upstream) |
 | none: OpenSpy served no Nintendo consoles | `internal/service/nas`, `pkg/protocol/nas` | written from other NWC revival servers ([nas](services/nas.md#role)) |
 | OpenSpy's MySQL data (GameTracker, KeyMaster, Peerchat) | `cmd/renwspy-import-openspy` | [import](import.md) |
-| web backend `sql/Gamemaster.sql`, `new_games.sql`, `thps_lobbies_tmp.sql` | `internal/catalog/*.tsv` | converted by `tools/convert_catalog.py`; three corrupt rows repaired; Cold Winter (`coldwinter`), "temporarily unavailable" upstream, is served |
+| web backend `sql/Gamemaster.sql`, `new_games.sql`, `thps_lobbies_tmp.sql` | `internal/catalog/*.tsv` | converted by `tools/convert_catalog.py`; three corrupt rows repaired; Cold Winter (`coldwinter`), "temporarily unavailable" upstream, is served; Squad Command's automatch name (`whtacticspspam`) gets the key its dump row lacks |
 
 ## Not ported
 

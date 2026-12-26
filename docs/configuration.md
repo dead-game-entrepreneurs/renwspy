@@ -104,6 +104,8 @@ and none without the `web` service.
 | `RENWSPY_SNIPER_PROOFS` | `true` | Count a Sniper Elite run only when its `auth_0` proves its sender (needs `RENWSPY_PASSWORD_KEY_FILE`) |
 | `RENWSPY_THUG_STATS` | `true` | Tony Hawk's Underground 1 and 2 (PC) level bests, ratings and the `thugpc/` and `thug2pc/` leaderboards ([stats](games/thps5pc/README.md#stats)) |
 | `RENWSPY_THUG_PROOFS` | `true` | Count a THUG round only when every signed-in player's `auth_<n>` proves them (needs `RENWSPY_PASSWORD_KEY_FILE`) |
+| `RENWSPY_SQUADCMD_STATS` | `true` | Warhammer 40,000: Squad Command (PSP) match stats and its `toplist.asp` and `proxlist.asp` ranking pages ([whtacticspsp](games/whtacticspsp/README.md)) |
+| `RENWSPY_SQUADCMD_PROOFS` | `true` | Count a Squad Command result only when its players' `auth_<n>` prove them (needs `RENWSPY_PASSWORD_KEY_FILE`) |
 | `RENWSPY_SNAPSTATS_POLL` | `30s` (else `RENWSPY_BHD_STATS_POLL`) | Sweep for gstats snapshots the [stats processor](services/snapstats.md) was not pushed |
 
 Ports are listed in [ports.md](ports.md).

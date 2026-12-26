@@ -32,6 +32,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/thug"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2003"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/ut2004"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/games/whtacticspsp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/cdkey"
@@ -397,6 +398,7 @@ func (p *process) wireGStats(w *wiring) error {
 		CDKeyFallbackProfile: w.set.integer("RENWSPY_GSTATS_CDKEY_FALLBACK_PROFILE", 0, 0, 1<<31-1),
 		KeyDefaults:          thug.Defaults{},
 		DataLengths:          thug.Defaults{},
+		GameSlots:            whtacticspsp.SettingsSlot,
 	})
 	p.report(rt, g)
 	p.task("gstats keepalive", g.Run)
@@ -605,6 +607,13 @@ func (p *process) wireSnapStats(w *wiring) {
 		}
 		maps.Copy(rules, thug.Rulesets(proofs))
 	}
+	if w.set.boolean("RENWSPY_SQUADCMD_STATS", true) {
+		var proofs whtacticspsp.ProofChecker
+		if w.set.boolean("RENWSPY_SQUADCMD_PROOFS", true) {
+			proofs = mkProofs{w.accounts}
+		}
+		maps.Copy(rules, whtacticspsp.Rulesets(proofs))
+	}
 	if len(rules) == 0 {
 		return
 	}
@@ -680,6 +689,15 @@ func (p *process) wireWeb(w *wiring) error {
 		board := sniperelpc.NewLeaderboard(rt.Log, p.o.Store, flush)
 		statsPages[sniperelpc.PathScore] = board
 		statsPages[sniperelpc.PathMission] = board
+	}
+	if w.set.boolean("RENWSPY_SQUADCMD_STATS", true) {
+		var flush whtacticspsp.Flusher
+		if w.snapstats != nil {
+			flush = w.snapstats
+		}
+		rankings := whtacticspsp.NewRankings(rt.Log, p.o.Store, flush)
+		statsPages[whtacticspsp.PathTop] = rankings
+		statsPages[whtacticspsp.PathNear] = rankings
 	}
 	statsOpts := gamestats.Options{Pages: statsPages}
 	if w.boards != nil {

@@ -114,7 +114,7 @@ func (p *Postgres) CreateGameSnapshot(ctx context.Context, gameID, profileID int
 }
 
 func (p *Postgres) AppendGameSnapshot(ctx context.Context, id int64, u GameSnapshotUpdate) error {
-	u.Created = persistNow()
+	u.Created = snapshotUpdateNow()
 	if u.Data == nil {
 		u.Data = map[string]string{}
 	}
