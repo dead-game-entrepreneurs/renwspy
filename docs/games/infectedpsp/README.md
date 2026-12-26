@@ -3,9 +3,7 @@
 `infectedpsp` (game 1248), with `infectedpspam` (1249) for automatch. It uses
 the shared services only: there is no `internal/games` package for it. Online
 play is a two-player Deathmatch found by automatch, five minutes or 100 kills:
-**client** (`0x0d65c4`), going online overwrites the chosen mode with `DM`.
-Team Deathmatch, Savior and Mad Cow are local ad hoc modes, which do not use a
-server.
+**client** (`0x0d65c4`), going online always sets the mode to `DM`.
 
 Evidence labels: **client** = read from client code; **observed** = seen on
 2026-12-26 between two copies of the US disc (ULUS-10054, version 1.02) in
@@ -86,11 +84,9 @@ hostname=<host's chat nick>_<8 hex digits>  gametype=NETDM  players=2  win=<n>
 player_<i>  virus_<i>  city_<i>  kills_<i>  deaths_<i>
 ```
 
-Player 0 is the sender and `win` is the winner's index. A match from a local
-mode is reported with that mode's name instead (`DM`, `TDM`, `MadCow` or
-`Savior`, `0x0a5cb0`; **client**). No code that reads the reports back was
-found; the results were shown on the stats page, which is not served. renwspy
-keeps the snapshots and does nothing more with them.
+Player 0 is the sender and `win` is the winner's index. No code that reads the
+reports back was found; the results were shown on the stats page, which is not
+served. renwspy keeps the snapshots and does nothing more with them.
 
 **Observed:** a tied match goes on past its time as Sudden Death. A player
 who surrenders is infected; the other wins, and both return to the menu.
@@ -103,7 +99,6 @@ browser module, which has no page to show, and returns to the menu.
 
 - A match between two homes, and on real PSPs.
 - A match won by kills; the observed one ended by surrender.
-- That a local mode's report reaches the server on the next sign-in.
 - How often two players miss each other in matchmaking over real
   connections.
 - The PAL disc.
