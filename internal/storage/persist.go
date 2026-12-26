@@ -103,3 +103,7 @@ type GameSnapshotFilter struct {
 // persistNow is the modification time stores record: UTC, whole seconds,
 // as the wire carries Unix seconds.
 func persistNow() time.Time { return time.Now().UTC().Truncate(time.Second) }
+
+// snapshotUpdateNow keeps milliseconds: several consoles can complete their
+// reports of one match within a second, and their order matters.
+func snapshotUpdateNow() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }

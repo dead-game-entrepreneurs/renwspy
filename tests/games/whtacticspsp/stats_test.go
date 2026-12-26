@@ -134,6 +134,18 @@ func TestTotals(t *testing.T) {
 		assert.Equal(t, int64(100), got.Totals["ep"])
 	}
 
+	loss, win := round(0, time.Minute, "-2000", "0"), round(2*time.Minute, 3*time.Minute, "500", "1")
+	again := round(time.Second, 4*time.Minute, "-2000", "0")
+	assert.Equal(t, int64(500), total(loss, win, again).Rating, "a late report leaves later matches' rating alone")
+
+	var many []snapstats.Round
+	for i := range 40 {
+		many = append(many, round(time.Duration(i)*time.Hour, time.Duration(i)*time.Hour+time.Minute, "10", "1"))
+	}
+	long := total(append(many, many[20])...)
+	assert.Equal(t, int64(1400), long.Rating)
+	assert.Equal(t, 40, long.Matches)
+
 	got := total(quitter, stayed, round(6*time.Minute, 9*time.Minute, "30", "1"))
 	assert.Equal(t, int64(30), got.Rating, "a new match counts from zero")
 	assert.Equal(t, 2, got.Matches)
@@ -159,12 +171,14 @@ func TestHostQuits(t *testing.T) {
 			"sp_0": "2000", "sp_1": "-2000", "wins_0": "1", "wins_1": "0"}
 		require.NoError(t, f.store.AppendGameSnapshot(ctx, id, storage.GameSnapshotUpdate{
 			GameID: whtacticspsp.GameID, Data: data, Completed: true}))
-		_, err := f.processor.ProcessPending(ctx, whtacticspsp.GameID)
-		require.NoError(t, err)
 	}
-	host, other := open(), open()
+	other, host := open(), open()
 	finish(host, f.a, f.b, "41")
+	time.Sleep(5 * time.Millisecond)
 	finish(other, f.b, f.a, "26")
+	// Processed in the order they were opened, not completed.
+	_, err := f.processor.ProcessPending(ctx, whtacticspsp.GameID)
+	require.NoError(t, err)
 	assert.Equal(t, "pid="+f.b+";name=Bravo;rank=1;sp=3000;ep=7500;euk=0;oukbe=0;wins=1;games=1;hqs=0;ptime=26\n"+
 		"pid="+f.a+";name=Alpha;rank=2;sp=0;ep=2000;euk=0;oukbe=0;wins=0;games=1;hqs=0;ptime=26\n",
 		f.get("/whtacticspsp/toplist.asp?n=10"))

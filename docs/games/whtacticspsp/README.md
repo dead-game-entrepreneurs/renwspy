@@ -141,6 +141,7 @@ Server rules:
   match, and the last to complete replaces the others (**candidate**): a host
   who quits always reports before the players it left, so it does not keep
   the win. If the remaining player's report never arrives, the host's counts.
+  A report can replace one among a player's last 32 matches.
 
 ## Ranking pages
 

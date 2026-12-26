@@ -27,11 +27,15 @@ const maxPlayers = 8
 // in a real run), so a report opened this close, same players, is the same match.
 const startWindow = 20 * time.Second
 
+// keepRecent is how many of a player's matches a late report can still replace.
+const keepRecent = 32
+
 // Totals are the summed values besides the rating, in reply order.
 var Totals = []string{"ep", "euk", "oukbe", "wins", "games", "hqs", "ptime"}
 
-// Page is a profile's totals.
+// Page is a profile's totals. Base is the rating before the Recent matches.
 type Page struct {
+	Base    int64            `json:"base"`
 	Rating  int64            `json:"rating"`
 	Totals  map[string]int64 `json:"totals"`
 	Matches int              `json:"matches"`
@@ -39,17 +43,17 @@ type Page struct {
 }
 
 // Seen is a recently counted match: when its report was opened and completed
-// (Unix ms) and what it added, so that a later report can replace it.
+// (Unix ms) and the changes it reported, so that a later one can replace it.
 type Seen struct {
 	Key     string           `json:"key"`
 	Started int64            `json:"started"`
 	Ended   int64            `json:"ended"`
-	Added   map[string]int64 `json:"added"`
+	Changes map[string]int64 `json:"changes"`
 }
 
 // DecodePage reads a stored page (nil reads as a new player).
 func DecodePage(raw json.RawMessage) (Page, error) {
-	p := Page{Rating: StartRating}
+	p := Page{Base: StartRating, Rating: StartRating}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return Page{}, err
@@ -173,34 +177,44 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (js
 	if err != nil {
 		return nil, err
 	}
-	m := Seen{Key: matchKey(named(r)), Started: r.Started.UnixMilli(), Ended: r.Time.UnixMilli(), Added: map[string]int64{}}
+	m := Seen{Key: matchKey(named(r)), Started: r.Started.UnixMilli(), Ended: r.Time.UnixMilli(), Changes: map[string]int64{}}
+	for _, k := range append([]string{"sp"}, Totals...) {
+		m.Changes[k], _ = change(p, k)
+	}
 	i := slices.IndexFunc(page.Recent, func(s Seen) bool {
 		d := m.Started - s.Started
 		return s.Key == m.Key && max(d, -d) <= startWindow.Milliseconds()
 	})
-	if i >= 0 {
-		before := page.Recent[i]
-		if before.Ended > m.Ended {
+	if i < 0 {
+		page.Matches++
+		page.Recent = append(page.Recent, m)
+	} else {
+		if page.Recent[i].Ended > m.Ended {
 			return json.Marshal(page)
 		}
-		page.Rating -= before.Added["sp"]
 		for _, k := range Totals {
-			page.Totals[k] -= before.Added[k]
+			page.Totals[k] -= page.Recent[i].Changes[k]
 		}
-		page.Matches--
-		page.Recent = slices.Delete(page.Recent, i, i+1)
+		page.Recent[i] = m
 	}
-	sp, _ := change(p, "sp")
-	rating := max(0, page.Rating+sp) // the client reads a rating below 0 as 0
-	m.Added["sp"], page.Rating = rating-page.Rating, rating
 	for _, k := range Totals {
-		m.Added[k], _ = change(p, k)
-		page.Totals[k] += m.Added[k]
+		page.Totals[k] += m.Changes[k]
 	}
-	page.Matches++
-	page.Recent = append(page.Recent, m)
-	page.Recent = page.Recent[max(0, len(page.Recent)-8):]
+	for len(page.Recent) > keepRecent {
+		page.Base = rate(page.Base, page.Recent[:1])
+		page.Recent = page.Recent[1:]
+	}
+	page.Rating = rate(page.Base, page.Recent)
 	return json.Marshal(page)
+}
+
+// rate applies matches' rating changes in turn, never below 0: the client
+// reads a lower rating as 0.
+func rate(rating int64, matches []Seen) int64 {
+	for _, m := range matches {
+		rating = max(0, rating+m.Changes["sp"])
+	}
+	return rating
 }
 
 // matchKey names a match by its players.
