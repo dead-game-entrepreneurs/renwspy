@@ -4,15 +4,15 @@ Package `internal/service/rtnat`. Index: [services](README.md).
 
 ## Role
 
-Some games run their matches over the RT network library (it names itself
-`rt_comm` and `dme`) instead of the GameSpy socket. Before two players
-connect, each asks a lookup server for the public address and port of its RT
-socket, then sends the answer to the other. A game that gets no reply never
-connects. OpenSpy had no such server.
+**Client** (Infected): the game runs its matches over the RT network library
+(it names itself `rt_comm` and `dme`) instead of the GameSpy socket. When two
+players connect through NAT negotiation, each asks a lookup server for the
+public address and port of its RT socket, then sends the answer to the other.
+**Observed:** without a reply both were still waiting over a minute later.
 
-The only game known to need it is [Infected](../games/infectedpsp/README.md)
-(PSP), which asks `nat.infected.com`. Other games with the library may use
-the same request under other host names (**candidate**).
+[Infected](../games/infectedpsp/README.md) (PSP) asks `nat.infected.com`. No
+other game has been checked; others with the library may send the same request
+to other host names (**candidate**).
 
 - **Listener:** UDP 10070 (`rtnat.Port`), `RENWSPY_RTNAT_PORT`.
 - **Runtime:** its own; no state and no storage.
@@ -34,10 +34,10 @@ failure. Keepalives follow a successful lookup every 5 seconds.
 **Observed** (2026-12-26): lookups such as `c0 e6 e4 08`, five per player
 without an answer, one with it, then keepalives every 5 seconds.
 
-**Server behavior:** the request carries no game name, so any datagram of this
-form is answered. The answer is two bytes longer than the request and goes
-only to its sender. Keepalives get no answer, and anything else is dropped
-(logged at debug).
+**Server** (`rtnat.go`, not read from a client): the request carries no game
+name, so any datagram of this form is answered. The answer is two bytes longer
+than the request and goes only to its sender. Keepalives get no answer, and
+anything else is dropped (logged at debug).
 
 ## Deployment
 
@@ -49,6 +49,11 @@ Point the game's lookup host at the server ([DNS](../dns.md)) and open UDP
 ## Logging
 
 Debug: `address lookup answered` (ip, port).
+
+## Upstream
+
+New in renwspy. **Upstream:** openspy-core builds no such service
+(`code/CMakeLists.txt`) and publishes no such port (`docker-compose.yaml`).
 
 ## Retail tests
 
