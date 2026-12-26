@@ -91,9 +91,9 @@ candidate). Record results there, with the game, disc or build, and date.
   1v1 (the two-minute duplicate skip relies on it); that a disconnect counts
   as a played match and ends the streak; the ranking order and tie-break
 - [Warhammer 40,000: Squad Command](games/whtacticspsp/README.md#retail-tests):
-  everything; it was written from client code alone. First that two consoles
-  find each other through automatch and start a match, then the staging room
-  nicks, the result snapshot and its proofs, and both ranking pages
+  checked in an emulator only (sign-in, automatch, matches ended by quitting,
+  results, rankings). Real consoles and NAT negotiation first, then a match
+  played to its end and matches of 4 and 8 players
 - [Server stats](services/registry.md#stats): the names behind games' numbered
   settings, such as Midnight Club 3's `city` and `type` (observed in a retail
   heartbeat on 2026-12-11: `gamemode` `openstaging`, `city` 3, `type` 4)

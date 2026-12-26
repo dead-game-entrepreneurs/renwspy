@@ -23,9 +23,9 @@ const maxChange = 1_000_000
 // maxPlayers is the client's largest room.
 const maxPlayers = 8
 
-// duplicateWindow: a result for the same players within it is another
-// player's report of the same match, whose values may differ (ptime).
-const duplicateWindow = time.Minute
+// startWindow: consoles open their reports of a match together (within 40 ms
+// in a real run), so a report opened this close, same players, is the same match.
+const startWindow = 20 * time.Second
 
 // Totals are the summed values besides the rating, in reply order.
 var Totals = []string{"ep", "euk", "oukbe", "wins", "games", "hqs", "ptime"}
@@ -38,10 +38,13 @@ type Page struct {
 	Recent  []Seen           `json:"recent,omitempty"`
 }
 
-// Seen is a recently counted match, for spotting a second report of it.
+// Seen is a recently counted match: when its report was opened and completed
+// (Unix ms) and what it added, so that a later report can replace it.
 type Seen struct {
-	Key  string `json:"key"`
-	Time int64  `json:"time"`
+	Key     string           `json:"key"`
+	Started int64            `json:"started"`
+	Ended   int64            `json:"ended"`
+	Added   map[string]int64 `json:"added"`
 }
 
 // DecodePage reads a stored page (nil reads as a new player).
@@ -163,26 +166,40 @@ func (rl Rules) Verify(ctx context.Context, r snapstats.Round) (snapstats.Verdic
 	return snapstats.Verified, nil
 }
 
-// Add adds a match's changes to a player's totals, once per match.
+// Add adds a match's changes to a player's totals. Of several reports of one
+// match the last to complete counts: a host who quits reports a win of its own
+// before the players it left report theirs.
 func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (json.RawMessage, error) {
 	page, err := DecodePage(old)
 	if err != nil {
 		return nil, err
 	}
-	key, at := matchKey(named(r)), r.Time.Unix()
-	for _, s := range page.Recent {
-		if d := at - s.Time; s.Key == key && max(d, -d) <= int64(duplicateWindow/time.Second) {
+	m := Seen{Key: matchKey(named(r)), Started: r.Started.UnixMilli(), Ended: r.Time.UnixMilli(), Added: map[string]int64{}}
+	i := slices.IndexFunc(page.Recent, func(s Seen) bool {
+		d := m.Started - s.Started
+		return s.Key == m.Key && max(d, -d) <= startWindow.Milliseconds()
+	})
+	if i >= 0 {
+		before := page.Recent[i]
+		if before.Ended > m.Ended {
 			return json.Marshal(page)
 		}
+		page.Rating -= before.Added["sp"]
+		for _, k := range Totals {
+			page.Totals[k] -= before.Added[k]
+		}
+		page.Matches--
+		page.Recent = slices.Delete(page.Recent, i, i+1)
 	}
-	rating, _ := change(p, "sp")
-	page.Rating += rating
+	sp, _ := change(p, "sp")
+	rating := max(0, page.Rating+sp) // the client reads a rating below 0 as 0
+	m.Added["sp"], page.Rating = rating-page.Rating, rating
 	for _, k := range Totals {
-		n, _ := change(p, k)
-		page.Totals[k] += n
+		m.Added[k], _ = change(p, k)
+		page.Totals[k] += m.Added[k]
 	}
 	page.Matches++
-	page.Recent = append(page.Recent, Seen{Key: key, Time: at})
+	page.Recent = append(page.Recent, m)
 	page.Recent = page.Recent[max(0, len(page.Recent)-8):]
 	return json.Marshal(page)
 }

@@ -298,7 +298,8 @@ although both `b_flags` broadcasts were delivered. **Observed** in
 production logs on 2026-12-14: Black Hawk Down (`blkhwkdnps2`) and Team
 Sabre (`blkhwkdntsps2`) sign in with namespace 1 and play with `-gs` nicks.
 **Client** (Squad Command, PSP): the game appends `-wtc` to the account name
-before asking the SDK who hosts a staging room
+before asking the SDK who hosts a staging room. **Observed** in an emulator
+on 2026-12-26: matches start with these nicks
 ([whtacticspsp](../games/whtacticspsp/README.md#chat)).
 
 ## Collaborators
@@ -467,5 +468,5 @@ Candidates from retail runs and reports:
   (their suffixes, if any, are unknown).
   Production profiles on 2026-12-14 also use namespaces 13, 17, 19 and 34;
   19 is AND1: Streetball Online (`and1sballps2`, by its saved data), 34 is
-  used by Squad Command (`whtacticspsp`, by its code), and the games behind
+  used by Squad Command (`whtacticspsp`, observed), and the games behind
   13 and 17 are not yet known (a sign-in logs its game).

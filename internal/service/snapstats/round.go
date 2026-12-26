@@ -17,7 +17,9 @@ type Round struct {
 	GameID        int
 	HostProfileID int
 	// Time is when the snapshot completed (its last update).
-	Time    time.Time
+	Time time.Time
+	// Started is when the host opened the snapshot.
+	Started time.Time
 	Game    map[string]string
 	Players []Player
 	// Challenge is the gstats session challenge players' proofs are made
@@ -45,7 +47,7 @@ func ParseRound(s storage.GameSnapshot) (r Round, ok bool) {
 		return Round{}, false
 	}
 	last := s.Updates[len(s.Updates)-1]
-	r = Round{SnapshotID: s.ID, GameID: s.GameID, HostProfileID: s.ProfileID, Time: last.Created, Game: map[string]string{},
+	r = Round{SnapshotID: s.ID, GameID: s.GameID, HostProfileID: s.ProfileID, Time: last.Created, Started: s.Created, Game: map[string]string{},
 		Challenge: s.Challenge}
 	if r.Time.IsZero() {
 		r.Time = s.Created

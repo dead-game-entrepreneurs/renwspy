@@ -11,9 +11,12 @@ proofs. The game never worked on OpenSpy.
 
 Evidence labels: **client** = read from client code; **inferred** = a
 reading of the client that no code settles; **candidate** = a server-side
-choice nothing in the client fixes. Nothing here has been observed in a
-retail run yet. Addresses are virtual in `BOOT.BIN` of the US disc
-(ULUS-10313, version 1.01; file offset = address + `0xc0`).
+choice nothing in the client fixes. **Observed** = seen on 2026-12-25 and 26
+in three ranked two-player matches between two copies of the US disc
+(ULUS-10313, version 1.01) in PPSSPP v1.20.4 on one computer, against
+renwspy with an in-memory store. Both copies use UDP port 6500, so the
+second was patched in memory to use 6600. Addresses are virtual in that
+disc's `BOOT.BIN` (file offset = address + `0xc0`).
 
 ## Matchmaking
 
@@ -31,6 +34,11 @@ retail run yet. Addresses are virtual in `BOOT.BIN` of the US disc
   `numplayers` below `maxplayers` (`0x0fbc88`, `0x0fbb70`).
 - It rates a host by how close the host's `sp` key is to the player's own
   rating; a host without one is accepted when `maxplayers` fits (`0x14b680`).
+- **Observed:** a player who searches lists nobody, hosts, and is found by the
+  next one, who joins its staging room; team setup counts
+  down and the match starts. Two players who start searching within seconds of each other join
+  and leave each other's rooms for about a second before one stays. The
+  consoles then connected directly, without NAT negotiation.
 - The ordinary room list of `whtacticspsp` is requested too, with
   `groupid is null` or a group (`0x0a2b04`). No group room is joined
   (**inferred**), so the catalog has no groups for this game.
@@ -46,15 +54,17 @@ as well; whether their games use automatch has not been checked.
 **Client** (`0x0a15b4`): the game appends `-wtc` to a player's account name
 and asks the Peer SDK whether that nick hosts the staging room, which
 decides who hosts the match. Peerchat therefore gives `<uniquenick>-wtc` to
-namespace 34 ([login nicks](../../services/peerchat.md#login-nicks)). That
-the chat login uses namespace 34 is **inferred** from the parameters above.
+namespace 34 ([login nicks](../../services/peerchat.md#login-nicks)).
+**Observed:** the chat login gives namespace 34, and staging rooms work with
+these nicks.
 
 ## Accounts
 
 **Client:** `gpInitialize` with product 10883, namespace 34, partner 0
 (`0x235778`). A new account (`0x238d8c`) uses the chosen name as both nick
 and uniquenick, with an e-mail address and password and no CD key. The
-shared services handle this unchanged.
+shared services handle this unchanged (**observed:** creating an account in
+the game and signing in again).
 
 ## Match settings
 
@@ -76,7 +86,8 @@ by name. A missing or non-numeric value takes the client's default:
 | `smlsearchto`, `mdmsearchto`, `lrgsearchto` | 0, 30000, 60000 |
 | `gmjointo`, `gmmeshto`, `hmconfirmto`, `rnkupdateto`, `settingselto` | 7000, 4000, 15000, 7000, 30000 |
 
-renwspy stores no settings, so the game uses its own. The slot belongs to
+renwspy stores no settings, so the game uses its own (**observed:** it reads
+the empty slot at each sign-in and goes on to ranked play). The slot belongs to
 the game, not to a player: it answers success with no data even when no
 profile 1 exists ([game slots](../../services/gstats.md#persist-types-and-slots)).
 Clients cannot write it (type 2). An operator can change a setting by
@@ -91,12 +102,28 @@ storing keyed values in that slot.
 | Key | Value |
 | --- | --- |
 | `sp` | rating change from the client's Elo formula (`0x0e2c6c`), may be negative |
-| `ep`, `wins`, `games`, `ptime` | experience, wins, games, seconds played (names **inferred**) |
-| `euk`, `oukbe`, `hqs` | enemy units killed, own units killed by the enemy, headquarters (**inferred**) |
+| `ep`, `wins`, `games`, `ptime` | experience, wins, games, seconds played |
+| `euk`, `oukbe`, `hqs` | "Units killed", "Units lost" and "HQs captured" on the rankings screen |
 
 The reporter sends its own session challenge to the other players, who
 answer with the hex MD5 of their password and that challenge (`0x257008`,
 `0x2572a0`).
+
+The screens show `sp` and `ep` divided by 100 (`pntsdiv`).
+
+**Observed:**
+
+- Every console opens its own snapshot when the match is launched, within
+  40 ms of the others, with every player's `auth_<n>` already in it; the
+  proofs verify. The session is not signed in (`\authp\` is never sent).
+- Player 0 is the reporter itself.
+- A player who quits is told the match counts as lost. When the guest quits,
+  only the host reports. When the host quits, **both** report, each with
+  itself as the winner, the host first and the other player 50 to 100 ms
+  later; `ptime` differs too (41 and 26).
+- A new player's first win or loss moves `sp` by 2000 to 3912, so a rating of
+  1000 can drop below zero. The client shows a negative rating as 0 and
+  counts its next result from 0.
 
 Server rules:
 
@@ -104,11 +131,16 @@ Server rules:
   whole number within a million, only `sp` is negative, and the session's
   proved profile, if any, is among them.
 - With `RENWSPY_SQUADCMD_PROOFS` on, one wrong `auth_<n>`, or none at all,
-  rejects the result. A player whose proof is missing (their console never
+  rejects the result. Checking needs the encrypted copy of each password
+  (`RENWSPY_PASSWORD_KEY_FILE`, [accounts](../../services/accounts.md#passwords));
+  a result naming an account without one is rejected. A player whose proof is missing (their console never
   answered) is left out and the others count (**candidate**).
-- Ratings start at 1000, the client's default, and add every `sp`.
-- It is not settled whether only one player reports. A second result for the
-  same players within a minute is taken as the same match (**candidate**).
+- Ratings start at 1000, the client's default, add every `sp`, and never go
+  below 0.
+- Reports of the same players opened within 20 seconds of each other are one
+  match, and the last to complete replaces the others (**candidate**): a host
+  who quits always reports before the players it left, so it does not keep
+  the win. If the remaining player's report never arrives, the host's counts.
 
 ## Ranking pages
 
@@ -128,17 +160,18 @@ sends.
 
 **Candidate:** rank is the position by rating, then wins, then lower profile
 ID. A player without a counted match gets one line with `sp` 1000, zero
-totals and no `rank`, and is not on the top list.
+totals and no `rank`, and is not on the top list. **Observed:** its screen
+shows Neophyte, 10 skill points and zeros; after a match the screen shows the
+new totals and rank.
 
 ## Retail tests
 
-All unconfirmed:
+Unconfirmed:
 
-- Two consoles find each other through automatch and start a match, directly
-  and through NAT negotiation.
-- The staging room's host check works with `-wtc` nicks.
-- Creating an account and signing in with it.
-- Which players send the final snapshot, what is sent when a player leaves,
-  and that the proofs verify.
-- Both ranking pages, and what an unranked player's screen shows.
-- That the game's own settings load from the empty slot.
+- Anything on real consoles, and two consoles meeting through NAT
+  negotiation.
+- A match played to its end: whether the guest reports too, and the values of
+  `euk`, `oukbe` and `hqs`.
+- Matches of 4 and 8 players, and what is reported when one of several leaves.
+- The top 10 and nearest 10 screens (their pages are fetched; only the
+  personal statistics were looked at).

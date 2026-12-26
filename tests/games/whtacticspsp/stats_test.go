@@ -92,7 +92,7 @@ func TestRankings(t *testing.T) {
 	assert.Empty(t, f.get("/whtacticspsp/proxlist.asp?pid=99999&ab=0"), "no such player")
 
 	f.report(nil)
-	f.report(map[string]string{"ptime_0": "601"}) // the other player's report of the same match
+	f.report(nil) // the other player's report of the same match
 	rowA := "pid=" + f.a + ";name=Alpha;rank=1;sp=1016;ep=7500;euk=9;oukbe=4;wins=1;games=1;hqs=2;ptime=600\n"
 	rowB := "pid=" + f.b + ";name=Bravo;rank=2;sp=984;ep=2000;euk=4;oukbe=9;wins=0;games=1;hqs=0;ptime=600\n"
 	assert.Equal(t, rowA+rowB, f.get("/whtacticspsp/toplist.asp?n=10"))
@@ -102,27 +102,72 @@ func TestRankings(t *testing.T) {
 
 }
 
-// A later match of the same players adds to their totals; the same match
-// reported again does not.
+// Totals add up over matches; of several reports of one match the last to
+// complete counts, whatever order they are processed in.
 func TestTotals(t *testing.T) {
 	rules := whtacticspsp.Rules{}
 	at := time.Unix(1_800_000_000, 0)
-	round := func(after time.Duration, sp string) snapstats.Round {
-		return snapstats.Round{Time: at.Add(after), Players: []snapstats.Player{
-			{Index: 0, ProfileID: 5, Keys: map[string]string{"sp": sp, "games": "1", "ep": "100"}},
+	round := func(started, ended time.Duration, sp, wins string) snapstats.Round {
+		return snapstats.Round{Started: at.Add(started), Time: at.Add(ended), Players: []snapstats.Player{
+			{Index: 0, ProfileID: 5, Keys: map[string]string{"sp": sp, "games": "1", "wins": wins, "ep": "100"}},
 			{Index: 1, ProfileID: 6, Keys: map[string]string{"sp": "10", "games": "1"}}}}
 	}
-	var page json.RawMessage
-	for _, r := range []snapstats.Round{round(0, "-10"), round(20*time.Second, "-11"), round(10*time.Minute, "30")} {
-		var err error
-		page, err = rules.Add(page, r, r.Players[0])
+	total := func(rounds ...snapstats.Round) whtacticspsp.Page {
+		var page json.RawMessage
+		for _, r := range rounds {
+			var err error
+			page, err = rules.Add(page, r, r.Players[0])
+			require.NoError(t, err)
+		}
+		got, err := whtacticspsp.DecodePage(page)
+		require.NoError(t, err)
+		return got
+	}
+
+	// Observed: the host quits and reports a win, then the other player does.
+	quitter := round(0, 5*time.Minute, "1813", "1")
+	stayed := round(38*time.Millisecond, 5*time.Minute+56*time.Millisecond, "-2187", "0")
+	for _, got := range []whtacticspsp.Page{total(quitter, stayed), total(stayed, quitter)} {
+		assert.Equal(t, int64(0), got.Rating, "never below zero")
+		assert.Equal(t, 1, got.Matches)
+		assert.Equal(t, int64(0), got.Totals["wins"])
+		assert.Equal(t, int64(100), got.Totals["ep"])
+	}
+
+	got := total(quitter, stayed, round(6*time.Minute, 9*time.Minute, "30", "1"))
+	assert.Equal(t, int64(30), got.Rating, "a new match counts from zero")
+	assert.Equal(t, 2, got.Matches)
+	assert.Equal(t, int64(1), got.Totals["wins"])
+	assert.Equal(t, int64(200), got.Totals["ep"])
+}
+
+// The two reports of a real match whose host quit: both players' consoles
+// opened one at the start, and each claims the win. The one who stayed wins.
+func TestHostQuits(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	open := func() int64 {
+		id, err := f.store.CreateGameSnapshot(ctx, whtacticspsp.GameID, 0, "192.0.2.10:6500", "challenge")
+		require.NoError(t, err)
+		return id
+	}
+	finish := func(id int64, winner, loser, ptime string) {
+		data := map[string]string{
+			"auth_0": "proof-" + winner, "auth_1": "proof-" + loser, "ctime_0": "0", "ctime_1": "0", "ep_0": "7500", "ep_1": "2000",
+			"euk_0": "0", "euk_1": "0", "games_0": "1", "games_1": "1", "hqs_0": "0", "hqs_1": "0", "oukbe_0": "0", "oukbe_1": "0",
+			"pid_0": winner, "pid_1": loser, "player_0": "x", "player_1": "y", "ptime_0": ptime, "ptime_1": ptime,
+			"sp_0": "2000", "sp_1": "-2000", "wins_0": "1", "wins_1": "0"}
+		require.NoError(t, f.store.AppendGameSnapshot(ctx, id, storage.GameSnapshotUpdate{
+			GameID: whtacticspsp.GameID, Data: data, Completed: true}))
+		_, err := f.processor.ProcessPending(ctx, whtacticspsp.GameID)
 		require.NoError(t, err)
 	}
-	got, err := whtacticspsp.DecodePage(page)
-	require.NoError(t, err)
-	assert.Equal(t, int64(1020), got.Rating)
-	assert.Equal(t, 2, got.Matches)
-	assert.Equal(t, int64(200), got.Totals["ep"])
+	host, other := open(), open()
+	finish(host, f.a, f.b, "41")
+	finish(other, f.b, f.a, "26")
+	assert.Equal(t, "pid="+f.b+";name=Bravo;rank=1;sp=3000;ep=7500;euk=0;oukbe=0;wins=1;games=1;hqs=0;ptime=26\n"+
+		"pid="+f.a+";name=Alpha;rank=2;sp=0;ep=2000;euk=0;oukbe=0;wins=0;games=1;hqs=0;ptime=26\n",
+		f.get("/whtacticspsp/toplist.asp?n=10"))
 }
 
 // A player whose proof never reached the reporter is left out; the others count.
