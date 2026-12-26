@@ -15,6 +15,13 @@ candidate). Record results there, with the game, disc or build, and date.
   (observed for Black Hawk Down, PS2); then the adaptive prediction's
   symmetric-mapping check and filtering classes on real symmetric and
   carrier-grade NATs, and whether rematches after a relayed game connect
+- [RT address lookup](services/rtnat.md#retail-tests) and
+  [Infected](games/infectedpsp/README.md#retail-tests): a match between two
+  homes and on real PSPs; whether players whose routers block direct
+  connections can play, as the relay does not cover the RT sockets; whether
+  the chat nick is the console's MAC address; whether other games use the
+  lookup; how often automatch players miss each other, and why; what the
+  `web` value is for; a match won by kills; and the PAL disc
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a

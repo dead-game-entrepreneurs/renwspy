@@ -6,6 +6,7 @@
 | Server browsing v1 / v2 | TCP 28900 / 28910 | master | [sb.md](sb.md) |
 | Server registry | — | master | [registry.md](registry.md) |
 | NAT negotiation | UDP 27901 (probe UDP 27902) | natneg | [natneg.md](natneg.md) |
+| RT address lookup | UDP 10070 | rtnat | [rtnat.md](rtnat.md) |
 | Relay | UDP 23000-23199 | natneg | [relay.md](relay.md) |
 | Accounts (shared) | — | own lock | [accounts.md](accounts.md) |
 | GP (presence) | TCP 29900 | presence | [gp.md](gp.md) |
