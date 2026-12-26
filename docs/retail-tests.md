@@ -17,7 +17,10 @@ candidate). Record results there, with the game, disc or build, and date.
   carrier-grade NATs, and whether rematches after a relayed game connect
 - [RT address lookup](services/rtnat.md#retail-tests) and
   [Infected](games/infectedpsp/README.md#retail-tests): a match between two
-  homes and on real PSPs, and how often automatch players miss each other
+  homes and on real PSPs; whether players whose routers block direct
+  connections can play, as the relay does not cover the RT sockets; whether
+  the chat nick is the console's MAC address; whether other games use the
+  lookup; and how often automatch players miss each other
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a

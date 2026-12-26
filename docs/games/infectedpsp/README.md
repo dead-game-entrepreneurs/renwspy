@@ -28,9 +28,9 @@ DNS record.
 
 ## Sign-in
 
-There is no GP account. **Observed:** the chat nick is 12 hex digits (the
-console's MAC address, **candidate**), `_` and the officer's name, and gstats
-authenticates the game without a player.
+**Observed:** the game never connects to GP. The chat nick is 12 hex
+digits (the console's MAC address, **candidate**), `_` and the officer's name,
+and gstats authenticates the game without a player.
 
 ## Matchmaking
 
@@ -67,7 +67,8 @@ because two copies on one computer otherwise take the direct route:
 | no answer | both stay on "Found victim. Connecting..." |
 | answered by renwspy | both reach the lobby and play the match |
 
-On the direct route both copies reach the lobby without any lookup.
+**Observed:** on the direct route both copies reach the lobby without any
+lookup.
 
 The [relay](../../services/relay.md) stands in for the negotiated GameSpy
 socket only, not the RT sockets, so it cannot carry a match between players
@@ -84,12 +85,17 @@ hostname=<host's chat nick>_<8 hex digits>  gametype=NETDM  players=2  win=<n>
 player_<i>  virus_<i>  city_<i>  kills_<i>  deaths_<i>
 ```
 
-Player 0 is the sender and `win` is the winner's index. No code that reads the
-reports back was found; the results were shown on the stats page, which is not
-served. renwspy keeps the snapshots and does nothing more with them.
+**Observed:** player 0 is the sender and `win` is the winner's index: the
+winner's report said 0 and the loser's 1, each listing itself first.
 
-**Observed:** a tied match goes on past its time as Sudden Death. A player
-who surrenders is infected; the other wins, and both return to the menu.
+**Client:** no code that reads the reports back was found; the results were
+shown on the stats page, which is not served. renwspy keeps the snapshots and
+does nothing more with them.
+
+**Client** (`0x0a8400`): a match tied when its time runs out goes to Sudden
+Death. **Observed:** a 0-0 match kept running after the clock reached zero,
+until one player surrendered. That player was infected, the other won, and
+both returned to the menu.
 
 The Track Your Virus screen reads the key `web` from profile 1's public
 read-only record 0. **Observed:** without that profile the game starts its
@@ -98,6 +104,8 @@ browser module, which has no page to show, and returns to the menu.
 ## Retail tests
 
 - A match between two homes, and on real PSPs.
+- Whether players whose routers block direct connections can play at all.
+- Whether the chat nick's hex digits are the console's MAC address.
 - A match won by kills; the observed one ended by surrender.
 - How often two players miss each other in matchmaking over real
   connections.

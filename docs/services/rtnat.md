@@ -34,9 +34,10 @@ failure. Keepalives follow a successful lookup every 5 seconds.
 **Observed** (2026-12-26): lookups such as `c0 e6 e4 08`, five per player
 without an answer, one with it, then keepalives every 5 seconds.
 
-The request carries no game name, so any datagram of this form is answered.
-The answer is two bytes longer than the request and goes only to its sender.
-Anything else is dropped (logged at debug).
+**Server behavior:** the request carries no game name, so any datagram of this
+form is answered. The answer is two bytes longer than the request and goes
+only to its sender. Keepalives get no answer, and anything else is dropped
+(logged at debug).
 
 ## Deployment
 
