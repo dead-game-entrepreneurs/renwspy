@@ -1,7 +1,9 @@
 # Retail tests
 
 Little in renwspy has yet been checked against a retail game; what has is
-labelled **observed** on its page with the game, build and date. Each service
+labelled **observed** on its page with the game, build and date. Squad
+Command's results come from an emulator, not a console, so they are labelled
+**emulator** and still need a retail test. Each service
 page ends with a **Retail tests** section listing its unverified claims,
 labelled by evidence (read from upstream code, read from client code, or a
 candidate). Record results there, with the game, disc or build, and date.
@@ -95,7 +97,7 @@ candidate). Record results there, with the game, disc or build, and date.
   results, rankings). Real consoles and NAT negotiation first, then a match
   played to its end and matches of 4 and 8 players; whether reports opened
   within 20 seconds are always one match and the last to complete is right,
-  whether a proof is ever missing, the ranking order and tie-break, a player
+  whether a proof is ever missing, whether `-wtc` chat nicks work, the ranking order and tie-break, a player
   without matches' row, the last known totals after 2 seconds, the empty
   settings slot, and the other
   [server rules](games/whtacticspsp/README.md#results)

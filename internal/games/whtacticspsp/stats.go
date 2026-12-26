@@ -25,7 +25,7 @@ const maxChange = 1_000_000
 const maxPlayers = 8
 
 // startWindow: consoles open their reports of a match together (within 40 ms
-// in a real run), so a player's reports opened this close are of one match.
+// in an emulator), so a player's reports opened this close are of one match.
 const startWindow = 20 * time.Second
 
 // keepRecent is how long a match can still be replaced: snapstats drops a
@@ -179,7 +179,7 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (js
 	for _, k := range append([]string{"sp"}, Totals...) {
 		m.Changes[k], _ = change(p, k)
 	}
-	// The nearest match opened within startWindow.
+	// Consoles open theirs together, so the nearest match is the likeliest.
 	i, nearest := -1, startWindow.Microseconds()
 	for j, s := range page.Recent {
 		if d := max(m.Started-s.Started, s.Started-m.Started); d <= nearest {

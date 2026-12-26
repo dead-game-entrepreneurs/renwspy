@@ -11,11 +11,12 @@ proofs. The game never worked on OpenSpy.
 
 Evidence labels: **client** = read from client code; **inferred** = a
 reading of the client that no code settles; **candidate** = a server-side
-choice nothing in the client fixes. **Observed** = seen on 2026-12-25 and 26
+choice nothing in the client fixes. **Emulator** = seen on 2026-12-25 and 26
 in three ranked two-player matches between two copies of the US disc
 (ULUS-10313, version 1.01) in PPSSPP v1.20.4 on one computer, against
 renwspy with an in-memory store. Both copies use UDP port 6500, so the
-second was patched in memory to use 6600. Addresses are virtual in that
+second was patched in memory to use 6600. Nothing has been **observed** on
+a real PSP yet. Addresses are virtual in that
 disc's `BOOT.BIN` (file offset = address + `0xc0`).
 
 ## Matchmaking
@@ -34,7 +35,7 @@ disc's `BOOT.BIN` (file offset = address + `0xc0`).
   `numplayers` below `maxplayers` (`0x0fbc88`, `0x0fbb70`).
 - It rates a host by how close the host's `sp` key is to the player's own
   rating; a host without one is accepted when `maxplayers` fits (`0x14b680`).
-- **Observed:** a player who searches lists nobody, hosts, and is found by the
+- **Emulator:** a player who searches lists nobody, hosts, and is found by the
   next one, who joins its staging room; team setup counts down and the match
   starts. Two players who start searching within seconds of each other join
   and leave each other's rooms for about a second before one stays. The two
@@ -56,7 +57,7 @@ as well; whether their games use automatch has not been checked.
 and asks the Peer SDK whether that nick hosts the staging room, which
 decides who hosts the match. Peerchat therefore gives `<uniquenick>-wtc` to
 namespace 34 ([login nicks](../../services/peerchat.md#login-nicks)).
-**Observed:** the chat login gives namespace 34, and staging rooms work with
+**Emulator:** the chat login gives namespace 34, and staging rooms work with
 these nicks.
 
 ## Accounts
@@ -64,7 +65,7 @@ these nicks.
 **Client:** `gpInitialize` with product 10883, namespace 34, partner 0
 (`0x235778`). A new account (`0x238d8c`) uses the chosen name as both nick
 and uniquenick, with an e-mail address and password and no CD key. The
-shared services handle this unchanged (**observed:** creating an account in
+shared services handle this unchanged (**emulator:** creating an account in
 the game and signing in again).
 
 ## Match settings
@@ -87,7 +88,7 @@ by name. A missing or non-numeric value takes the client's default:
 | `smlsearchto`, `mdmsearchto`, `lrgsearchto` | 0, 30000, 60000 |
 | `gmjointo`, `gmmeshto`, `hmconfirmto`, `rnkupdateto`, `settingselto` | 7000, 4000, 15000, 7000, 30000 |
 
-renwspy stores no settings, so the game uses its own (**observed:** it reads
+renwspy stores no settings, so the game uses its own (**emulator:** it reads
 the empty slot at each sign-in and goes on to ranked play). The slot belongs to
 the game, not to a player: it answers success with no data even when no
 profile 1 exists ([game slots](../../services/gstats.md#persist-types-and-slots)).
@@ -112,7 +113,7 @@ answer with the hex MD5 of their password and that challenge (`0x257008`,
 
 The screens show `sp` and `ep` divided by 100 (`pntsdiv`).
 
-**Observed:**
+**Emulator:**
 
 - Every console opens its own snapshot when the match is launched, within
   40 ms of the others, with every player's `auth_<n>` already in it; the
@@ -167,7 +168,7 @@ sends.
 
 **Candidate:** rank is the position by rating, then wins, then lower profile
 ID. A player without a counted match gets one line with `sp` 1000, zero
-totals and no `rank`, and is not on the top list. **Observed:** its screen
+totals and no `rank`, and is not on the top list. **Emulator:** its screen
 shows Neophyte, 10 skill points and zeros; after a match the screen shows the
 new totals and rank.
 

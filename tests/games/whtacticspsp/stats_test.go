@@ -146,7 +146,7 @@ func TestTotals(t *testing.T) {
 		return got
 	}
 
-	// Observed: the host quits and reports a win, then the other player does.
+	// Seen in an emulator: the host quits and reports a win, then the other player does.
 	quitter := round(0, 5*time.Minute, "1813", "1")
 	stayed := round(38*time.Millisecond, 5*time.Minute+56*time.Millisecond, "-2187", "0")
 	for _, got := range []whtacticspsp.Page{total(quitter, stayed), total(stayed, quitter)} {
@@ -193,7 +193,7 @@ func TestTotals(t *testing.T) {
 	assert.Equal(t, int64(200), got.Totals["ep"])
 }
 
-// The two reports of a real match whose host quit: both players' consoles
+// The two reports of an emulator match whose host quit: both players' consoles
 // opened one at the start, and each claims the win. The one who stayed wins.
 func TestHostQuits(t *testing.T) {
 	f := setup(t)
