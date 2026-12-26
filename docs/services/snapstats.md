@@ -176,7 +176,8 @@ Error: processing, persist sync and ranking failures. Snapshot contents are not 
   the players already added and the snapshot unprocessed. The retry finishes
   it without adding anyone twice (above), as long as fewer than 32 other
   snapshots reached those pages in between.
-- Only Mortal Kombat, Sniper Elite and THUG check their proofs ([above](#proofs)). For
+- Only Mortal Kombat, Sniper Elite, THUG and Squad Command (unless
+  `RENWSPY_SQUADCMD_PROOFS` is off) check their proofs ([above](#proofs)). For
   other games the `auth_<n>` proofs hosts send with each player are not
   checked, so a
   modified host could report rounds for any profile.

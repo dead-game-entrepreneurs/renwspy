@@ -29,8 +29,8 @@ const maxPlayers = 8
 const startWindow = 20 * time.Second
 
 // keepRecent is how long a match can still be replaced: snapstats drops a
-// report left unfinished for 6 hours (Options.Abandon).
-const keepRecent = 6 * time.Hour
+// report left unfinished for 6 hours, and it may open startWindow later.
+const keepRecent = 6*time.Hour + startWindow
 
 // Totals are the summed values besides the rating, in reply order.
 var Totals = []string{"ep", "euk", "oukbe", "wins", "games", "hqs", "ptime"}
@@ -44,8 +44,8 @@ type Page struct {
 	Recent  []Seen           `json:"recent,omitempty"`
 }
 
-// Seen is a recently counted match: when its report was opened and completed
-// (Unix µs) and the changes it reported, so that a later one can replace it.
+// Seen is a recently counted match (times in Unix µs): when its first report
+// was opened, and when the report that counts completed and what it changed.
 type Seen struct {
 	Started int64            `json:"started"`
 	Ended   int64            `json:"ended"`
@@ -179,20 +179,26 @@ func (Rules) Add(old json.RawMessage, r snapstats.Round, p snapstats.Player) (js
 	for _, k := range append([]string{"sp"}, Totals...) {
 		m.Changes[k], _ = change(p, k)
 	}
-	i := slices.IndexFunc(page.Recent, func(s Seen) bool {
-		d := m.Started - s.Started
-		return max(d, -d) <= startWindow.Microseconds()
-	})
+	// The nearest match opened within startWindow.
+	i, nearest := -1, startWindow.Microseconds()
+	for j, s := range page.Recent {
+		if d := max(m.Started-s.Started, s.Started-m.Started); d <= nearest {
+			i, nearest = j, d
+		}
+	}
 	if i < 0 {
 		page.Matches++
 		page.Recent = append(page.Recent, m)
 	} else {
+		// Keep the first opening whichever report counts, so the window stays put.
+		first := min(m.Started, page.Recent[i].Started)
 		if page.Recent[i].Ended > m.Ended {
-			return json.Marshal(page)
+			m = page.Recent[i]
 		}
 		for _, k := range Totals {
 			page.Totals[k] -= page.Recent[i].Changes[k]
 		}
+		m.Started = first
 		page.Recent[i] = m
 	}
 	for _, k := range Totals {

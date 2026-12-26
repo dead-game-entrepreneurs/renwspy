@@ -143,7 +143,7 @@ Server rules (**candidate**: nothing in the client fixes them):
   stands for them.
 - Ratings start at 1000, the client's default, add every `sp`, and never go
   below 0.
-- A player's reports opened within 20 seconds of each other are one match,
+- A player's reports opened within 20 seconds of the first are one match,
   and the last to complete replaces the others: a host who quits always
   reports before the players it left, so it does not keep the win. If the remaining player's report never arrives, the host's counts.
   A report can replace one for 6 hours, after which snapstats drops an

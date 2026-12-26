@@ -164,10 +164,14 @@ func (h *Rankings) rows(ctx context.Context, es []entry) string {
 	return b.String()
 }
 
-// name is the profile's uniquenick without the reply's separators.
+// name is the profile's uniquenick without the reply's separators, empty
+// when it cannot be read: the client blocks ranked play on an HTTP error.
 func (h *Rankings) name(ctx context.Context, pid int64) string {
 	p, err := h.store.ProfileByID(ctx, pid)
 	if err != nil {
+		if !errors.Is(err, storage.ErrNotFound) {
+			h.log.Error("squad command player name not read", "profile_id", pid, "err", err.Error())
+		}
 		return ""
 	}
 	return strings.Map(func(r rune) rune {

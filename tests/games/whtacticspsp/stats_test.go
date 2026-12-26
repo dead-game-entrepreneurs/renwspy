@@ -2,8 +2,11 @@ package whtacticspsp_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
 	"strconv"
@@ -102,6 +105,25 @@ func TestRankings(t *testing.T) {
 
 }
 
+// brokenNames is a store whose profiles cannot be read.
+type brokenNames struct{ *storage.Memory }
+
+func (brokenNames) ProfileByID(context.Context, int64) (storage.Profile, error) {
+	return storage.Profile{}, errors.New("storage down")
+}
+
+// Totals are served without the name when it cannot be read, and it is logged.
+func TestNameNotRead(t *testing.T) {
+	f := setup(t)
+	f.report(nil)
+	var logs bytes.Buffer
+	h := whtacticspsp.NewRankings(slog.New(slog.NewTextHandler(&logs, nil)), brokenNames{f.store}, nil)
+	top, err := h.Top(context.Background(), 1)
+	require.NoError(t, err)
+	assert.Contains(t, top, "pid="+f.a+";name=;rank=1;sp=1016;")
+	assert.Contains(t, logs.String(), "level=ERROR")
+}
+
 // Totals add up over matches; of several reports of one match the last to
 // complete counts, whatever order they are processed in.
 func TestTotals(t *testing.T) {
@@ -137,6 +159,19 @@ func TestTotals(t *testing.T) {
 	loss, win := round(0, time.Minute, "-2000", "0"), round(2*time.Minute, 3*time.Minute, "500", "1")
 	again := round(time.Second, 4*time.Minute, "-2000", "0")
 	assert.Equal(t, int64(500), total(loss, win, again).Rating, "a late report leaves later matches' rating alone")
+
+	// Which report counts does not move the 20 seconds a match's reports open in.
+	first, second := round(0, 100*time.Second, "-2000", "0"), round(time.Second, 101*time.Second, "-2000", "0")
+	other := round(21*time.Second, 62*time.Second, "500", "1")
+	for _, got := range []whtacticspsp.Page{total(first, second, other), total(second, first, other), total(first, other, second)} {
+		assert.Equal(t, int64(500), got.Rating)
+		assert.Equal(t, 2, got.Matches)
+	}
+
+	// A report opened 19 s after the first can complete 6 hours after that.
+	hours := total(first, round(6*time.Hour+time.Second, 6*time.Hour+2*time.Second, "10", "1"),
+		round(19*time.Second, 6*time.Hour+5*time.Second, "-2000", "0"))
+	assert.Equal(t, 2, hours.Matches)
 
 	var many []snapstats.Round
 	for i := range 40 {

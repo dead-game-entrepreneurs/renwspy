@@ -302,3 +302,5 @@ Intentional differences:
 - CD key `authp` proof: hex MD5 of the plaintext key and `gs_sesskey`.
 - A game that stored a blob reads it back through `GetPersistData`
   (empty `\keys\`), e.g. Black Hawk Down's settings slot `0x0c50e7fe`.
+- **Candidate:** a [game slot](#persist-types-and-slots) answers success with
+  no data without its profile (Squad Command accepts it in an emulator).
