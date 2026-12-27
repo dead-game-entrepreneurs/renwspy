@@ -37,7 +37,7 @@ func want(c net.Conn) []byte {
 func TestLookupReturnsSenderAddress(t *testing.T) {
 	c := setup(t)
 	// Only the third byte is set by the client; the others are stack leftovers.
-	for _, req := range [][]byte{{0, 0, 0xe4, 0}, {0xc0, 0xe6, 0xe4, 0x08}} {
+	for _, req := range [][]byte{{0, 0, 0xe4, 0}, {0xc0, 0xe6, 0xe4, 0x08}, {0, 0, 0xe4, 0xd4}} {
 		_, err := c.Write(req)
 		require.NoError(t, err)
 		require.Equal(t, want(c), read(t, c))

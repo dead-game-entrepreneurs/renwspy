@@ -7,10 +7,10 @@ play is a two-player Deathmatch found by automatch, five minutes or 100 kills:
 
 Evidence labels: **client** = read from client code; **observed** = seen on
 2026-12-26 between two copies of the US disc (ULUS-10054, version 1.02) in
-PPSSPP on one computer, against renwspy with an in-memory store;
-**candidate** = not confirmed. Both copies use UDP port 6500, so the second
-was patched in memory to use 6600. Addresses are virtual in that disc's
-`BOOT.BIN` (file offset = address + `0x80`).
+PPSSPP on one computer, against renwspy with an in-memory store; **candidate**
+= not confirmed. Nothing here was seen on a PSP. Both copies use UDP port
+6500, so the second was patched in memory to use 6600. Addresses are virtual
+in that disc's `BOOT.BIN` (file offset = address + `0x80`).
 
 ## Hosts
 
@@ -57,8 +57,8 @@ and then:
 3. the match runs between the RT sockets, on UDP port 6000 plus a random 0
    to 999.
 
-Without an answer in step 1 the game never marks itself ready, and the
-"connecting" screen has no timeout for that case (`0x0d5a08`).
+**Client** (`0x0d5a08`): without an answer in step 1 the game never marks
+itself ready, and the "connecting" screen has no timeout for that case.
 
 **Observed**, with the route choice patched in memory to always negotiate,
 because two copies on one computer otherwise take the direct route:

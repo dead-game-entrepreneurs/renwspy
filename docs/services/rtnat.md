@@ -8,7 +8,8 @@ Package `internal/service/rtnat`. Index: [services](README.md).
 (it names itself `rt_comm` and `dme`) instead of the GameSpy socket. When two
 players connect through NAT negotiation, each asks a lookup server for the
 public address and port of its RT socket, then sends the answer to the other.
-**Observed:** without a reply both were still waiting over a minute later.
+**Observed** in PPSSPP: without a reply both were still waiting over a minute
+later.
 
 [Infected](../games/infectedpsp/README.md) (PSP) asks `nat.infected.com`. No
 other game has been checked; others with the library may send the same request
@@ -27,18 +28,22 @@ to other host names (**candidate**).
 | Answer (`0x21e31c`) | us to client | 6 bytes: the sender's IPv4 address, then its port, both big-endian |
 | Keepalive (`0x21e290`) | client to us | 4 bytes; the fourth is `d4`, the others hold any value; no answer is read |
 
-The client takes an answer only from the address and port it asked and only
-at exactly 6 bytes. It asks up to five times, 800 ms apart, then reports a
-failure. Keepalives follow a successful lookup every 5 seconds.
+**Client** (`0x21e31c`): it takes an answer only from the address and port it
+asked and only at exactly 6 bytes. It asks up to five times, 800 ms apart,
+then reports a failure. **Client** (`0x21e290`): keepalives follow a
+successful lookup every 5 seconds.
 
-**Observed** (2026-12-26): lookups such as `c0 e6 e4 08`, five per player
-without an answer, one with it, then keepalives every 5 seconds.
+**Observed** in PPSSPP (2026-12-26): lookups such as `c0 e6 e4 08`, five per
+player without an answer, one with it, then keepalives every 5 seconds.
 
-**Server** (`rtnat.go`, not read from a client): only the length and
-the third and fourth bytes are checked, and the request carries no game name,
-so any datagram of this form is answered. The answer is two bytes longer than
-the request and goes only to its sender. Keepalives get no answer, and
-anything else is dropped (logged at debug).
+What renwspy does with them is its own design, not a protocol claim
+(`rtnat.go`, checked by `tests/service/rtnat/rtnat_test.go`). Only the length
+and the third and fourth bytes are read, the third first: with `e4` there the
+datagram is a lookup and gets the answer, whatever the fourth holds, because
+a client's unwritten byte can be `d4`. Otherwise `d4` in the fourth is a
+keepalive and gets none. Anything else is dropped (logged at debug). A
+request carries no game name, so any client is answered; the answer is two
+bytes longer than the request and goes only to its sender.
 
 ## Deployment
 
