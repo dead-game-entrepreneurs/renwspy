@@ -168,6 +168,11 @@ func TestTotals(t *testing.T) {
 		assert.Equal(t, 2, got.Matches)
 	}
 
+	// Consoles open their reports together, so one near two matches is the nearest's.
+	near := total(first, other, round(20*time.Second, 63*time.Second, "300", "1"))
+	assert.Equal(t, int64(300), near.Rating)
+	assert.Equal(t, 2, near.Matches)
+
 	// A report opened 19 s after the first can complete 6 hours after that.
 	hours := total(first, round(6*time.Hour+time.Second, 6*time.Hour+2*time.Second, "10", "1"),
 		round(19*time.Second, 6*time.Hour+5*time.Second, "-2000", "0"))

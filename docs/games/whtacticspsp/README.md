@@ -144,7 +144,8 @@ Server rules (**candidate**: nothing in the client fixes them):
   stands for them.
 - Ratings start at 1000, the client's default, add every `sp`, and never go
   below 0.
-- A player's reports opened within 20 seconds of the first are one match,
+- A player's reports opened within 20 seconds of the first are one match (the
+  nearest, when two matches are that close: consoles open theirs together),
   and the last to complete replaces the others: a host who quits always
   reports before the players it left, so it does not keep the win. If the remaining player's report never arrives, the host's counts.
   A report can replace one for 6 hours, after which snapstats drops an
@@ -152,9 +153,10 @@ Server rules (**candidate**: nothing in the client fixes them):
 
 ## Ranking pages
 
-**Client:** `toplist.asp?n=10` is the top list. `proxlist.asp?pid=<p>&ab=<a>`
-is a player with `a` players above and below (**inferred**; the client sends
-0 or 5). The reply is one line per player, ended by `\n` alone:
+**Client:** `toplist.asp?n=10` is the top list (`0x255a6c`).
+`proxlist.asp?pid=<p>&ab=<a>` (`0x255b58`) is a player with `a` players above and below (**inferred**; the client sends
+0 or 5). The reply, parsed from `0x28f808`, is one line per player, ended by
+`\n` alone:
 
 ```
 pid=<p>;name=<uniquenick>;rank=<r>;sp=<rating>;ep=..;euk=..;oukbe=..;wins=..;games=..;hqs=..;ptime=..
