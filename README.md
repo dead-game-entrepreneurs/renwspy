@@ -15,8 +15,11 @@ One server runs every supported game. Players create one account and use it
 in all of them. Each game gets the GameSpy features it shipped with: server
 lists and reporting, NAT negotiation, accounts and buddy lists, persistent
 storage and stats, CD key checks, lobby chat and the HTTP web services.
-renwspy also runs what OpenSpy added around GameSpy: EA's FESL for
-Battlefield 2142 and the Unreal Tournament 2003/2004 master server. For DS
+renwspy also runs what OpenSpy added around GameSpy: the Unreal Tournament
+2003/2004 master server. EA's FESL sign-in, which OpenSpy also served for
+Battlefield 2142, is [Rei Nation](https://github.com/dead-game-entrepreneurs/rei-nation)'s,
+the EA Nation revival; renwspy gives its accounts GameSpy profiles and tickets
+([ealink](docs/services/ealink.md)). For DS
 games it runs Nintendo Wi-Fi Connection's sign-in (the connection test and
 NAS) in front of GameSpy ([nas](docs/services/nas.md)).
 
@@ -25,7 +28,7 @@ NAS) in front of GameSpy ([nas](docs/services/nas.md)).
 GameSpy was a set of cooperating services on well-known ports that every game
 shares, each game naming itself with its gamename. renwspy keeps that
 shape: QR and server browsing (the master server), NAT negotiation, GP
-(presence) and search, gstats, CD key, peerchat, FESL, NAS, the UT master and
+(presence) and search, gstats, CD key, peerchat, NAS, the UT master and
 the web services. Games are data in an embedded catalog, so most need no code:
 only games with their own listeners or quirks have a package.
 
@@ -45,7 +48,7 @@ Games with their own code:
 
 | Game | Platform | Gamename | Extra service |
 | --- | --- | --- | --- |
-| Battlefield 2142 | PC | `stella`, `bf2142` | FESL sign-in, stats site ([docs](docs/games/bf2142/fesl.md)) |
+| Battlefield 2142 | PC | `stella`, `bf2142` | stats site ([docs](docs/games/bf2142/README.md)); FESL sign-in in Rei Nation |
 | Unreal Tournament 2004 | PC | `ut2004` | UT master server ([docs](docs/games/ut2004/README.md)) |
 | Unreal Tournament 2003 | PC | `ut2` | UT master server |
 | Saints Row 2 | PC | `srow2pc` | SAKE upload hook |
@@ -63,11 +66,14 @@ Requires Docker with Compose on a Linux host.
 cp .env.example .env
 chmod 600 .env
 # Set RENWSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
+make secrets    # keys and tokens in ./secrets; add the lines it prints to .env
 docker compose up -d --build
 curl --noproxy '*' 'http://127.0.0.1:18120/healthz'
 ```
 
-Compose starts PostgreSQL and the game service. The game service uses host
+`make secrets` runs openssl in Docker and never overwrites a file; `make
+nas-cert` builds the DS sign-in certificate from your own Wii's
+([NAS](docs/services/nas.md#certificate)). Compose starts PostgreSQL and the game service. The game service uses host
 networking so it sees players' real addresses; on a host with several IPv4
 addresses, set `RENWSPY_BIND_IP` to the one renwspy should use.
 [Deployment](docs/deployment.md) covers configuration, keys, backups,
@@ -76,9 +82,10 @@ upgrades and [importing OpenSpy's database](docs/import.md).
 ### DNS
 
 Point GameSpy's names at the server: the simplest rule is `gamespy.com`,
-`*.gamespy.com`, `gamespy.net` and `*.gamespy.net`. Battlefield 2142 also needs
-`bf2142-pc.fesl.ea.com`, and the UT games `ut2004master1.epicgames.com`,
-`ut2004master2.epicgames.com` and `ut2003master1.epicgames.com`.
+`*.gamespy.com`, `gamespy.net` and `*.gamespy.net`. The UT games also need
+`ut2004master1.epicgames.com`, `ut2004master2.epicgames.com` and
+`ut2003master1.epicgames.com`; Battlefield 2142's `bf2142-pc.fesl.ea.com`
+points at Rei Nation.
 [DNS](docs/dns.md) lists every name and the service behind it. Platform checks
 that come before GameSpy, such as the PS2's DNAS, are not part of this
 repository.
@@ -99,7 +106,6 @@ port 80: add [docs/services/web-nginx.conf](docs/services/web-nginx.conf) to it.
 | CD key | | 29910 |
 | Peerchat | 6667 | |
 | UT master | 28902 | |
-| FESL (BF2142, when enabled) | 18300 | |
 | NAS (DS sign-in, when enabled) | 443 | |
 
 Plus TCP 80 on your web server for the web services. PostgreSQL and the

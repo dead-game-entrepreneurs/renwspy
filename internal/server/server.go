@@ -19,6 +19,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/ealink"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
 )
@@ -119,6 +120,8 @@ type process struct {
 	// when the admin API is off.
 	admin      *admin.Registry
 	adminToken string
+	// eaLink is Rei Nation's account link endpoint, nil when off.
+	eaLink http.Handler
 }
 
 func (p *process) listenTCP(log *slog.Logger, name string, addr netip.Addr, port int) (net.Listener, error) {
@@ -222,6 +225,9 @@ func (p *process) health() error {
 	api := admin.NewHandler(p.adminToken, StatsService, p.admin, p.o.Log.With("runtime", "admin"))
 	mux.Handle(admin.Base, api)
 	mux.Handle(admin.Base+"/", api)
+	if p.eaLink != nil {
+		mux.Handle(ealink.Path, p.eaLink)
+	}
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	p.tasks = append(p.tasks, task{"health", func(ctx context.Context) error {
 		stop := context.AfterFunc(ctx, func() { srv.Close() })

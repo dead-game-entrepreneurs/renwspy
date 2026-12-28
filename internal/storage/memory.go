@@ -8,21 +8,22 @@ type Memory struct {
 	*memPersist
 	*memCDKeys
 	*memPeerchat
-	*memFESL
 	*memSake
 	*memNews
 	*memClubs
 	*memNAS
+	*memEA
 }
 
 var _ Store = (*Memory)(nil)
 
 // NewMemory returns an empty store.
 func NewMemory() *Memory {
+	acct := newMemAccounts()
 	m := &Memory{
-		memAccounts: newMemAccounts(), memPersist: newMemPersist(), memCDKeys: newMemCDKeys(),
-		memPeerchat: newMemPeerchat(), memFESL: newMemFESL(), memSake: newMemSake(),
-		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(),
+		memAccounts: acct, memPersist: newMemPersist(), memCDKeys: newMemCDKeys(),
+		memPeerchat: newMemPeerchat(), memSake: newMemSake(),
+		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(), memEA: newMemEA(acct),
 	}
 	return m
 }

@@ -3,7 +3,7 @@
 Package `internal/service/accounts`, storage domain `internal/storage/accounts.go`
 (migration `0001_accounts.sql`). Users of the service: [GP](gp.md),
 [search](search.md), and through their own interfaces peerchat, gstats,
-cdkey, FESL and the web services.
+cdkey, NAS, the [EA account links](ealink.md) and the web services.
 
 ## Role
 

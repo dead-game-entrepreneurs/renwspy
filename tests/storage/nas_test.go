@@ -10,7 +10,7 @@ import (
 )
 
 func TestNASAccounts(t *testing.T) {
-	for name, s := range feslStores(t) {
+	for name, s := range domainStores(t) {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			u, err := s.CreateUser(ctx, storage.User{Email: "1@nds", PasswordMD5: "0"})

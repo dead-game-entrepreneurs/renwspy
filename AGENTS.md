@@ -23,7 +23,7 @@ then the [service page](docs/services/README.md), and
 | `internal/admin` | The admin API on the health listener: token, actor, routing, logging; features come from game modules (`internal/admin/news`) |
 | `internal/service` | Framework: `Runtime` and `Runtime.Mu`, `Session`, `Protocol`, UDP serving, the bounded outbox |
 | `internal/service/<name>` | One service's behavior and its options or hooks |
-| `internal/games/<slug>` | A game that needs its own code (FESL titles, UT master clients, stats sites) |
+| `internal/games/<slug>` | A game that needs its own code (UT master clients, stats sites); EA's FESL is Rei Nation's |
 | `pkg/protocol/<name>` | Wire formats and GameSpy crypto (`kv`, `enctypex`, `gsmsalg`, `peerchat`, ...); public, so clients such as the Arcade client import it |
 | `internal/storage` | Store interfaces per domain, PostgreSQL and memory stores, embedded migrations |
 | `tests/` | Public-API suites mirroring the source path; harnesses in `tests/support` |

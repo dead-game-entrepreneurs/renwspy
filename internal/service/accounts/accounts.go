@@ -1,7 +1,7 @@
 // Package accounts is the shared account service: registration, profile
 // lookups and updates, password and GP-proof authentication, pre-auth tokens
-// and auth sessions (login tickets). GP, search, peerchat, gstats, cdkey, FESL
-// and the web services call it through their own interfaces.
+// and auth sessions (login tickets). GP, search, peerchat, gstats, cdkey, NAS,
+// the EA account links and the web services call it through their own interfaces.
 //
 // It is not tied to a Runtime: its in-memory state (auth sessions) has its
 // own mutex, so runtimes may share it. Methods taking a context call storage

@@ -8,6 +8,7 @@ Requires Docker with Compose on a Linux host with a public IPv4 address.
 cp .env.example .env
 chmod 600 .env
 # Set RENWSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
+make secrets    # then add the settings it prints to .env
 docker compose up -d --build
 curl --noproxy '*' 'http://127.0.0.1:18120/healthz'
 python3 tools/smoke.py 127.0.0.1
@@ -20,12 +21,18 @@ behind the host's reverse proxy on port 80.
 Keys and certificates go in `RENWSPY_SECRETS_DIR` (default `./secrets`,
 mounted read-only at `/secrets`), readable by the container's user (UID
 10001): the pre-auth signing key (`RENWSPY_PREAUTH_KEY_FILE`; without it,
-tickets are signed with a key generated at each start), the FESL certificate
-and key, the web services' signing key and the [admin API](#admin-api) token. Generate the pre-auth key with
+tickets are signed with a key generated at each start), the web services' signing key, the [EA link](services/ealink.md) token and the [admin API](#admin-api) token.
+`make secrets` makes all of them in `./secrets` (`SECRETS_DIR=` names another
+directory), runs openssl in the pinned golang image so the host needs only
+Docker, never overwrites a file, and prints the `.env` settings and the
+`chown` to UID 10001. By hand: the pre-auth key is
 `openssl genrsa -traditional -out secrets/preauth_key.pem 512` (512 bits:
 Battlefield 2142 cannot carry longer tickets), and the password key
 (`RENWSPY_PASSWORD_KEY_FILE`, needed by games such as Black Hawk Down:
-Team Sabre to save stats) with `openssl rand -hex 32 > secrets/password_key`.
+Team Sabre to save stats) is `openssl rand -hex 32 > secrets/password_key`.
+The web services' keys (`RENWSPY_WEB_AUTH_KEY_FILE`,
+`RENWSPY_WEB_PEER_KEY_FILE`) are 1024-bit RSA; set them, or every restart
+changes the AuthService key clients check.
 Keep the password key out of database backups: together they reveal every
 password.
 
@@ -69,6 +76,26 @@ service at start. To rotate it, run the `install` line again (it replaces
 the file as root, keeping the owner and mode), restart the game service and
 update the hub's copy.
 
+## EA account links
+
+Rei Nation serves Battlefield 2142's FESL sign-in and asks renwspy for the
+soldiers' GameSpy profiles and tickets ([ealink](services/ealink.md)). The
+endpoint is on the same loopback health listener and is off until
+`RENWSPY_EA_LINK_TOKEN_FILE` names a token file. Make the token once and give
+Rei Nation its own copy (its `REI_NATION_BF2142_LINK_TOKEN_FILE`), never
+printing it:
+
+```sh
+cd ~/renwspy-service
+openssl rand -hex 32 | sudo install -o 10001 -g 10001 -m 0400 /dev/stdin shared/secrets/ea_link_token
+echo 'RENWSPY_EA_LINK_TOKEN_FILE=/secrets/ea_link_token' >> shared/.env
+bin/save-logs
+bin/renwspy up -d --no-build --wait game-service
+```
+
+Rei Nation reaches it at `http://127.0.0.1:18120` (both stacks use host
+networking). Keep `RENWSPY_PREAUTH_KEY_FILE` set so tickets survive restarts.
+
 ## Configuration
 
 [configuration.md](configuration.md) lists every setting. Change `.env` and
@@ -101,6 +128,13 @@ Dumps contain accounts and their password hashes: keep them private.
 `git pull && docker compose up -d --build`. Migrations run at start under an
 advisory lock; a binary refuses a database migrated by a newer one, so roll
 back by restoring the pre-upgrade dump with the older release.
+
+Battlefield 2142's FESL moved to Rei Nation in December 2026: before
+upgrading past that, remove `fesl` from `RENWSPY_SERVICES` if it is listed,
+or the game service refuses to start. A process that ran only `fesl` is
+retired rather than upgraded: an empty `RENWSPY_SERVICES` runs every other
+service, which would bind ports the main process already holds. Migration
+0013 drops the FESL tables ([EA account links](services/ealink.md)).
 
 ## Automatic deployment
 

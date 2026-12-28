@@ -35,12 +35,12 @@ upstream. The behavior is read from two other NWC revival servers, WiiLink's
 
 The NAS runs only with a certificate (`RENWSPY_NAS_SSL_CERT`,
 `RENWSPY_NAS_SSL_KEY`); `RENWSPY_SERVICES` left empty enables it once the
-certificate is set, as FESL.
+certificate is set.
 
 - **SSL 3.0.** The DS opens with an SSL 3.0 ClientHello and is answered
   with `SSL_RSA_WITH_RC4_128_MD5` (WL `nas/tls.go`: the DS hello prefix
   `16 03 00 ...` and its handshake picking suite 0x0004). That is what
-  `pkg/protocol/sslv3` already speaks for FESL ([fesl](fesl.md#ssl-30)).
+  `pkg/protocol/sslv3` speaks ([SSL 3.0](#ssl-30)).
 - **Duplicate Host.** DWC sends the `Host` header twice (WL
   `nas/listener.go`, `filterDuplicateHost`; DWC's Apache configuration
   aliases the merged value). Go's HTTP server refuses that, so
@@ -85,6 +85,49 @@ certificate is set, as FESL.
   closed. Admission and logs use the line's address, so keep the listener
   on loopback (a public one logs a warning: anyone could claim any address).
 
+## SSL 3.0
+
+`pkg/protocol/sslv3` was written for Battlefield 2142's FESL client (EA's
+ProtoSSL; upstream `core/SSL/OpenSSL/SSL/SSLTCPDriver.cpp`: "MOHPA uses SSL2,
+BF2142 uses SSL3"), whose service has since moved to Rei Nation
+([ealink](ealink.md)); the NAS is now its only user here. Go's `crypto/tls`
+has no SSL 3.0, so the package implements the server side of RFC 6101 with
+only what these clients need:
+
+- record layer (types 20 to 23, version 3.0, 16 KiB fragments);
+- full handshake with RSA key exchange: ClientHello (SSL 3.0 form, or the
+  SSL 2.0-compatible form of RFC 6101 appendix E), ServerHello with a random
+  32-byte session ID, Certificate (the configured chain as given),
+  ServerHelloDone; ClientKeyExchange (bare RSA block; a TLS-style 2-byte
+  length prefix is tolerated), ChangeCipherSpec, Finished; then the server's
+  ChangeCipherSpec and Finished;
+- SSL 3.0 key derivation (master secret and key block from MD5/SHA-1), the
+  SSL 3.0 record MAC (pad_1/pad_2), and the SSL 3.0 Finished hash;
+- cipher suites `SSL_RSA_WITH_RC4_128_MD5` (0x0004) and
+  `SSL_RSA_WITH_RC4_128_SHA` (0x0005); the first one in the client's list
+  wins;
+- the pre-master secret is decrypted with `rsa.DecryptPKCS1v15SessionKey`
+  (a bad block continues with a random secret, so the client's Finished
+  fails; Bleichenbacher countermeasure); its version bytes are not checked;
+- alerts: fatal alerts are sent on errors, close_notify on Close (when the
+  writer is idle); warnings other than close_notify are ignored;
+- no session resumption (a full handshake every time), no renegotiation
+  (a handshake record after the handshake is fatal), no compression.
+
+`Config.TLS`: upstream later served TLS through OpenSSL's `TLS_method`, with
+`OPENSPY_SSL_MIN_VER`/`MAX_VER`/`CIPHER_LIST` (read from upstream
+`code/core/SSL/OpenSSL/SSL/SSLTCPDriver.cpp`; its comment: BF2142 "has been
+updated to support TLS1.2 so SSL3 is dropped", which refers to a patched
+client). When `Config.TLS` is set, a client whose ClientHello offers TLS 1.0
+or later is handed to `crypto/tls` with that configuration (the bytes already
+read are replayed, every record of a ClientHello split across up to 8); SSL
+3.0 clients on the same port still get SSL 3.0. This routing is renwspy's
+own, covered by tests; the NAS does not set `Config.TLS`.
+Without it, such clients are answered with SSL 3.0, which TLS 1.0 clients
+that still accept 3.0 negotiate down to (RFC 2246 appendix E; a candidate
+with real clients). `Config.TLSCertificate()` gives the
+same chain and key for the TLS configuration.
+
 ## Certificate
 
 The DS trusts only certificates that chain to Nintendo's CA, but its SSL
@@ -95,7 +138,10 @@ key is accepted, as long as the server sends the Wii certificate after its
 own. The bug was published as "nds-constrain't"
 ([KaeruTeam/nds-constraint](https://github.com/KaeruTeam/nds-constraint)).
 
-renwspy ships no Nintendo material: the operator brings it.
+renwspy ships no Nintendo material: the operator brings it. With the Wii
+certificate and key in PEM, `make nas-cert WII_CERT=<file> WII_KEY=<file>`
+does steps 2 to 4 into `secrets/` (openssl in Docker; the Wii files are
+copied there only while signing).
 
 1. Extract the client certificate and its private key from your own Wii,
    and convert both to PEM.
@@ -184,8 +230,8 @@ Nintendo's: DS GP logins name neither, and they only scope uniquenicks.
 
 ## Tokens
 
-`login` returns `accounts.GenNASTicket`: a pre-auth token like FESL's and
-the web services' (base64 JSON with profile, user, expiry and
+`login` returns `accounts.GenNASTicket`: a pre-auth token like the [EA links'](ealink.md)
+and the web services' (base64 JSON with profile, user, expiry and
 `"kind":"nas"`), valid for the accounts service's ticket TTL. Its challenge
 is eight capital letters taken from the low bytes of the token's RSA
 signature: DWC keeps an eight-character challenge (WL `common/strings.go`,
@@ -229,6 +275,8 @@ Not yet verified against a real console:
 
 - That a DS completes the SSL 3.0 handshake with the Wii-signed chain
   (read from WL `nas/tls.go` and nds-constraint).
+- That a client offering TLS 1.0 accepts the SSL 3.0 reply (RFC 2246
+  appendix E); no DS client is known to offer TLS.
 - The connection test: whether any body works (candidate: only the status
   and `X-Organization` matter), and whether the test request also repeats
   `Host` (nginx answers a repeated `Host` with 400 and logs "client sent

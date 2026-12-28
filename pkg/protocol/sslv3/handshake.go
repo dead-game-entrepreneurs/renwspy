@@ -27,7 +27,7 @@ type clientHello struct {
 }
 
 // serverHandshake runs the full RSA handshake of RFC 6101 section 5.5
-// (docs/services/fesl.md lists the messages).
+// (docs/services/nas.md#ssl-30 lists the messages).
 func (c *Conn) serverHandshake() error {
 	var transcript []byte
 	hello, raw, err := c.readClientHello()
@@ -146,6 +146,9 @@ func (c *Conn) serverHandshake() error {
 	return nil
 }
 
+// maxHelloRecords bounds the records read to find a split ClientHello's version.
+const maxHelloRecords = 8
+
 // readClientHello reads an SSL 3.0 ClientHello or an SSL 2.0-compatible one,
 // or hands a TLS client to crypto/tls when Config.TLS is set.
 func (c *Conn) readClientHello() (*clientHello, []byte, error) {
@@ -163,9 +166,29 @@ func (c *Conn) readClientHello() (*clientHello, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	prefix := append(hdr[:], payload...)
+	// A ClientHello split across records: read on until its version is in, over
+	// at most maxHelloRecords records (six one-byte records always suffice).
+	for records := 1; c.cfg.TLS != nil && len(payload) < 6 && (len(payload) == 0 || payload[0] == msgClientHello); records++ {
+		if records == maxHelloRecords {
+			return nil, nil, fail(alertUnexpectedMessage, "ClientHello split over %d records", records)
+		}
+		var next [5]byte
+		if _, err := io.ReadFull(c.r, next[:]); err != nil {
+			return nil, nil, err
+		}
+		if next[0] != typeHandshake {
+			return nil, nil, fail(alertUnexpectedMessage, "expected a handshake record, got type %d", next[0])
+		}
+		_, more, err := c.readRecordBody(next)
+		if err != nil {
+			return nil, nil, err
+		}
+		prefix = append(append(prefix, next[:]...), more...)
+		payload = append(payload, more...)
+	}
 	if c.cfg.TLS != nil && len(payload) >= 6 && payload[0] == msgClientHello &&
 		binary.BigEndian.Uint16(payload[4:6]) > Version {
-		prefix := append(hdr[:], payload...)
 		c.tls = tls.Server(&replayConn{Conn: c.raw, r: io.MultiReader(bytes.NewReader(prefix), c.r)}, c.cfg.TLS)
 		return nil, nil, c.tls.Handshake()
 	}

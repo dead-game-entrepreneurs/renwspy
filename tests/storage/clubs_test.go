@@ -11,7 +11,7 @@ import (
 )
 
 func TestClubs(t *testing.T) {
-	for name, s := range feslStores(t) {
+	for name, s := range domainStores(t) {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			profile := func(email string) int64 {

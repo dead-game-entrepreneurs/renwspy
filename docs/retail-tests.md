@@ -24,6 +24,10 @@ candidate). Record results there, with the game, disc or build, and date.
   the RT sockets; whether the chat nick is the console's MAC address; whether
   other games use the lookup; how often automatch players miss each other, and
   why; what the `web` value is for; a match won by kills; and the PAL disc
+- [Battlefield 2142](games/bf2142/README.md#retail-tests) and
+  [EA account links](services/ealink.md#retail-tests): signing in through
+  Rei Nation's FESL, then to GP with renwspy's ticket (and that the ticket
+  fits the client); whether the persona relink rule is ever used
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a
@@ -37,10 +41,9 @@ candidate). Record results there, with the game, disc or build, and date.
   consoles behind one IP),
   and whether its lobby list shows `numwaiting`; whether consoles accept
   the generated `X<ip>X|0` username
-- [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [NAS](services/nas.md#retail-tests): that a DS takes the Wii-signed chain
   over SSL 3.0, the reply format, the token's length and GP's `\lc\2\`
-  user ID for a DS
+  user ID for a DS; that a client offering TLS accepts an SSL 3.0 reply
 - [UT master](services/utmaster.md#retail-tests)
 - [Web services](services/web.md#retail-tests)
 - [Black Hawk Down announcements](games/blkhwkdnps2/announcements.md#retail-tests):
