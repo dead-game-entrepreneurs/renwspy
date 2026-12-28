@@ -8,11 +8,11 @@ type Memory struct {
 	*memPersist
 	*memCDKeys
 	*memPeerchat
-	*memFESL
 	*memSake
 	*memNews
 	*memClubs
 	*memNAS
+	*memEA
 }
 
 var _ Store = (*Memory)(nil)
@@ -21,8 +21,8 @@ var _ Store = (*Memory)(nil)
 func NewMemory() *Memory {
 	m := &Memory{
 		memAccounts: newMemAccounts(), memPersist: newMemPersist(), memCDKeys: newMemCDKeys(),
-		memPeerchat: newMemPeerchat(), memFESL: newMemFESL(), memSake: newMemSake(),
-		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(),
+		memPeerchat: newMemPeerchat(), memSake: newMemSake(),
+		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(), memEA: newMemEA(),
 	}
 	return m
 }

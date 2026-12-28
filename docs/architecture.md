@@ -1,8 +1,7 @@
 # Architecture
 
-renwspy revives GameSpy's online services (and EA's FESL and the Unreal
-Tournament master server, which OpenSpy also ran) for unmodified game
-clients. It is a Go port of [OpenSpy](https://github.com/openspy)
+renwspy revives GameSpy's online services (and the Unreal Tournament
+master server, which OpenSpy also ran) for unmodified game clients. It is a Go port of [OpenSpy](https://github.com/openspy)
 ([what was ported](upstream.md)), laid out like the operator's other revival
 servers (Tubisoft, Sol, Quetzal, AngelWare, Rei Nation): one process, shared
 services that depend on each other through small interfaces, and per-game
@@ -18,7 +17,7 @@ share, and keeps the games themselves as data: the embedded
 [catalog](../internal/catalog) of 2,816 games and 1,766 lobby groups,
 converted from OpenSpy's Gamemaster database ([list by platform](games.md)). Code under
 `internal/games/<slug>` exists only for games with their own listeners or
-quirks: Battlefield 2142 (FESL), UT2003/UT2004 (master server clients), and
+quirks: Battlefield 2142 (stats site), UT2003/UT2004 (master server clients), and
 the stats and news of Black Hawk Down and Mortal Kombat: Armageddon (PS2).
 
 ## Process
@@ -51,7 +50,6 @@ lock, `Runtime.Mu`.
 | `gstats` | [gstats](services/gstats.md) | sessions (data is in PostgreSQL) |
 | `cdkey` | [CD key](services/cdkey.md) | none |
 | `chat` | [peerchat](services/peerchat.md) | users, channels, keys |
-| `fesl-bf2142` | [FESL](services/fesl.md) | sessions |
 | `nas` (HTTP) | [NAS](services/nas.md) | none (storage and the accounts service only) |
 | `utmaster` | [UT master](services/utmaster.md) | UT servers, mirrored into the registry |
 | (HTTP) | [web services](services/web.md) | none (storage only) |
@@ -74,7 +72,7 @@ without the lock, `Handle` with it, `Close`), sessions with typed per-service
 state (`service.State`), the outbox, and `ServeUDP` for datagram services.
 `pkg/protocol/<name>` holds wire formats and GameSpy's crypto
 (`gsmsalg`, `enctype1`, `enctype2`, `enctypex`, `qr2`, `natneg`, `gp`,
-`gstats`, `gsxor`, `peerchat`, `fesl`, `sslv3`, `nas`, `unreal`, `kv`). It is the
+`gstats`, `gsxor`, `peerchat`, `sslv3`, `nas`, `unreal`, `kv`). It is the
 module's only public package tree: game clients and tools in other modules
 import it, so it never imports `internal/`.
 
@@ -117,11 +115,11 @@ PostgreSQL and memory implementations and one migration:
 | persist | `0002_persist.sql`, `0009_snapshot_challenge.sql` | gstats persistent data, keyed data, game snapshots (with their session challenge) |
 | cdkeys | `0003_cdkeys.sql` | CD keys, their profiles, per-game rules |
 | peerchat | `0004_peerchat.sql` | usermodes, chanprops, operators |
-| fesl | `0005_fesl.sql` | entitlements, object inventory |
 | sake | `0006_sake.sql` | web services: SAKE records, competition, stats sites |
 | news | `0008_news.sql`, `0010_news_admin.sql` | operator messages games fetch (announcements, MOTDs) with their language and last change, managed with `renwspy-news` or the admin API |
 | clubs | `0011_clubs.sql` | games' player clubs, their members and each profile's last club request ([Midnight Club 3](games/mclub3ps2/README.md#clubs)) |
 | nas | `0012_nas.sql` | Nintendo Wi-Fi Connection console accounts and their profile per game ([nas](services/nas.md#accounts)) |
+| ea | `0013_ea.sql` (drops `0005_fesl.sql`'s tables) | Rei Nation EA accounts' and personas' GameSpy users and profiles ([ealink](services/ealink.md)) |
 
 Profile and user IDs can be set on insert so an import of OpenSpy's
 database keeps the IDs games stored. Passwords are kept as their hex MD5,

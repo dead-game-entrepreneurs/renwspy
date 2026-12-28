@@ -1,8 +1,8 @@
 // Package sslv3 is a minimal SSL 3.0 server (RFC 6101) for game clients that
-// predate TLS, such as Battlefield 2142's EA FESL client: RSA key exchange
-// with RC4-128 and an MD5 or SHA-1 MAC, no resumption, no renegotiation.
-// Clients that offer TLS can be handed to crypto/tls (Config.TLS).
-// docs/services/fesl.md describes it.
+// predate TLS, such as the Nintendo DS's account server client: RSA key
+// exchange with RC4-128 and an MD5 or SHA-1 MAC, no resumption, no
+// renegotiation. Clients that offer TLS can be handed to crypto/tls
+// (Config.TLS). docs/services/nas.md#ssl-30 describes it.
 package sslv3
 
 import (

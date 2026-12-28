@@ -24,7 +24,6 @@ const (
 	ServiceGStats   = "gstats"
 	ServiceCDKey    = "cdkey"
 	ServicePeerchat = "peerchat"
-	ServiceFESL     = "fesl"
 	ServiceNAS      = "nas"
 	ServiceUTMaster = "utmaster"
 	ServiceWeb      = "web"
@@ -32,7 +31,7 @@ const (
 
 // Services lists every service in start-up order.
 var Services = []string{ServiceQR, ServiceSB, ServiceNatNeg, ServiceRTNAT, ServiceGP, ServiceSearch,
-	ServiceGStats, ServiceCDKey, ServicePeerchat, ServiceFESL, ServiceNAS, ServiceUTMaster, ServiceWeb}
+	ServiceGStats, ServiceCDKey, ServicePeerchat, ServiceNAS, ServiceUTMaster, ServiceWeb}
 
 // Port is one listener's configured port.
 type Port struct {
@@ -55,7 +54,6 @@ var Ports = []Port{
 	{"RENWSPY_CDKEY_PORT", ServiceCDKey, "udp", 29910},
 	{"RENWSPY_PEERCHAT_PORT", ServicePeerchat, "tcp", 6667},
 	{"RENWSPY_UTMASTER_PORT", ServiceUTMaster, "tcp", 28902},
-	{"RENWSPY_FESL_BF2142_PORT", ServiceFESL, "tcp", 18300},
 	{"RENWSPY_NAS_PORT", ServiceNAS, "tcp", 443},
 	// Optional helper sockets: 0 turns them off.
 	{"RENWSPY_QR_PROBER_PORT", ServiceQR, "udp", 16500},
@@ -166,10 +164,7 @@ func (c *Config) services(lookup func(name, def string) string) error {
 		for _, s := range Services {
 			c.Enabled[s] = true
 		}
-		// FESL and NAS need a certificate; by default each runs only once one is set.
-		if lookup("RENWSPY_FESL_SSL_CERT", "") == "" {
-			c.Enabled[ServiceFESL] = false
-		}
+		// NAS needs a certificate; by default it runs only once one is set.
 		if lookup("RENWSPY_NAS_SSL_CERT", "") == "" {
 			c.Enabled[ServiceNAS] = false
 		}
@@ -177,6 +172,9 @@ func (c *Config) services(lookup func(name, def string) string) error {
 	}
 	for _, s := range strings.Split(selected, ",") {
 		s = strings.TrimSpace(s)
+		if s == "fesl" {
+			return errors.New(`RENWSPY_SERVICES: "fesl" moved to Rei Nation (docs/services/ealink.md)`)
+		}
 		if !slices.Contains(Services, s) {
 			return fmt.Errorf("RENWSPY_SERVICES: unknown service %q (known: %s)", s, strings.Join(Services, ", "))
 		}

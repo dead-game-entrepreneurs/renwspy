@@ -12,7 +12,7 @@ import (
 )
 
 func TestNews(t *testing.T) {
-	for name, s := range feslStores(t) {
+	for name, s := range domainStores(t) {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			got, err := s.NewsMessages(ctx, 1135)
@@ -57,7 +57,7 @@ func TestNews(t *testing.T) {
 
 // Admin API edits (migration 0010): a locale, and who changed an item when.
 func TestNewsUpdate(t *testing.T) {
-	for name, s := range feslStores(t) {
+	for name, s := range domainStores(t) {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			day := func(d int) time.Time { return time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC) }

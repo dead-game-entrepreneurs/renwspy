@@ -5,11 +5,11 @@
 //	persist.go   gstats persistent data and game snapshots (0002)
 //	cdkeys.go    CD keys and their profiles (0003)
 //	peerchat.go  peerchat usermodes, channel properties, operators (0004)
-//	fesl.go      EA FESL entitlements and inventory (0005)
 //	sake.go      web services: SAKE storage, competition (0006)
 //	news.go      announcements and MOTDs games fetch (0008)
 //	clubs.go     games' player clubs (0011)
 //	nas.go       Nintendo Wi-Fi Connection console accounts (0012)
+//	ea.go        Rei Nation EA accounts' GameSpy users and profiles (0013)
 //
 // PostgreSQL is the production store; Memory serves tests and quick runs.
 package storage
@@ -35,9 +35,9 @@ type Store interface {
 	Persist
 	CDKeys
 	Peerchat
-	FESL
 	Sake
 	News
 	Clubs
 	NAS
+	EA
 }

@@ -16,7 +16,7 @@ web-backend calls became storage calls or calls into the accounts service.
 | openspy-core `gamestats`; web backend persist | `internal/service/gstats` | [gstats](services/gstats.md#upstream) |
 | openspy-core `cdkey`; web backend CD keys | `internal/service/cdkey` | [cdkey](services/cdkey.md#upstream) |
 | openspy-core `peerchat`; web backend peerchat | `internal/service/peerchat` | [peerchat](services/peerchat.md#upstream) |
-| openspy-core `FESL`, `core/SSL`; web backend FESL | `internal/service/fesl`, `pkg/protocol/sslv3` | [fesl](services/fesl.md#upstream) |
+| openspy-core `FESL`, `core/SSL`; web backend FESL | moved to Rei Nation (`internal/games/bf2142` there); `pkg/protocol/sslv3` here, used by the NAS; `internal/service/ealink` gives Rei Nation's accounts GameSpy profiles | [ealink](services/ealink.md), [SSL 3.0](services/nas.md#ssl-30) |
 | openspy-core `utmaster`, `utmaster.xml` | `internal/service/utmaster`, `internal/games/ut200{3,4}` | [utmaster](services/utmaster.md#upstream) |
 | webservices, bf2142-stella_stats, bf2142-snapshot-processor, os-gamestats-web, gsa-motd-web | `internal/service/web`, `internal/games/bf2142/stats` | [web](services/web.md#upstream) |
 | none: openspy-core has no RT address lookup (`code/CMakeLists.txt`, `docker-compose.yaml`) | `internal/service/rtnat` | new; its wire format is read from client code ([rtnat](services/rtnat.md#upstream)) |

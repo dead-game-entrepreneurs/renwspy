@@ -19,7 +19,6 @@ in the host firewall (and any provider firewall) for the services you run.
 | 29920 | TCP | gstats | `RENWSPY_GSTATS_PORT` |
 | 29910 | UDP | CD key | `RENWSPY_CDKEY_PORT` |
 | 6667 | TCP | peerchat | `RENWSPY_PEERCHAT_PORT` |
-| 18300 | TCP | FESL (Battlefield 2142) | `RENWSPY_FESL_BF2142_PORT` |
 | 443 | TCP | NAS (Nintendo DS sign-in, SSL 3.0), only with its certificate; in Compose a loopback port behind nginx stream or a redirect | `RENWSPY_NAS_BIND`, `RENWSPY_NAS_PORT` ([nas](services/nas.md#listener-and-transport)) |
 | 28902 | TCP | UT2003/UT2004 master | `RENWSPY_UTMASTER_PORT` |
 | 80 | TCP | web services, through a reverse proxy to `RENWSPY_WEB_PORT` (18121, loopback) | [web](services/web.md) |

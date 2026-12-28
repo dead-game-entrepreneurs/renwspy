@@ -29,7 +29,6 @@ a retail test).
 | `conntest.nintendowifi.net` | Nintendo Wi-Fi Connection test (HTTP 80 via the reverse proxy, [nas](services/nas.md#connection-test)) |
 | `nas.nintendowifi.net` | NAS, DS sign-in (TCP 443, SSL 3.0, [nas](services/nas.md)) |
 | `*.gs.nintendowifi.net` (`gpcm.gs`, `gpsp.gs`, `natneg1.gs` to `natneg3.gs`, `<gamename>.available.gs`, `<gamename>.master.gs`, `<gamename>.ms<N>.gs`, `gamestats.gs`) | GameSpy for DS games, the same services as the `gamespy.com` names (candidate beyond the QR names, [nas](services/nas.md#host-names)) |
-| `bf2142-pc.fesl.ea.com` | FESL for Battlefield 2142 (TCP 18300) |
 | `ut2004master1.epicgames.com`, `ut2004master2.epicgames.com` (UT2004), `ut2003master1.epicgames.com` (UT2003) | UT master (TCP 28902) |
 
 PC players using renwspy-client, or an executable patched for renwspy, need

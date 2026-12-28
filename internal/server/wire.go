@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,7 +16,6 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/admin"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/admin/news"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/app"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142"
 	bfstats "github.com/dead-game-entrepreneurs/renwspy/internal/games/bf2142/stats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/blkhwkdnps2"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/games/conflictsops2"
@@ -36,7 +34,7 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/cdkey"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
+	"github.com/dead-game-entrepreneurs/renwspy/internal/service/ealink"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gstats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/nas"
@@ -59,7 +57,6 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gsa"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/gscert"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/web/sake"
-	feslwire "github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/fesl"
 	"github.com/dead-game-entrepreneurs/renwspy/pkg/protocol/sslv3"
 )
 
@@ -93,6 +90,9 @@ func (p *process) wire(ctx context.Context) error {
 	if err := p.wireAccounts(w); err != nil {
 		return err
 	}
+	if err := p.wireEALink(w); err != nil {
+		return err
+	}
 	p.wireSnapStats(w)
 	steps := []struct {
 		service string
@@ -105,7 +105,6 @@ func (p *process) wire(ctx context.Context) error {
 		{app.ServiceGStats, p.wireGStats},
 		{app.ServiceCDKey, p.wireCDKey},
 		{app.ServicePeerchat, p.wireChat},
-		{app.ServiceFESL, p.wireFESL},
 		{app.ServiceNAS, p.wireNAS},
 		{app.ServiceUTMaster, p.wireUTMaster},
 		{app.ServiceWeb, p.wireWeb},
@@ -196,6 +195,21 @@ func (p *process) wireAccounts(w *wiring) error {
 	w.accounts = a
 	p.task("accounts", a.Run)
 	return w.set.err
+}
+
+// wireEALink serves Rei Nation's account links on the health listener once
+// RENWSPY_EA_LINK_TOKEN_FILE is set (docs/services/ealink.md).
+func (p *process) wireEALink(w *wiring) error {
+	path, ok := w.set.raw("RENWSPY_EA_LINK_TOKEN_FILE")
+	if !ok {
+		return nil
+	}
+	token, err := admin.LoadToken(path)
+	if err != nil {
+		return fmt.Errorf("RENWSPY_EA_LINK_TOKEN_FILE: %w", err)
+	}
+	p.eaLink = ealink.New(eaAccounts{w.accounts}, p.o.Store, p.o.Log.With("runtime", "ealink")).Handler(token)
+	return nil
 }
 
 // wireMaster runs QR and server browsing on one runtime and registry.
@@ -461,50 +475,6 @@ func (p *process) wireChat(w *wiring) error {
 	p.report(rt, c)
 	p.task("peerchat tick", c.Run)
 	return p.serveTCP(rt, c, cfg.PortOf["RENWSPY_PEERCHAT_PORT"])
-}
-
-// wireFESL runs one FESL listener per title behind the SSL 3.0 server.
-func (p *process) wireFESL(w *wiring) error {
-	cfg := p.o.Config
-	if !cfg.Enabled[app.ServiceFESL] {
-		return nil
-	}
-	certFile, okCert := w.set.raw("RENWSPY_FESL_SSL_CERT")
-	keyFile, okKey := w.set.raw("RENWSPY_FESL_SSL_KEY")
-	if !okCert || !okKey {
-		return errors.New("RENWSPY_FESL_SSL_CERT and RENWSPY_FESL_SSL_KEY are required (docs/services/fesl.md)")
-	}
-	sslCfg, err := sslv3.LoadConfig(certFile, keyFile)
-	if err != nil {
-		return fmt.Errorf("FESL certificate: %w", err)
-	}
-	if w.set.boolean("RENWSPY_FESL_TLS", false) {
-		sslCfg.TLS = &tls.Config{Certificates: []tls.Certificate{sslCfg.TLSCertificate()}, MinVersion: tls.VersionTLS10}
-	}
-	var crypter *feslwire.StringCrypter
-	if path, ok := w.set.raw("RENWSPY_FESL_STRCRYPT_KEY"); ok {
-		if crypter, err = feslwire.LoadStringCrypter(path); err != nil {
-			return fmt.Errorf("RENWSPY_FESL_STRCRYPT_KEY: %w", err)
-		}
-	}
-	opts := bf2142.FESLOptions()
-	opts.Crypter = crypter
-	opts.TermsOfService = w.set.file("RENWSPY_FESL_BF2142_TOS_PATH")
-	opts.MessagingHost = w.set.str("RENWSPY_FESL_BF2142_MESSAGING_HOST", "")
-	opts.MessagingPort = w.set.integer("RENWSPY_FESL_BF2142_MESSAGING_PORT", 0, 0, 65535)
-	opts.TheaterHost = w.set.str("RENWSPY_FESL_BF2142_THEATER_HOST", "")
-	opts.TheaterPort = w.set.integer("RENWSPY_FESL_BF2142_THEATER_PORT", 0, 0, 65535)
-	rt := p.newRuntime(opts.Name)
-	f := fesl.New(rt, fesl.Deps{Accounts: feslAccounts{w.accounts}, Store: p.o.Store}, opts)
-	ln, err := p.listenTCP(rt.Log, opts.Name, cfg.BindIP, cfg.PortOf["RENWSPY_FESL_BF2142_PORT"])
-	if err != nil {
-		return err
-	}
-	admit := p.access.admit(rt.Log, opts.Name)
-	p.task(opts.Name, func(ctx context.Context) error { return rt.Serve(ctx, sslv3.NewListener(ln, sslCfg), f, admit) })
-	p.task(opts.Name+" ping", f.Run)
-	p.report(rt, f)
-	return nil
 }
 
 // wireNAS serves Nintendo Wi-Fi Connection's account server to DS games

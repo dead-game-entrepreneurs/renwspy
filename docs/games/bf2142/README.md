@@ -1,0 +1,14 @@
+# Battlefield 2142
+
+| Part | Where |
+| --- | --- |
+| FESL sign-in (`bf2142-pc.fesl.ea.com`, TCP 18300): EA accounts, soldiers, entitlements | [Rei Nation](https://github.com/dead-game-entrepreneurs/rei-nation) (`internal/games/bf2142`, its `docs/games/bf2142/`) |
+| GameSpy pre-auth tickets and the soldiers' GameSpy profiles | [EA account links](../../services/ealink.md), asked by Rei Nation |
+| GP, server lists (`bf2142`, ID 1477), peerchat | the shared services |
+| Stats: snapshot processor and the stella site (`stella`, ID 1324) | [stats](stats.md) |
+
+The game signs in to FESL, selects a soldier, and asks FESL for a GameSpy
+ticket (`GameSpyPreAuth`). Rei Nation gets the ticket from renwspy for the
+soldier's linked GameSpy profile, and the game logs in to GP with it. Until
+December 2026 renwspy ran the FESL port of OpenSpy itself; it never ran on the
+public server, and no BF2142 accounts existed when it moved.

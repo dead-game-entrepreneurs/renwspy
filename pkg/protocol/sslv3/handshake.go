@@ -27,7 +27,7 @@ type clientHello struct {
 }
 
 // serverHandshake runs the full RSA handshake of RFC 6101 section 5.5
-// (docs/services/fesl.md lists the messages).
+// (docs/services/nas.md#ssl-30 lists the messages).
 func (c *Conn) serverHandshake() error {
 	var transcript []byte
 	hello, raw, err := c.readClientHello()

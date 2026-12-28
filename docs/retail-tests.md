@@ -37,7 +37,6 @@ candidate). Record results there, with the game, disc or build, and date.
   consoles behind one IP),
   and whether its lobby list shows `numwaiting`; whether consoles accept
   the generated `X<ip>X|0` username
-- [FESL](services/fesl.md#retail-tests): which certificate unpatched BF2142 accepts
 - [NAS](services/nas.md#retail-tests): that a DS takes the Wii-signed chain
   over SSL 3.0, the reply format, the token's length and GP's `\lc\2\`
   user ID for a DS

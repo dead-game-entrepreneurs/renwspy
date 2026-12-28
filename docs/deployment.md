@@ -20,8 +20,7 @@ behind the host's reverse proxy on port 80.
 Keys and certificates go in `RENWSPY_SECRETS_DIR` (default `./secrets`,
 mounted read-only at `/secrets`), readable by the container's user (UID
 10001): the pre-auth signing key (`RENWSPY_PREAUTH_KEY_FILE`; without it,
-tickets are signed with a key generated at each start), the FESL certificate
-and key, the web services' signing key and the [admin API](#admin-api) token. Generate the pre-auth key with
+tickets are signed with a key generated at each start), the web services' signing key, the [EA link](services/ealink.md) token and the [admin API](#admin-api) token. Generate the pre-auth key with
 `openssl genrsa -traditional -out secrets/preauth_key.pem 512` (512 bits:
 Battlefield 2142 cannot carry longer tickets), and the password key
 (`RENWSPY_PASSWORD_KEY_FILE`, needed by games such as Black Hawk Down:
@@ -68,6 +67,26 @@ A token shorter than 32 characters, or an unreadable file, stops the game
 service at start. To rotate it, run the `install` line again (it replaces
 the file as root, keeping the owner and mode), restart the game service and
 update the hub's copy.
+
+## EA account links
+
+Rei Nation serves Battlefield 2142's FESL sign-in and asks renwspy for the
+soldiers' GameSpy profiles and tickets ([ealink](services/ealink.md)). The
+endpoint is on the same loopback health listener and is off until
+`RENWSPY_EA_LINK_TOKEN_FILE` names a token file. Make the token once and give
+Rei Nation its own copy (its `REI_NATION_BF2142_LINK_TOKEN_FILE`), never
+printing it:
+
+```sh
+cd ~/renwspy-service
+openssl rand -hex 32 | sudo install -o 10001 -g 10001 -m 0400 /dev/stdin shared/secrets/ea_link_token
+echo 'RENWSPY_EA_LINK_TOKEN_FILE=/secrets/ea_link_token' >> shared/.env
+bin/save-logs
+bin/renwspy up -d --no-build --wait game-service
+```
+
+Rei Nation reaches it at `http://127.0.0.1:18120` (both stacks use host
+networking). Keep `RENWSPY_PREAUTH_KEY_FILE` set so tickets survive restarts.
 
 ## Configuration
 

@@ -22,7 +22,7 @@ func (p *Postgres) CreateNASUser(ctx context.Context, u NASUser) (NASUser, error
 	err := p.pool.QueryRow(ctx, `INSERT INTO nas_users (id, userid, password_hash) VALUES ($1, $2, $3)
 		RETURNING created`, u.ID, u.UserID, u.PasswordHash).Scan(&u.CreatedAt)
 	if err != nil {
-		return NASUser{}, nasConflict(err)
+		return NASUser{}, linkConflict(err)
 	}
 	u.CreatedAt = u.CreatedAt.UTC()
 	return u, nil
@@ -43,14 +43,14 @@ func (p *Postgres) CreateNASProfile(ctx context.Context, n NASProfile) (NASProfi
 	err := p.pool.QueryRow(ctx, `INSERT INTO nas_profiles (nas_userid, gsbrcd, profileid) VALUES ($1, $2, $3)
 		RETURNING created`, n.NASUserID, n.GSBrCD, n.ProfileID).Scan(&n.CreatedAt)
 	if err != nil {
-		return NASProfile{}, nasConflict(err)
+		return NASProfile{}, linkConflict(err)
 	}
 	n.CreatedAt = n.CreatedAt.UTC()
 	return n, nil
 }
 
-// nasConflict maps unique and foreign key violations.
-func nasConflict(err error) error {
+// linkConflict maps unique and foreign key violations of the nas and ea links.
+func linkConflict(err error) error {
 	if _, ok := uniqueViolation(err); ok {
 		return ErrConflict
 	}

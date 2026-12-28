@@ -33,7 +33,7 @@ func KeyPair(t testing.TB) (certPEM, keyPEM []byte) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
-		Subject:      pkix.Name{CommonName: "fesl.test"},
+		Subject:      pkix.Name{CommonName: "sslv3.test"},
 		NotBefore:    time.Now().Add(-time.Hour),
 		NotAfter:     time.Now().Add(time.Hour),
 	}

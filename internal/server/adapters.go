@@ -11,7 +11,6 @@ import (
 	"github.com/dead-game-entrepreneurs/renwspy/internal/catalog"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
-	"github.com/dead-game-entrepreneurs/renwspy/internal/service/fesl"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gp"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/gstats"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/natneg"
@@ -131,135 +130,11 @@ func (c peerchatAccounts) RegisterUniquenick(ctx context.Context, profileID, ns 
 	return c.a.UpdateProfile(ctx, p)
 }
 
-// feslAccounts is fesl.Accounts over the accounts service.
-type feslAccounts struct{ a *accounts.Service }
+// eaAccounts is ealink.Accounts over the accounts service.
+type eaAccounts struct{ *accounts.Service }
 
-func feslErr(err error) error {
-	pairs := []struct{ from, to error }{
-		{accounts.ErrNoSuchUser, fesl.ErrNoSuchUser},
-		{storage.ErrNotFound, fesl.ErrNoSuchUser},
-		{accounts.ErrInvalidCredentials, fesl.ErrInvalidCredentials},
-		{accounts.ErrUserExists, fesl.ErrUserExists},
-		{accounts.ErrNickInvalid, fesl.ErrNickInvalid},
-		{accounts.ErrNickInUse, fesl.ErrNickInUse},
-		{accounts.ErrUniquenickInvalid, fesl.ErrUniqueNickInvalid},
-		{accounts.ErrUniquenickInUse, fesl.ErrUniqueNickInUse},
-		{accounts.ErrEmailInvalid, fesl.ErrEmailInvalid},
-		{accounts.ErrCannotDeleteLastProfile, fesl.ErrCannotDeleteProfile},
-		{storage.ErrConflict, fesl.ErrEmailInUse},
-	}
-	for _, p := range pairs {
-		if errors.Is(err, p.from) {
-			return errors.Join(p.to, err)
-		}
-	}
-	return err
-}
-
-func feslProfile(p storage.Profile) fesl.Profile {
-	out := fesl.Profile{ID: p.ID, UserID: p.UserID, Nick: p.Nick, UniqueNick: p.Uniquenick, NamespaceID: p.NamespaceID,
-		CountryCode: p.CountryCode, ZipCode: p.Zipcode, Sex: p.Sex}
-	if p.Birthday.Valid() {
-		out.BirthDay, out.BirthMonth, out.BirthYear = p.Birthday.Day, p.Birthday.Month, p.Birthday.Year
-	}
-	return out
-}
-
-func (f feslAccounts) Login(ctx context.Context, req fesl.LoginRequest) (fesl.Login, error) {
-	var u storage.User
-	var p storage.Profile
-	var err error
-	if req.UniqueNick != "" {
-		u, p, err = f.a.AuthUniquenick(ctx, req.UniqueNick, req.NamespaceID, req.PartnerCode, req.Password)
-	} else {
-		u, err = f.a.AuthUser(ctx, accounts.UserLookup{Email: req.Email, PartnerCode: req.PartnerCode}, req.Password)
-		if err == nil {
-			var profiles []storage.Profile
-			if profiles, err = f.a.ProfilesOfUser(ctx, u.ID, req.NamespaceID); err == nil && len(profiles) > 0 {
-				p = profiles[0]
-			}
-		}
-	}
-	if err != nil {
-		return fesl.Login{}, feslErr(err)
-	}
-	s := f.a.NewSession(u.ID, p.ID, req.App, 0)
-	return fesl.Login{User: fesl.User{ID: u.ID, Email: u.Email}, Profile: feslProfile(p), SessionKey: s.Key}, nil
-}
-
-func (f feslAccounts) Register(ctx context.Context, r fesl.Registration) (fesl.User, fesl.Profile, error) {
-	u, p, err := f.a.Register(ctx, accounts.Registration{Email: r.Email, Password: r.Password, PartnerCode: r.PartnerCode,
-		Nick: r.Profile.Nick, Uniquenick: r.Profile.UniqueNick, NamespaceID: r.Profile.NamespaceID})
-	if err != nil {
-		return fesl.User{}, fesl.Profile{}, feslErr(err)
-	}
-	if r.Profile.CountryCode != "" || r.Profile.BirthYear != 0 || r.Profile.ZipCode != 0 {
-		p.CountryCode, p.Zipcode, p.Sex = r.Profile.CountryCode, r.Profile.ZipCode, r.Profile.Sex
-		if r.Profile.BirthYear != 0 {
-			p.Birthday = storage.Date{Day: r.Profile.BirthDay, Month: r.Profile.BirthMonth, Year: r.Profile.BirthYear}
-		}
-		if err := f.a.UpdateProfile(ctx, p); err != nil {
-			return fesl.User{}, fesl.Profile{}, feslErr(err)
-		}
-	}
-	return fesl.User{ID: u.ID, Email: u.Email}, feslProfile(p), nil
-}
-
-func (f feslAccounts) Profiles(ctx context.Context, userID int64, partnerCode, ns int) ([]fesl.Profile, error) {
-	u, err := f.a.User(ctx, userID)
-	if err != nil {
-		return nil, feslErr(err)
-	}
-	if partnerCode != storage.AnyPartner && u.PartnerCode != partnerCode {
-		return nil, nil
-	}
-	profiles, err := f.a.ProfilesOfUser(ctx, userID, ns)
-	if err != nil {
-		return nil, feslErr(err)
-	}
-	out := make([]fesl.Profile, 0, len(profiles))
-	for _, p := range profiles {
-		out = append(out, feslProfile(p))
-	}
-	return out, nil
-}
-
-func (f feslAccounts) CreateProfile(ctx context.Context, userID int64, ns int, nick, uniqueNick string) (fesl.Profile, error) {
-	if userID == 0 {
-		return fesl.Profile{}, fesl.ErrNoSuchUser
-	}
-	p, err := f.a.NewProfile(ctx, userID, nick, uniqueNick, ns)
-	if err != nil {
-		return fesl.Profile{}, feslErr(err)
-	}
-	return feslProfile(p), nil
-}
-
-func (f feslAccounts) DeleteProfile(ctx context.Context, profileID int64) error {
-	return feslErr(f.a.DeleteProfile(ctx, profileID))
-}
-
-func (f feslAccounts) UpdateEmail(ctx context.Context, userID int64, email string) error {
-	u, err := f.a.User(ctx, userID)
-	if err != nil {
-		return feslErr(err)
-	}
-	u.Email = email
-	return feslErr(f.a.UpdateUser(ctx, u, ""))
-}
-
-func (f feslAccounts) UpdateCountry(ctx context.Context, profileID int64, cc string) error {
-	p, err := f.a.Profile(ctx, profileID)
-	if err != nil {
-		return feslErr(err)
-	}
-	p.CountryCode = cc
-	return feslErr(f.a.UpdateProfile(ctx, p))
-}
-
-func (f feslAccounts) AuthTicket(ctx context.Context, profileID int64) (string, string, error) {
-	t, c, err := f.a.GenAuthTicket(ctx, profileID, 0)
-	return t, c, feslErr(err)
+func (e eaAccounts) GenAuthTicket(ctx context.Context, profileID int64) (string, string, error) {
+	return e.Service.GenAuthTicket(ctx, profileID, 0)
 }
 
 // gpCDKeys is gp.CDKeys over the cdkeys storage domain.
