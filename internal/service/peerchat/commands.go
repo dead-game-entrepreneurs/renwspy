@@ -157,7 +157,7 @@ func handleNick(_ context.Context, so *Service, u *user, f []string) {
 
 // partnerSuffixes are known partner namespaces' nick suffixes; other partner
 // namespaces get the bare uniquenick (docs/services/peerchat.md#login-nicks).
-var partnerSuffixes = map[int]string{7: "-thq"}
+var partnerSuffixes = map[int]string{7: "-thq", 34: "-wtc"}
 
 // loginNick is the nick NICK * takes: GameSpy's namespaces get "-gs".
 func (u *user) loginNick() string {

@@ -94,6 +94,9 @@ type Options struct {
 	// DataLengths replaces the \length\ of successful getpd replies, for
 	// clients that read that field as something else (THUG 1); nil keeps it.
 	DataLengths DataLengths
+	// GameSlots are public slots a game reads for itself rather than for a
+	// player, read as empty when their profile does not exist; nil has none.
+	GameSlots func(k storage.PersistKey) bool
 }
 
 // KeyDefaults gives a keyed persist value's default, if its game has one.

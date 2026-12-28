@@ -511,3 +511,18 @@ func TestDataLengths(t *testing.T) {
 	require.Equal(t, "0", m.Value("getpdr"))
 	require.Equal(t, "0", m.Value("length"), "a failed read keeps its length")
 }
+
+// A slot the game reads for itself needs no profile (docs/services/gstats.md#persist-types-and-slots).
+func TestGameSlots(t *testing.T) {
+	h := setup(t, gstats.Options{GameSlots: func(k storage.PersistKey) bool { return k.ProfileID == 777 && k.Index == 0 }})
+	c := h.dial(t)
+	c.login()
+	for index, want := range map[string]string{"0": "1", "1": "0"} {
+		c.send(`\getpd\\pid\777\ptype\2\dindex\` + index + `\lid\1`)
+		m := c.recv()
+		require.Equal(t, want, m.Value("getpdr"), "index %s", index)
+		require.Empty(t, m.Value("data"))
+	}
+	c.send(`\getpd\\pid\777\ptype\1\dindex\0\lid\2`)
+	require.NotEqual(t, "1", c.recv().Value("getpdr"), "a private slot is not the game's")
+}

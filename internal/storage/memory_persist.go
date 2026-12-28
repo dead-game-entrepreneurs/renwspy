@@ -129,7 +129,7 @@ func (m *memPersist) AppendGameSnapshot(_ context.Context, id int64, u GameSnaps
 	if s == nil {
 		return ErrNotFound
 	}
-	u.Created = persistNow()
+	u.Created = snapshotUpdateNow()
 	u.Data = maps.Clone(u.Data)
 	if u.Data == nil {
 		u.Data = map[string]string{}

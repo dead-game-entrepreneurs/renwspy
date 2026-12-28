@@ -124,12 +124,15 @@ func (f *fixture) processed(t *testing.T, id int64) bool {
 }
 
 func TestParseRound(t *testing.T) {
-	r, ok := snapstats.ParseRound(storage.GameSnapshot{ID: 9, GameID: gameID, Updates: []storage.GameSnapshotUpdate{
+	opened := time.Unix(1_800_000_000, 0)
+	r, ok := snapstats.ParseRound(storage.GameSnapshot{ID: 9, GameID: gameID, Created: opened, Updates: []storage.GameSnapshotUpdate{
 		{Data: map[string]string{"pid_0": "5"}},
 		{Data: map[string]string{"mapname": "m", "score_t0": "3", "pid_1": "7", "k_1": "2", "pid_0": "x", "k_0": "1",
-			"t_+1": "y", "big_256": "z", "pid_2": "-4"}, Completed: true},
+			"t_+1": "y", "big_256": "z", "pid_2": "-4"}, Created: opened.Add(time.Minute), Completed: true},
 	}})
 	require.True(t, ok)
+	require.Equal(t, opened, r.Started)
+	require.Equal(t, opened.Add(time.Minute), r.Time)
 	require.Equal(t, map[string]string{"mapname": "m", "score_t0": "3", "t_+1": "y", "big_256": "z"}, r.Game)
 	require.Equal(t, []snapstats.Player{
 		{Index: 0, Keys: map[string]string{"pid": "x", "k": "1"}},

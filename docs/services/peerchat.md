@@ -279,8 +279,9 @@ in `#GPG!1390`; that the screen shows `numwaiting/maxwaiting` is a
 ### Login nicks
 
 After `LOGIN`, `NICK *` takes `<uniquenick>-gs` for a profile in namespace
-0 or 1 (GameSpy's own), `<uniquenick>-thq` in THQ's namespace 7, and the
-bare `<uniquenick>` in other partner namespaces. `REGISTERNICK` moves the
+0 or 1 (GameSpy's own), `<uniquenick>-thq` in THQ's namespace 7,
+`<uniquenick>-wtc` in Squad Command's namespace 34, and the bare
+`<uniquenick>` in other partner namespaces. `REGISTERNICK` moves the
 session to its new namespace, and a resolved nick that fails the nick
 rules gets `432`. **Upstream:** always `-gs`
 (`server/commands/handle_nick.cpp`).
@@ -296,6 +297,10 @@ on 2026-12-14: with bare nicks, each console saw only its own ready
 although both `b_flags` broadcasts were delivered. **Observed** in
 production logs on 2026-12-14: Black Hawk Down (`blkhwkdnps2`) and Team
 Sabre (`blkhwkdntsps2`) sign in with namespace 1 and play with `-gs` nicks.
+**Client** (Squad Command, PSP): the game appends `-wtc` to the account name
+before asking the SDK who hosts a staging room. **Emulator**
+(PPSSPP, 2026-12-26): matches start with these nicks
+([whtacticspsp](../games/whtacticspsp/README.md#chat)).
 
 ## Collaborators
 
@@ -419,8 +424,9 @@ Redis/AMQP plumbing; wire formats are otherwise kept):
   behind the creator's IP became op too.
 - Group rooms' user counts fill server lists' `numwaiting`
   ([group rooms](#group-rooms)); upstream never filled it.
-- `NICK *` adds `-gs` only for GameSpy's namespaces and `-thq` for THQ's
-  ([login nicks](#login-nicks)); upstream added `-gs` for every namespace.
+- `NICK *` adds `-gs` only for GameSpy's namespaces, `-thq` for THQ's and
+  `-wtc` for Squad Command's ([login nicks](#login-nicks)); upstream added
+  `-gs` for every namespace.
 
 ## Retail tests
 
@@ -462,5 +468,8 @@ Candidates from retail runs and reports:
 - Other partner-namespace games accept the bare uniquenick from `NICK *`
   (their suffixes, if any, are unknown).
   Production profiles on 2026-12-14 also use namespaces 13, 17, 19 and 34;
-  19 is AND1: Streetball Online (`and1sballps2`, by its saved data), and the
-  games behind 13, 17 and 34 are not yet known (a sign-in logs its game).
+  19 is AND1: Streetball Online (`and1sballps2`, by its saved data), 34 is
+  used by Squad Command (`whtacticspsp`, seen in an emulator), and the games behind
+  13 and 17 are not yet known (a sign-in logs its game).
+- **Emulator:** Squad Command finds its staging room's host with `-wtc` nicks
+  ([login nicks](#login-nicks)); not yet tried on a real PSP.

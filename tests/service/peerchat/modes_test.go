@@ -96,6 +96,14 @@ func TestNickOwnershipAndDisconnect(t *testing.T) {
 	partner.send("NICK *")
 	partner.expect(":s 432 Moved-gs * :Erroneous nickname")
 
+	// Squad Command's namespace 34 gets "-wtc" (docs/games/whtacticspsp).
+	marine := s.dial(t)
+	marine.send("LOGIN 34 Marine secret")
+	marine.until(" 707 ")
+	marine.send("NICK *")
+	marine.send("USER XaaaaaaaaX|400 127.0.0.1 s :realname")
+	marine.until(" 377 Marine-wtc ")
+
 	peer := s.dial(t)
 	peer.register("Peer")
 	owner.send("JOIN #bye")

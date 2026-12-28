@@ -56,12 +56,16 @@ def clean(s):
     return s
 # Games OpenSpy marked unavailable that renwspy serves (see docs/upstream.md).
 ENABLED = {'coldwinter'}
+# Secret keys OpenSpy's dump leaves empty, read from the games (see docs/upstream.md).
+SECRET_KEYS = {'whtacticspspam': 'KcKyRP'}
 with open(out_games, 'w', encoding='utf-8') as f:
     f.write('# id\tgamename\tsecretkey\tqueryport\tbackendflags\tdisabledservices\tdescription\tkeylist\tkeytypelist\n')
     for gid in sorted(games):
         r = games[gid]
         if r['gamename'] in ENABLED:
             r['disabledservices'] = 0
+        if r['gamename'] in SECRET_KEYS:
+            r['secretkey'] = SECRET_KEYS[r['gamename']]
         for k in ('keylist','keytypelist'):
             v = r[k]
             if '\\' in v and '\0' in v:

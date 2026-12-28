@@ -48,7 +48,7 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 			return errNoStore
 		}
 		// Upstream fails the lookup for a profile that does not exist.
-		if g.deps.Accounts != nil {
+		if g.deps.Accounts != nil && !g.gameSlot(key) {
 			if _, err := g.deps.Accounts.Profile(ctx, pid); err != nil {
 				return err
 			}
@@ -102,6 +102,12 @@ func (g *Service) getpd(ctx context.Context, s *service.Session, p *peer, m kv.M
 	b.Write(data)
 	s.Send(gstats.Encode(b.Bytes()))
 	return service.Keep, nil
+}
+
+// gameSlot reports a public slot in Options.GameSlots.
+func (g *Service) gameSlot(k storage.PersistKey) bool {
+	public := k.Type == storage.PersistPublicRO || k.Type == storage.PersistPublicRW
+	return public && g.opts.GameSlots != nil && g.opts.GameSlots(k)
 }
 
 // withDefaults adds Options.KeyDefaults' value of each requested key never
