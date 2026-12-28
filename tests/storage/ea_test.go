@@ -22,6 +22,10 @@ func TestEALinks(t *testing.T) {
 
 			_, err = s.EAUser(ctx, 7)
 			require.ErrorIs(t, err, storage.ErrNotFound)
+			_, err = s.CreateEAUser(ctx, storage.EAUser{AccountID: 7, UserID: u.ID + 1000, ProfileID: acct.ID})
+			require.ErrorIs(t, err, storage.ErrNotFound, "no such user row")
+			_, err = s.CreateEAUser(ctx, storage.EAUser{AccountID: 7, UserID: u.ID, ProfileID: acct.ID + 1000})
+			require.ErrorIs(t, err, storage.ErrNotFound, "no such profile row")
 			_, err = s.CreateEAPersona(ctx, storage.EAPersona{PersonaID: 70, AccountID: 7, ProfileID: soldier.ID})
 			require.ErrorIs(t, err, storage.ErrNotFound)
 
@@ -36,6 +40,8 @@ func TestEALinks(t *testing.T) {
 
 			_, err = s.EAPersona(ctx, 70)
 			require.ErrorIs(t, err, storage.ErrNotFound)
+			_, err = s.CreateEAPersona(ctx, storage.EAPersona{PersonaID: 70, AccountID: 7, ProfileID: soldier.ID + 1000})
+			require.ErrorIs(t, err, storage.ErrNotFound, "no such profile row")
 			ep, err := s.CreateEAPersona(ctx, storage.EAPersona{PersonaID: 70, AccountID: 7, ProfileID: soldier.ID})
 			require.NoError(t, err)
 			_, err = s.CreateEAPersona(ctx, storage.EAPersona{PersonaID: 71, AccountID: 7, ProfileID: soldier.ID})

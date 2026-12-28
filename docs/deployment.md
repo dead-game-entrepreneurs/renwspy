@@ -129,6 +129,11 @@ Dumps contain accounts and their password hashes: keep them private.
 advisory lock; a binary refuses a database migrated by a newer one, so roll
 back by restoring the pre-upgrade dump with the older release.
 
+Battlefield 2142's FESL moved to Rei Nation in December 2026: before
+upgrading past that, remove `fesl` from `RENWSPY_SERVICES` if it is listed,
+or the game service refuses to start. Migration 0013 drops the FESL tables
+([EA account links](services/ealink.md)).
+
 ## Automatic deployment
 
 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs when

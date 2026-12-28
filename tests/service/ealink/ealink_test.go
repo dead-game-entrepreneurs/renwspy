@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -26,20 +27,44 @@ func (a ticketAccounts) GenAuthTicket(ctx context.Context, profileID int64) (str
 	return a.Service.GenAuthTicket(ctx, profileID, 0)
 }
 
+// flakyEA fails the next link write of each kind it is told to.
+type flakyEA struct {
+	storage.EA
+	failUser, failPersona bool
+}
+
+func (f *flakyEA) CreateEAUser(ctx context.Context, u storage.EAUser) (storage.EAUser, error) {
+	if f.failUser {
+		f.failUser = false
+		return storage.EAUser{}, errors.New("synthetic storage failure")
+	}
+	return f.EA.CreateEAUser(ctx, u)
+}
+
+func (f *flakyEA) CreateEAPersona(ctx context.Context, p storage.EAPersona) (storage.EAPersona, error) {
+	if f.failPersona {
+		f.failPersona = false
+		return storage.EAPersona{}, errors.New("synthetic storage failure")
+	}
+	return f.EA.CreateEAPersona(ctx, p)
+}
+
 type harness struct {
 	url   string
 	acct  *accounts.Service
 	store *storage.Memory
+	ea    *flakyEA
 }
 
 func newHarness(t *testing.T) harness {
 	store := storage.NewMemory()
 	acct, err := accounts.New(store, servicetest.Logger(), accounts.Options{})
 	require.NoError(t, err)
-	svc := ealink.New(ticketAccounts{acct}, store, servicetest.Logger())
+	ea := &flakyEA{EA: store}
+	svc := ealink.New(ticketAccounts{acct}, ea, servicetest.Logger())
 	srv := httptest.NewServer(svc.Handler(token))
 	t.Cleanup(srv.Close)
-	return harness{url: srv.URL + ealink.Path, acct: acct, store: store}
+	return harness{url: srv.URL + ealink.Path, acct: acct, store: store, ea: ea}
 }
 
 func (h harness) post(t *testing.T, auth string, body string) (int, string) {
@@ -77,6 +102,12 @@ func TestTransport(t *testing.T) {
 	require.Equal(t, http.StatusUnprocessableEntity, status)
 	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct","persona_id":3}`)
 	require.Equal(t, http.StatusUnprocessableEntity, status, "a persona ID needs its name")
+	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct"}{"account_id":2,"account":"other"}`)
+	require.Equal(t, http.StatusBadRequest, status, "one JSON value only")
+	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct"}`+strings.Repeat("x", 5000))
+	require.Equal(t, http.StatusRequestEntityTooLarge, status, "over 4 KiB")
+	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct"}  `+"\n")
+	require.Equal(t, http.StatusOK, status, "trailing whitespace is fine")
 
 	res, err := http.Get(h.url)
 	require.NoError(t, err)
@@ -159,4 +190,31 @@ func TestReusedPersonaNames(t *testing.T) {
 	require.NoError(t, json.NewEncoder(&buf).Encode(ealink.Request{AccountID: 8, Account: "OtherAcct", PersonaID: 81, Persona: "Squatter"}))
 	status, _ := h.post(t, token, buf.String())
 	require.Equal(t, http.StatusConflict, status)
+}
+
+// A link write that fails undoes the GameSpy record it was for, so the retry
+// can make it again instead of finding the name held.
+func TestFailedLinkWriteRetries(t *testing.T) {
+	h := newHarness(t)
+	body := func(r ealink.Request) string {
+		b, err := json.Marshal(r)
+		require.NoError(t, err)
+		return string(b)
+	}
+	acctReq := ealink.Request{AccountID: 9, Account: "SynthRetry"}
+	h.ea.failUser = true
+	status, _ := h.post(t, token, body(acctReq))
+	require.Equal(t, http.StatusInternalServerError, status)
+	acct := h.link(t, acctReq)
+
+	soldierReq := ealink.Request{AccountID: 9, Account: "SynthRetry", PersonaID: 90, Persona: "SynthRetrySoldier"}
+	h.ea.failPersona = true
+	status, _ = h.post(t, token, body(soldierReq))
+	require.Equal(t, http.StatusInternalServerError, status)
+	soldier := h.link(t, soldierReq)
+	require.Equal(t, acct.UserID, soldier.UserID)
+
+	profiles, err := h.acct.ProfilesOfUser(context.Background(), acct.UserID, -1)
+	require.NoError(t, err)
+	require.Len(t, profiles, 2, "the undone soldier profile is not listed")
 }

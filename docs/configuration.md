@@ -24,7 +24,6 @@ default.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `RENWSPY_ADMIN_TOKEN_FILE` | unset (API off: every `/api/admin/v1` path answers 404) | File holding the bearer token for the [admin API](admin-api.md) on the health listener: at least 32 characters, surrounding whitespace trimmed. A shorter or unreadable file stops the server at start ([deployment](deployment.md#admin-api)) |
-
 | `RENWSPY_EA_LINK_TOKEN_FILE` | unset (off: 404) | File holding the bearer token Rei Nation sends to the [EA account link](services/ealink.md) endpoint on the health listener, same rules as the admin token |
 
 The API lists a game only while its news is served: Black Hawk Down's with

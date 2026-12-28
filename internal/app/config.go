@@ -173,7 +173,7 @@ func (c *Config) services(lookup func(name, def string) string) error {
 	for _, s := range strings.Split(selected, ",") {
 		s = strings.TrimSpace(s)
 		if s == "fesl" {
-			return errors.New(`RENWSPY_SERVICES: "fesl" moved to Rei Nation (docs/services/ealink.md)`)
+			return errors.New(`RENWSPY_SERVICES: "fesl" moved to Rei Nation; remove it (docs/deployment.md#upgrades)`)
 		}
 		if !slices.Contains(Services, s) {
 			return fmt.Errorf("RENWSPY_SERVICES: unknown service %q (known: %s)", s, strings.Join(Services, ", "))

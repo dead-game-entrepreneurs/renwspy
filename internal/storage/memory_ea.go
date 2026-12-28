@@ -6,16 +6,17 @@ import (
 	"time"
 )
 
-// memEA is Memory's ea domain. Users and profiles are not checked against
-// the accounts domain, unlike PostgreSQL's foreign keys.
+// memEA is Memory's ea domain; like PostgreSQL's foreign keys, it refuses
+// links to user and profile rows the accounts domain never stored.
 type memEA struct {
 	mu       sync.Mutex
+	accounts *memAccounts
 	users    map[int64]EAUser
 	personas map[int64]EAPersona
 }
 
-func newMemEA() *memEA {
-	return &memEA{users: map[int64]EAUser{}, personas: map[int64]EAPersona{}}
+func newMemEA(accounts *memAccounts) *memEA {
+	return &memEA{accounts: accounts, users: map[int64]EAUser{}, personas: map[int64]EAPersona{}}
 }
 
 func (m *memEA) EAUser(_ context.Context, accountID int64) (EAUser, error) {
@@ -35,6 +36,9 @@ func (m *memEA) CreateEAUser(_ context.Context, u EAUser) (EAUser, error) {
 		if x.AccountID == u.AccountID || x.UserID == u.UserID || x.ProfileID == u.ProfileID {
 			return EAUser{}, ErrConflict
 		}
+	}
+	if !m.accounts.rowsExist(u.UserID, u.ProfileID) {
+		return EAUser{}, ErrNotFound
 	}
 	u.CreatedAt = time.Now().UTC()
 	m.users[u.AccountID] = u
@@ -65,7 +69,7 @@ func (m *memEA) EAPersonaByProfile(_ context.Context, profileID int64) (EAPerson
 func (m *memEA) CreateEAPersona(_ context.Context, p EAPersona) (EAPersona, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.users[p.AccountID]; !ok {
+	if _, ok := m.users[p.AccountID]; !ok || !m.accounts.rowsExist(0, p.ProfileID) {
 		return EAPersona{}, ErrNotFound
 	}
 	for _, x := range m.personas {
@@ -96,4 +100,14 @@ func (m *memEA) RelinkEAPersona(_ context.Context, profileID, personaID int64) e
 		}
 	}
 	return ErrNotFound
+}
+
+// rowsExist reports whether the user (0: unchecked) and profile rows exist,
+// deleted or not, as a foreign key sees them.
+func (m *memAccounts) rowsExist(userID, profileID int64) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, user := m.users[userID]
+	_, profile := m.profiles[profileID]
+	return (userID == 0 || user) && profile
 }

@@ -19,10 +19,11 @@ var _ Store = (*Memory)(nil)
 
 // NewMemory returns an empty store.
 func NewMemory() *Memory {
+	acct := newMemAccounts()
 	m := &Memory{
-		memAccounts: newMemAccounts(), memPersist: newMemPersist(), memCDKeys: newMemCDKeys(),
+		memAccounts: acct, memPersist: newMemPersist(), memCDKeys: newMemCDKeys(),
 		memPeerchat: newMemPeerchat(), memSake: newMemSake(),
-		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(), memEA: newMemEA(),
+		memNews: newMemNews(), memClubs: newMemClubs(), memNAS: newMemNAS(), memEA: newMemEA(acct),
 	}
 	return m
 }

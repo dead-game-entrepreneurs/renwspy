@@ -1,9 +1,9 @@
-// Package ealink gives Rei Nation's EA accounts and personas GameSpy users and
-// profiles, and issues the GP pre-auth tickets EA titles such as Battlefield
-// 2142 get from FESL. docs/services/ealink.md describes it.
+// Package ealink links Rei Nation's EA accounts and personas to GameSpy users
+// and profiles and issues their GP tickets (docs/services/ealink.md).
 package ealink
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -42,6 +42,7 @@ type Accounts interface {
 	NewProfile(ctx context.Context, userID int64, nick, uniquenick string, namespaceID int) (storage.Profile, error)
 	UniquenickInUse(ctx context.Context, uniquenick string, namespaceID, partnerCode int) (storage.Profile, bool, error)
 	DeleteProfile(ctx context.Context, profileID int64) error
+	DeleteUser(ctx context.Context, userID int64) error
 	GenAuthTicket(ctx context.Context, profileID int64) (token, challenge string, err error)
 }
 
@@ -127,6 +128,7 @@ func (s *Service) user(ctx context.Context, r Request) (storage.EAUser, error) {
 		return storage.EAUser{}, nameError(err)
 	}
 	if u, err = s.store.CreateEAUser(ctx, storage.EAUser{AccountID: r.AccountID, UserID: gu.ID, ProfileID: gp.ID}); err != nil {
+		s.undo(ctx, "user_id", gu.ID, s.acct.DeleteUser)
 		return storage.EAUser{}, err
 	}
 	s.log.Info("ea account linked", "account_id", r.AccountID, "account", r.Account, "user_id", gu.ID, "profile_id", gp.ID)
@@ -170,10 +172,19 @@ func (s *Service) persona(ctx context.Context, u storage.EAUser, r Request) (int
 		return 0, nameError(err)
 	}
 	if _, err := s.store.CreateEAPersona(ctx, storage.EAPersona{PersonaID: r.PersonaID, AccountID: r.AccountID, ProfileID: p.ID}); err != nil {
+		s.undo(ctx, "profile_id", p.ID, s.acct.DeleteProfile)
 		return 0, err
 	}
 	s.log.Info("ea persona linked", "account_id", r.AccountID, "persona_id", r.PersonaID, "persona", r.Persona, "profile_id", p.ID)
 	return p.ID, nil
+}
+
+// undo soft-deletes a record whose link failed to store, freeing its name for a
+// retry; it runs even if the request was cancelled.
+func (s *Service) undo(ctx context.Context, key string, id int64, del func(context.Context, int64) error) {
+	if err := del(context.WithoutCancel(ctx), id); err != nil {
+		s.log.Error("ea link undo failed; the name stays held", key, id, "err", err)
+	}
 }
 
 func nameError(err error) error {
@@ -209,10 +220,15 @@ func (s *Service) Handler(token string) http.Handler {
 			http.Error(w, "POST only", http.StatusMethodNotAllowed)
 			return
 		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, MaxBody+1))
+		if err != nil || len(body) > MaxBody {
+			http.Error(w, "request body over 4 KiB", http.StatusRequestEntityTooLarge)
+			return
+		}
 		var req Request
-		dec := json.NewDecoder(io.LimitReader(r.Body, MaxBody))
+		dec := json.NewDecoder(bytes.NewReader(body))
 		dec.DisallowUnknownFields()
-		if err := dec.Decode(&req); err != nil {
+		if err := dec.Decode(&req); err != nil || dec.Decode(new(json.RawMessage)) != io.EOF {
 			http.Error(w, "bad request body", http.StatusBadRequest)
 			return
 		}
@@ -225,7 +241,11 @@ func (s *Service) Handler(token string) http.Handler {
 			case errors.Is(err, ErrTaken):
 				status = http.StatusConflict
 			}
-			s.log.Info("ea link refused", "account_id", req.AccountID, "persona_id", req.PersonaID, "reason", err.Error())
+			if status == http.StatusInternalServerError {
+				s.log.Error("ea link failed", "account_id", req.AccountID, "persona_id", req.PersonaID, "err", err)
+			} else {
+				s.log.Info("ea link refused", "account_id", req.AccountID, "persona_id", req.PersonaID, "reason", err.Error())
+			}
 			http.Error(w, strings.TrimPrefix(err.Error(), "ealink: "), status)
 			return
 		}

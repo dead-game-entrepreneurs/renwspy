@@ -24,6 +24,8 @@ candidate). Record results there, with the game, disc or build, and date.
   the RT sockets; whether the chat nick is the console's MAC address; whether
   other games use the lookup; how often automatch players miss each other, and
   why; what the `web` value is for; a match won by kills; and the PAL disc
+- [Battlefield 2142](games/bf2142/README.md#retail-tests): signing in through
+  Rei Nation's FESL, then to GP with renwspy's ticket
 - [Accounts](services/accounts.md#retail-tests), [GP](services/gp.md#retail-tests),
   [search](services/search.md#retail-tests)
 - [gstats](services/gstats.md#retail-tests) (notably which games send a

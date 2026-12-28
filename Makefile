@@ -14,8 +14,9 @@ SECRETS_DIR ?= secrets
 WII_CERT ?=
 WII_KEY ?=
 
-# The directory shares the secrets target's name, so recipes make it rather than a rule.
-mkdir = mkdir -p $(SECRETS_DIR) && chmod 0711 $(SECRETS_DIR)
+# The directory shares the secrets target's name, so recipes make it rather than a
+# rule; an existing directory keeps its mode.
+mkdir = { [ -d $(SECRETS_DIR) ] || { mkdir -p $(SECRETS_DIR) && chmod 0711 $(SECRETS_DIR); }; }
 # $(call genrsa,bits) and $(token) write $@ through a temporary file, mode 0400.
 genrsa = $(mkdir) && cd $(SECRETS_DIR) && $(OPENSSL) genrsa -traditional -out $(@F).tmp $(1) 2>/dev/null \
 	&& chmod 0400 $(@F).tmp && mv $(@F).tmp $(@F) && echo 'made $@'
@@ -37,6 +38,7 @@ help:
 secrets: $(addprefix $(SECRETS_DIR)/,$(SECRETS))
 	@$(call owner,$(addprefix $(SECRETS_DIR)/,$(SECRETS)))
 	@echo 'Then set in .env:'
+	@echo '  RENWSPY_SECRETS_DIR=$(abspath $(SECRETS_DIR))'
 	@echo '  RENWSPY_PREAUTH_KEY_FILE=/secrets/preauth_key.pem'
 	@echo '  RENWSPY_PASSWORD_KEY_FILE=/secrets/password_key'
 	@echo '  RENWSPY_ADMIN_TOKEN_FILE=/secrets/admin_token'
@@ -55,14 +57,19 @@ $(SECRETS_DIR)/password_key $(SECRETS_DIR)/admin_token $(SECRETS_DIR)/ea_link_to
 
 nas-cert: $(SECRETS_DIR)/nas_chain.pem
 	@$(call owner,$(SECRETS_DIR)/nas_key.pem $(SECRETS_DIR)/nas_chain.pem)
-	@echo 'Then set RENWSPY_NAS_SSL_CERT=/secrets/nas_chain.pem and RENWSPY_NAS_SSL_KEY=/secrets/nas_key.pem in .env.'
+	@echo 'Then set in .env:'
+	@echo '  RENWSPY_SECRETS_DIR=$(abspath $(SECRETS_DIR))'
+	@echo '  RENWSPY_NAS_SSL_CERT=/secrets/nas_chain.pem'
+	@echo '  RENWSPY_NAS_SSL_KEY=/secrets/nas_key.pem'
 
+# A new key beside an existing chain would not match it.
 $(SECRETS_DIR)/nas_key.pem:
+	@[ ! -e $(SECRETS_DIR)/nas_chain.pem ] || { echo '$@ is missing but nas_chain.pem exists: restore the key or delete both'; exit 1; }
 	@$(call genrsa,1024)
 
 # nds-constrain't: a leaf for nas.nintendowifi.net signed by the Wii's client
 # key with SHA-1, then the Wii certificate (docs/services/nas.md#certificate).
-$(SECRETS_DIR)/nas_chain.pem: $(SECRETS_DIR)/nas_key.pem
+$(SECRETS_DIR)/nas_chain.pem: | $(SECRETS_DIR)/nas_key.pem
 	@[ -n '$(WII_CERT)' ] && [ -n '$(WII_KEY)' ] || { echo 'set WII_CERT and WII_KEY (PEM)'; exit 1; }
 	@(umask 077; cp '$(WII_CERT)' $(SECRETS_DIR)/wii.crt.tmp && cp '$(WII_KEY)' $(SECRETS_DIR)/wii.key.tmp)
 	@cd $(SECRETS_DIR) && trap 'rm -f wii.crt.tmp wii.key.tmp nas.csr.tmp nas.crt.tmp' EXIT && \

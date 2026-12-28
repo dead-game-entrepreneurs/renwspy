@@ -38,7 +38,7 @@ runs on the same host with host networking and holds the same token, in
 `make secrets` writes `secrets/ea_link_token`; Rei Nation's `make bf2142-certs
 LINK_TOKEN=<path to it>` copies it.
 
-Request (JSON, unknown fields refused, at most 4 KiB):
+Request (one JSON object, unknown fields refused, at most 4 KiB):
 
 | Field | Meaning |
 | --- | --- |
@@ -52,10 +52,11 @@ account profile), and with `ticket` also `ticket` and `challenge`
 
 | Status | When |
 | --- | --- |
-| 400 | body is not the JSON above |
+| 400 | body is not one JSON object as above (trailing data included) |
 | 401 | missing or wrong token |
 | 403 | peer is not loopback |
 | 404 | `RENWSPY_EA_LINK_TOKEN_FILE` is not set |
+| 413 | body over 4 KiB |
 | 409 | a GameSpy profile renwspy did not link holds the name |
 | 422 | missing IDs or names, a persona ID linked to another account, or a name GameSpy's rules refuse |
 | 500 | storage or accounts failure |
@@ -72,6 +73,11 @@ account profile), and with `ticket` also `ticket` and `challenge`
   when the account is the same (the profile and its stats stay), and
   otherwise the old profile is deleted and a new one made. A name held by a
   profile with no link (made through GP) is refused with 409.
+- **Failed writes.** When storing a link fails after its user or profile was
+  made, that record is soft-deleted, freeing the e-mail and name, so a retry
+  starts over. Should the undo also fail (logged at error), or the process
+  stop between the two writes, the record keeps the name and the retry gets
+  409 until an operator deletes it.
 - **One at a time.** Links are made under one lock, so two first calls for
   the same account do not create two users.
 - **Deletion.** Rei Nation does not report deleted personas; their profiles
@@ -82,7 +88,8 @@ account profile), and with `ticket` also `ticket` and `challenge`
 At info: `ea account linked` (account ID and name, user and profile IDs),
 `ea persona linked`, `ea persona relinked`, `ea persona retired`,
 `ea preauth ticket issued` (account and profile IDs), `ea link refused`
-(IDs, `reason`); a wrong token at warn. Tickets, challenges and the token are
+(IDs, `reason`); a wrong token at warn; `ea link failed` (IDs, `err`) and
+`ea link undo failed` at error. Tickets, challenges and the token are
 never logged.
 
 ## Upstream

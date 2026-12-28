@@ -6,26 +6,22 @@ import (
 )
 
 // EA links Rei Nation's EA accounts and personas, by their Rei Nation IDs, to
-// GameSpy users and profiles. Tables: migrations/0013_ea.sql.
+// GameSpy users and profiles (migrations/0013_ea.sql).
 type EA interface {
 	// EAUser returns an account's link, or ErrNotFound.
 	EAUser(ctx context.Context, accountID int64) (EAUser, error)
-	// CreateEAUser stores u (CreatedAt is set here); ErrConflict when the
-	// account, user or profile is already linked, ErrNotFound when the
-	// GameSpy user or profile is missing.
+	// CreateEAUser stores u, setting CreatedAt; ErrConflict when any of its IDs
+	// is linked, ErrNotFound when the user or profile row is missing.
 	CreateEAUser(ctx context.Context, u EAUser) (EAUser, error)
 	// EAPersona returns a persona's link, or ErrNotFound.
 	EAPersona(ctx context.Context, personaID int64) (EAPersona, error)
 	// EAPersonaByProfile returns the persona linked to a profile, or ErrNotFound.
 	EAPersonaByProfile(ctx context.Context, profileID int64) (EAPersona, error)
-	// CreateEAPersona stores p (CreatedAt is set here); ErrConflict when the
-	// persona or profile is already linked, ErrNotFound when the account
-	// link or the profile is missing.
+	// CreateEAPersona stores p, setting CreatedAt; ErrConflict when the persona
+	// or profile is linked, ErrNotFound when the account link or profile is missing.
 	CreateEAPersona(ctx context.Context, p EAPersona) (EAPersona, error)
-	// RelinkEAPersona moves a profile's link to another persona of the same
-	// account (a persona deleted and made again with the same name);
-	// ErrNotFound when the profile has no link, ErrConflict when the persona
-	// is linked elsewhere.
+	// RelinkEAPersona moves a profile's link to another persona of its account;
+	// ErrNotFound when the profile has no link, ErrConflict when the persona has one.
 	RelinkEAPersona(ctx context.Context, profileID, personaID int64) error
 }
 
