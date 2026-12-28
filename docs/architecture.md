@@ -46,6 +46,7 @@ lock, `Runtime.Mu`.
 | --- | --- | --- |
 | `master` | [QR](services/qr.md), [server browsing](services/sb.md) | the [registry](services/registry.md) of game servers |
 | `natneg` | [NAT negotiation](services/natneg.md), [relay](services/relay.md) | sessions and relay leases |
+| `rtnat` | [RT address lookup](services/rtnat.md) | none |
 | `presence` | [GP](services/gp.md), [search](services/search.md) | online profiles, status, buddy notifications |
 | `gstats` | [gstats](services/gstats.md) | sessions (data is in PostgreSQL) |
 | `cdkey` | [CD key](services/cdkey.md) | none |

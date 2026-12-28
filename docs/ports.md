@@ -12,6 +12,7 @@ in the host firewall (and any provider firewall) for the services you run.
 | 28910 | TCP | server browsing v2 | `RENWSPY_SB_V2_PORT` |
 | 27901 | UDP | NAT negotiation | `RENWSPY_NATNEG_PORT` |
 | 27902 | UDP | NAT negotiation port probe | `RENWSPY_NATNEG_PORT_PROBE_PORT` (0 off) |
+| 10070 | UDP | RT address lookup (Infected, PSP) | `RENWSPY_RTNAT_PORT` |
 | 23000-23199 | UDP | relay pool, only with `RENWSPY_RELAY_MODE=relay` or `adaptive` | `RENWSPY_RELAY_FIRST_PORT`, `RENWSPY_RELAY_LAST_PORT` |
 | 29900 | TCP | GP | `RENWSPY_GP_PORT` |
 | 29901 | TCP | search | `RENWSPY_SEARCH_PORT` |

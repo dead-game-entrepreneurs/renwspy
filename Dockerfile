@@ -15,5 +15,5 @@ COPY --from=build /out/renwspy-news /
 COPY --from=build /out/Go-LICENSE.txt /licenses/Go-LICENSE.txt
 COPY LICENSE THIRD_PARTY_NOTICES.md /licenses/
 USER 10001:10001
-EXPOSE 6667/tcp 27900/udp 27901/udp 28900/tcp 28902/tcp 28910/tcp 29900/tcp 29901/tcp 29910/udp 29920/tcp
+EXPOSE 6667/tcp 10070/udp 27900/udp 27901/udp 28900/tcp 28902/tcp 28910/tcp 29900/tcp 29901/tcp 29910/udp 29920/tcp
 ENTRYPOINT ["/renwspy"]

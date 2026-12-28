@@ -48,7 +48,7 @@ Use these keys consistently, so one player's session can be filtered end to end.
 
 | Key | Meaning |
 | --- | --- |
-| `runtime` | service group (`master`, `natneg`, `presence`, `gstats`, `cdkey`, `chat`, `fesl-bf2142`, `nas`, `utmaster`, `web`, `admin`), on every runtime line |
+| `runtime` | service group (`master`, `natneg`, `rtnat`, `presence`, `gstats`, `cdkey`, `chat`, `fesl-bf2142`, `nas`, `utmaster`, `web`, `admin`), on every runtime line |
 | `game`, `game_id` | the catalog gamename and ID a message concerns |
 | `conn` | short ID of a TCP connection; every line from that session carries it |
 | `ip`, `port` | client address (other ports get their own keys: `local_port`, `query_port`, `relay_port`) |
@@ -58,7 +58,7 @@ Use these keys consistently, so one player's session can be filtered end to end.
 | `nick`, `uniquenick`, `to`, `target` | the other profile in buddy, message and peerchat events |
 | `channel` | peerchat channel |
 | `server` | registry key of a game server (`<gamename>:<id>:`) |
-| `listener` | protocol (`qr`, `sb1`, `sb2`, `natneg`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl-bf2142`, `utmaster`) |
+| `listener` | protocol (`qr`, `sb1`, `sb2`, `natneg`, `rtnat`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl-bf2142`, `utmaster`) |
 | `reason` | why something was refused, released or closed |
 | `duration_ms` | how long a connection lasted |
 | `err` | an error value |

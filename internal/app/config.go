@@ -18,6 +18,7 @@ const (
 	ServiceQR       = "qr"
 	ServiceSB       = "sb"
 	ServiceNatNeg   = "natneg"
+	ServiceRTNAT    = "rtnat"
 	ServiceGP       = "gp"
 	ServiceSearch   = "search"
 	ServiceGStats   = "gstats"
@@ -30,8 +31,8 @@ const (
 )
 
 // Services lists every service in start-up order.
-var Services = []string{ServiceQR, ServiceSB, ServiceNatNeg, ServiceGP, ServiceSearch, ServiceGStats,
-	ServiceCDKey, ServicePeerchat, ServiceFESL, ServiceNAS, ServiceUTMaster, ServiceWeb}
+var Services = []string{ServiceQR, ServiceSB, ServiceNatNeg, ServiceRTNAT, ServiceGP, ServiceSearch,
+	ServiceGStats, ServiceCDKey, ServicePeerchat, ServiceFESL, ServiceNAS, ServiceUTMaster, ServiceWeb}
 
 // Port is one listener's configured port.
 type Port struct {
@@ -47,6 +48,7 @@ var Ports = []Port{
 	{"RENWSPY_SB_V1_PORT", ServiceSB, "tcp", 28900},
 	{"RENWSPY_SB_V2_PORT", ServiceSB, "tcp", 28910},
 	{"RENWSPY_NATNEG_PORT", ServiceNatNeg, "udp", 27901},
+	{"RENWSPY_RTNAT_PORT", ServiceRTNAT, "udp", 10070},
 	{"RENWSPY_GP_PORT", ServiceGP, "tcp", 29900},
 	{"RENWSPY_SEARCH_PORT", ServiceSearch, "tcp", 29901},
 	{"RENWSPY_GSTATS_PORT", ServiceGStats, "tcp", 29920},

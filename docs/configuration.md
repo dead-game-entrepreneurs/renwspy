@@ -13,7 +13,7 @@ default.
 | `RENWSPY_BIND_IP` | `0.0.0.0` | Address the game listeners bind |
 | `RENWSPY_ALLOWED_CIDRS` | `0.0.0.0/0` | IPv4 networks allowed to connect |
 | `RENWSPY_MAX_CONNECTIONS`, `RENWSPY_CONNECTIONS_PER_IP` | 8192, 64 | TCP connection limits |
-| `RENWSPY_SERVICES` | all (FESL and NAS only with a certificate) | Comma-separated: `qr`, `sb`, `natneg`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl`, `nas`, `utmaster`, `web` |
+| `RENWSPY_SERVICES` | all (FESL and NAS only with a certificate) | Comma-separated: `qr`, `sb`, `natneg`, `rtnat`, `gp`, `search`, `gstats`, `cdkey`, `peerchat`, `fesl`, `nas`, `utmaster`, `web` |
 | `RENWSPY_DATABASE_URL` | required (Compose sets the bundled one) | PostgreSQL URL; password in `PGPASSWORD` |
 | `RENWSPY_HTTP_BIND`, `RENWSPY_HTTP_PORT` | `127.0.0.1`, 18120 | Health, stats and admin API listener |
 | `RENWSPY_WEB_BIND`, `RENWSPY_WEB_PORT` | `127.0.0.1`, 18121 | Web services listener |
