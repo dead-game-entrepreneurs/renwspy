@@ -143,7 +143,7 @@ func (s *Service) Register(ctx context.Context, r Registration) (storage.User, s
 			return storage.User{}, storage.Profile{}, err
 		}
 	}
-	p, err := s.createProfile(ctx, user, r.Nick, r.Uniquenick, r.NamespaceID)
+	p, _, err := s.createProfile(ctx, user, r.Nick, r.Uniquenick, r.NamespaceID)
 	return user, p, err
 }
 
@@ -165,44 +165,52 @@ func sameNames(p storage.Profile, nick, uniquenick string) bool {
 	return (nick == "" || strings.EqualFold(p.Nick, nick)) && (uniquenick == "" || strings.EqualFold(p.Uniquenick, uniquenick))
 }
 
-func (s *Service) createProfile(ctx context.Context, user storage.User, nick, uniquenick string, ns int) (storage.Profile, error) {
+// createProfile returns the user's profile with these names, or makes one;
+// created reports which.
+func (s *Service) createProfile(ctx context.Context, user storage.User, nick, uniquenick string, ns int) (p storage.Profile, created bool, err error) {
 	existing, err := s.ProfilesOfUser(ctx, user.ID, ns)
 	if err != nil {
-		return storage.Profile{}, err
+		return storage.Profile{}, false, err
 	}
 	for _, p := range existing {
 		if sameNames(p, nick, uniquenick) {
-			return p, nil
+			return p, false, nil
 		}
 	}
 	if uniquenick != "" {
 		owner, inUse, err := s.UniquenickInUse(ctx, uniquenick, ns, user.PartnerCode)
 		if err != nil {
-			return storage.Profile{}, err
+			return storage.Profile{}, false, err
 		}
 		if inUse {
-			return storage.Profile{}, &InUseError{ProfileID: owner.ID, UserID: owner.UserID}
+			return storage.Profile{}, false, &InUseError{ProfileID: owner.ID, UserID: owner.UserID}
 		}
 	}
-	p, err := s.store.CreateProfile(ctx, storage.Profile{UserID: user.ID, Nick: nick, Uniquenick: uniquenick, NamespaceID: ns})
+	p, err = s.store.CreateProfile(ctx, storage.Profile{UserID: user.ID, Nick: nick, Uniquenick: uniquenick, NamespaceID: ns})
 	if errors.Is(err, storage.ErrConflict) {
-		return storage.Profile{}, ErrUniquenickInUse
+		return storage.Profile{}, false, ErrUniquenickInUse
 	}
-	return p, notFound(err, ErrNoSuchUser)
+	return p, err == nil, notFound(err, ErrNoSuchUser)
 }
 
 // NewProfile adds a profile to a user, or returns the user's profile with
 // that nick in the namespace (upstream ProfileRepository.Create).
 func (s *Service) NewProfile(ctx context.Context, userID int64, nick, uniquenick string, namespaceID int) (storage.Profile, error) {
+	p, _, err := s.AddProfile(ctx, userID, nick, uniquenick, namespaceID)
+	return p, err
+}
+
+// AddProfile is NewProfile that also reports whether it made the profile.
+func (s *Service) AddProfile(ctx context.Context, userID int64, nick, uniquenick string, namespaceID int) (storage.Profile, bool, error) {
 	if namespaceID == 0 {
 		uniquenick = ""
 	}
 	if err := checkNames(nick, uniquenick, namespaceID); err != nil {
-		return storage.Profile{}, err
+		return storage.Profile{}, false, err
 	}
 	u, err := s.User(ctx, userID)
 	if err != nil {
-		return storage.Profile{}, err
+		return storage.Profile{}, false, err
 	}
 	return s.createProfile(ctx, u, nick, uniquenick, namespaceID)
 }

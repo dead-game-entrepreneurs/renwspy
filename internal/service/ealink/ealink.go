@@ -17,6 +17,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/dead-game-entrepreneurs/renwspy/internal/service/accounts"
 	"github.com/dead-game-entrepreneurs/renwspy/internal/storage"
@@ -34,12 +35,14 @@ const (
 const (
 	Path    = "/api/ea/v1/link"
 	MaxBody = 4 << 10
+	// undoTimeout bounds the cleanup after a failed link write.
+	undoTimeout = 5 * time.Second
 )
 
 // Accounts is what the service needs from the accounts service.
 type Accounts interface {
 	Register(ctx context.Context, r accounts.Registration) (storage.User, storage.Profile, error)
-	NewProfile(ctx context.Context, userID int64, nick, uniquenick string, namespaceID int) (storage.Profile, error)
+	AddProfile(ctx context.Context, userID int64, nick, uniquenick string, namespaceID int) (storage.Profile, bool, error)
 	UniquenickInUse(ctx context.Context, uniquenick string, namespaceID, partnerCode int) (storage.Profile, bool, error)
 	DeleteProfile(ctx context.Context, profileID int64) error
 	DeleteUser(ctx context.Context, userID int64) error
@@ -167,12 +170,14 @@ func (s *Service) persona(ctx context.Context, u storage.EAUser, r Request) (int
 		}
 		s.log.Info("ea persona retired", "persona_id", old.PersonaID, "profile_id", holder.ID)
 	}
-	p, err := s.acct.NewProfile(ctx, u.UserID, r.Persona, r.Persona, PersonaNamespace)
+	p, created, err := s.acct.AddProfile(ctx, u.UserID, r.Persona, r.Persona, PersonaNamespace)
 	if err != nil {
 		return 0, nameError(err)
 	}
 	if _, err := s.store.CreateEAPersona(ctx, storage.EAPersona{PersonaID: r.PersonaID, AccountID: r.AccountID, ProfileID: p.ID}); err != nil {
-		s.undo(ctx, "profile_id", p.ID, s.acct.DeleteProfile)
+		if created { // a profile the user already had is not this attempt's to undo
+			s.undo(ctx, "profile_id", p.ID, s.acct.DeleteProfile)
+		}
 		return 0, err
 	}
 	s.log.Info("ea persona linked", "account_id", r.AccountID, "persona_id", r.PersonaID, "persona", r.Persona, "profile_id", p.ID)
@@ -180,9 +185,11 @@ func (s *Service) persona(ctx context.Context, u storage.EAUser, r Request) (int
 }
 
 // undo soft-deletes a record whose link failed to store, freeing its name for a
-// retry; it runs even if the request was cancelled.
+// retry; it outlives a cancelled request but not undoTimeout, as it holds s.mu.
 func (s *Service) undo(ctx context.Context, key string, id int64, del func(context.Context, int64) error) {
-	if err := del(context.WithoutCancel(ctx), id); err != nil {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), undoTimeout)
+	defer cancel()
+	if err := del(ctx, id); err != nil {
 		s.log.Error("ea link undo failed; the name stays held", key, id, "err", err)
 	}
 }
@@ -226,6 +233,10 @@ func (s *Service) Handler(token string) http.Handler {
 			return
 		}
 		var req Request
+		if t := bytes.TrimSpace(body); len(t) == 0 || t[0] != '{' {
+			http.Error(w, "bad request body", http.StatusBadRequest)
+			return
+		}
 		dec := json.NewDecoder(bytes.NewReader(body))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&req); err != nil || dec.Decode(new(json.RawMessage)) != io.EOF {

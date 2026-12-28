@@ -115,14 +115,17 @@ only what these clients need:
   (a handshake record after the handshake is fatal), no compression.
 
 `Config.TLS`: upstream later served TLS through OpenSSL's `TLS_method`, with
-`OPENSPY_SSL_MIN_VER`/`MAX_VER`/`CIPHER_LIST` (its comment: BF2142 "has been
+`OPENSPY_SSL_MIN_VER`/`MAX_VER`/`CIPHER_LIST` (read from upstream
+`code/core/SSL/OpenSSL/SSL/SSLTCPDriver.cpp`; its comment: BF2142 "has been
 updated to support TLS1.2 so SSL3 is dropped", which refers to a patched
 client). When `Config.TLS` is set, a client whose ClientHello offers TLS 1.0
 or later is handed to `crypto/tls` with that configuration (the bytes already
 read are replayed, every record of a ClientHello split across up to 8); SSL
-3.0 clients on the same port still get SSL 3.0.
-Without it, such clients are answered with SSL 3.0, which RFC 2246 clients
-that still accept 3.0 negotiate down to. `Config.TLSCertificate()` gives the
+3.0 clients on the same port still get SSL 3.0. This routing is renwspy's
+own, covered by tests; the NAS does not set `Config.TLS`.
+Without it, such clients are answered with SSL 3.0, which TLS 1.0 clients
+that still accept 3.0 negotiate down to (RFC 2246 appendix E; a candidate
+with real clients). `Config.TLSCertificate()` gives the
 same chain and key for the TLS configuration.
 
 ## Certificate
@@ -272,6 +275,8 @@ Not yet verified against a real console:
 
 - That a DS completes the SSL 3.0 handshake with the Wii-signed chain
   (read from WL `nas/tls.go` and nds-constraint).
+- That a client offering TLS 1.0 accepts the SSL 3.0 reply (RFC 2246
+  appendix E); no DS client is known to offer TLS.
 - The connection test: whether any body works (candidate: only the status
   and `X-Organization` matter), and whether the test request also repeats
   `Host` (nginx answers a repeated `Host` with 400 and logs "client sent

@@ -10,8 +10,9 @@
 The game signs in to FESL, selects a soldier, and asks FESL for a GameSpy
 ticket (`GameSpyPreAuth`). Rei Nation gets the ticket from renwspy for the
 soldier's linked GameSpy profile, and the game logs in to GP with it (read
-from upstream `FESL` and `GP` code and covered by tests; no retail client has
-signed in this way yet: [retail tests](#retail-tests)). Until
+from upstream openspy-core `code/FESL/server/commands/basic/handle_gamespy_preauth.cpp`
+and openspy-web-backend `Controllers/Presence/AuthController.cs`, covered by
+tests; no retail client has signed in this way yet: [retail tests](#retail-tests)). Until
 December 2026 renwspy ran the FESL port of OpenSpy itself; it never ran on the
 public server, and no BF2142 accounts existed when it moved.
 
@@ -19,5 +20,6 @@ public server, and no BF2142 accounts existed when it moved.
 
 - A retail client signing in through Rei Nation's FESL and then to GP with
   the ticket renwspy issued for the soldier's profile (candidate).
-- That the 512-bit pre-auth key's tickets fit the client (read from
-  upstream code).
+- That tickets from the 512-bit pre-auth key fit the client's 255-byte auth
+  token field (read from upstream's `PresencePreAuthPrivateKey` sizing;
+  [accounts](../../services/accounts.md)).

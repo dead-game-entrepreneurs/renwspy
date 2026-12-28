@@ -106,6 +106,8 @@ func TestTransport(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, status, "one JSON value only")
 	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct"}`+strings.Repeat("x", 5000))
 	require.Equal(t, http.StatusRequestEntityTooLarge, status, "over 4 KiB")
+	status, _ = h.post(t, token, `null`)
+	require.Equal(t, http.StatusBadRequest, status, "not an object")
 	status, _ = h.post(t, token, `{"account_id":1,"account":"synthacct"}  `+"\n")
 	require.Equal(t, http.StatusOK, status, "trailing whitespace is fine")
 
@@ -217,4 +219,37 @@ func TestFailedLinkWriteRetries(t *testing.T) {
 	profiles, err := h.acct.ProfilesOfUser(context.Background(), acct.UserID, -1)
 	require.NoError(t, err)
 	require.Len(t, profiles, 2, "the undone soldier profile is not listed")
+}
+
+// racingAccounts makes the soldier's profile just before AddProfile runs, as a
+// GP rename landing between the name check and the create would.
+type racingAccounts struct{ ticketAccounts }
+
+func (a racingAccounts) AddProfile(ctx context.Context, userID int64, nick, uniquenick string, ns int) (storage.Profile, bool, error) {
+	if _, err := a.Service.NewProfile(ctx, userID, nick, uniquenick, ns); err != nil {
+		return storage.Profile{}, false, err
+	}
+	return a.Service.AddProfile(ctx, userID, nick, uniquenick, ns)
+}
+
+// A failed link write undoes only a profile this attempt made, never one the
+// user already had.
+func TestFailedLinkWriteKeepsExistingProfile(t *testing.T) {
+	store := storage.NewMemory()
+	acct, err := accounts.New(store, servicetest.Logger(), accounts.Options{})
+	require.NoError(t, err)
+	ea := &flakyEA{EA: store}
+	svc := ealink.New(racingAccounts{ticketAccounts{acct}}, ea, servicetest.Logger())
+	ctx := context.Background()
+	u, err := svc.Link(ctx, ealink.Request{AccountID: 11, Account: "SynthRace"})
+	require.NoError(t, err)
+	ea.failPersona = true
+	_, err = svc.Link(ctx, ealink.Request{AccountID: 11, Account: "SynthRace", PersonaID: 110, Persona: "SynthRaceSoldier"})
+	require.Error(t, err)
+	_, held, err := acct.UniquenickInUse(ctx, "SynthRaceSoldier", ealink.PersonaNamespace, ealink.PartnerCode)
+	require.NoError(t, err)
+	require.True(t, held, "the profile that already existed is kept")
+	profiles, err := acct.ProfilesOfUser(ctx, u.UserID, -1)
+	require.NoError(t, err)
+	require.Len(t, profiles, 2)
 }

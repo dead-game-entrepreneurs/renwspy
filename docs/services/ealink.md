@@ -16,7 +16,10 @@ This endpoint joins the two. When a player selects a persona or asks for a
 ticket, Rei Nation asks renwspy for the GameSpy user and profile linked to
 its account and persona, creating them the first time, and for a ticket GP
 accepts. It plays the part OpenSpy's FESL server played when it called its
-web backend (`AuthController.GenAuthTicket`).
+web backend (read from upstream: openspy-core
+`code/FESL/server/commands/basic/handle_gamespy_preauth.cpp`, through
+`code/SharedTasks/src/OS/SharedTasks/Auth/AuthTasks.cpp`, to openspy-web-backend
+`Controllers/Presence/AuthController.cs` `GenAuthTicket`).
 
 | Rei Nation | GameSpy |
 | --- | --- |
@@ -24,8 +27,13 @@ web backend (`AuthController.GenAuthTicket`).
 | persona (ID, name) | profile of that user in namespace 2, nick and unique nick the persona name |
 
 Partner code 20 and namespaces 1 and 2 are the ones OpenSpy's FESL used
-(upstream `FESLPeer.h`), so BF2142's GameSpy side sees the same shape as
-before. GP takes only tickets for these users: no one knows their passwords.
+(read from upstream: `code/core/OS/OpenSpy.h` `OS_EA_PARTNER_CODE`, used by
+`commands/basic/handle_login.cpp` and `handle_add_account.cpp`; namespaces in
+`FESLPeer.h`), so BF2142's GameSpy side sees the same shape as before. GP
+takes only tickets for these users: no one knows their passwords. That GP
+accepts these tickets is covered by tests against renwspy's own pre-auth
+check (`ProofPreAuth`); no retail client has presented one
+([retail tests](#retail-tests)).
 
 ## Transport
 
@@ -71,11 +79,14 @@ account profile), and with `ticket` also `ticket` and `challenge`
   reserved (its `personas.name` stays unique), so a new persona ID never
   arrives with a linked name today. Should one, the link moves to the new ID
   when the account is the same (the profile and its stats stay), and
-  otherwise the old profile is deleted and a new one made. A name held by a
+  otherwise the old profile is deleted and a new one made. This is renwspy's
+  own rule, with no upstream counterpart; that Rei Nation never sends such a
+  persona is a candidate. A name held by a
   profile with no link (made through GP) is refused with 409.
 - **Failed writes.** When storing a link fails after its user or profile was
-  made, that record is soft-deleted, freeing the e-mail and name, so a retry
-  starts over. Should the undo also fail (logged at error), or the process
+  made, that record is soft-deleted (within 5 seconds, as the undo holds the
+  link lock), freeing the e-mail and name, so a retry starts over. A profile
+  the user already had with that name is reused and never undone. Should the undo also fail (logged at error), or the process
   stop between the two writes, the record keeps the name and the retry gets
   409 until an operator deletes it.
 - **One at a time.** Links are made under one lock, so two first calls for
@@ -92,9 +103,18 @@ At info: `ea account linked` (account ID and name, user and profile IDs),
 `ea link undo failed` at error. Tickets, challenges and the token are
 never logged.
 
+## Retail tests
+
+Candidates, not yet checked with a retail Battlefield 2142:
+
+- That GP accepts a ticket this endpoint issued, as it did OpenSpy's.
+- That Rei Nation never sends a new persona ID with a name already linked,
+  so the relink rule stays unused.
+
 ## Upstream
 
 New in renwspy. Upstream ran FESL itself (openspy-core `code/FESL`), with EA
-accounts stored as GameSpy users; its port moved to Rei Nation with this
+accounts stored as GameSpy users (`handle_add_account.cpp` registers one with
+`OS_EA_PARTNER_CODE`); its port moved to Rei Nation with this
 endpoint, and its entitlement tables (`0005_fesl.sql`) were dropped by
 `0013_ea.sql`.

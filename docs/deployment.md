@@ -131,8 +131,10 @@ back by restoring the pre-upgrade dump with the older release.
 
 Battlefield 2142's FESL moved to Rei Nation in December 2026: before
 upgrading past that, remove `fesl` from `RENWSPY_SERVICES` if it is listed,
-or the game service refuses to start. Migration 0013 drops the FESL tables
-([EA account links](services/ealink.md)).
+or the game service refuses to start. A process that ran only `fesl` is
+retired rather than upgraded: an empty `RENWSPY_SERVICES` runs every other
+service, which would bind ports the main process already holds. Migration
+0013 drops the FESL tables ([EA account links](services/ealink.md)).
 
 ## Automatic deployment
 
