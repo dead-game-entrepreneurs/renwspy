@@ -35,6 +35,8 @@ The token is read from `RENWSPY_EA_LINK_TOKEN_FILE` (at least 32
 characters, whitespace trimmed); without it the path answers 404. Rei Nation
 runs on the same host with host networking and holds the same token, in
 `REI_NATION_BF2142_LINK_TOKEN_FILE` (Rei Nation `docs/games/bf2142/fesl.md`).
+`make secrets` writes `secrets/ea_link_token`; Rei Nation's `make bf2142-certs
+LINK_TOKEN=<path to it>` copies it.
 
 Request (JSON, unknown fields refused, at most 4 KiB):
 

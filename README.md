@@ -66,11 +66,14 @@ Requires Docker with Compose on a Linux host.
 cp .env.example .env
 chmod 600 .env
 # Set RENWSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
+make secrets    # keys and tokens in ./secrets; add the lines it prints to .env
 docker compose up -d --build
 curl --noproxy '*' 'http://127.0.0.1:18120/healthz'
 ```
 
-Compose starts PostgreSQL and the game service. The game service uses host
+`make secrets` runs openssl in Docker and never overwrites a file; `make
+nas-cert` builds the DS sign-in certificate from your own Wii's
+([NAS](docs/services/nas.md#certificate)). Compose starts PostgreSQL and the game service. The game service uses host
 networking so it sees players' real addresses; on a host with several IPv4
 addresses, set `RENWSPY_BIND_IP` to the one renwspy should use.
 [Deployment](docs/deployment.md) covers configuration, keys, backups,

@@ -8,6 +8,7 @@ Requires Docker with Compose on a Linux host with a public IPv4 address.
 cp .env.example .env
 chmod 600 .env
 # Set RENWSPY_ADVERTISE_IP (the IPv4 players reach) and POSTGRES_PASSWORD.
+make secrets    # then add the settings it prints to .env
 docker compose up -d --build
 curl --noproxy '*' 'http://127.0.0.1:18120/healthz'
 python3 tools/smoke.py 127.0.0.1
@@ -20,11 +21,18 @@ behind the host's reverse proxy on port 80.
 Keys and certificates go in `RENWSPY_SECRETS_DIR` (default `./secrets`,
 mounted read-only at `/secrets`), readable by the container's user (UID
 10001): the pre-auth signing key (`RENWSPY_PREAUTH_KEY_FILE`; without it,
-tickets are signed with a key generated at each start), the web services' signing key, the [EA link](services/ealink.md) token and the [admin API](#admin-api) token. Generate the pre-auth key with
+tickets are signed with a key generated at each start), the web services' signing key, the [EA link](services/ealink.md) token and the [admin API](#admin-api) token.
+`make secrets` makes all of them in `./secrets` (`SECRETS_DIR=` names another
+directory), runs openssl in the pinned golang image so the host needs only
+Docker, never overwrites a file, and prints the `.env` settings and the
+`chown` to UID 10001. By hand: the pre-auth key is
 `openssl genrsa -traditional -out secrets/preauth_key.pem 512` (512 bits:
 Battlefield 2142 cannot carry longer tickets), and the password key
 (`RENWSPY_PASSWORD_KEY_FILE`, needed by games such as Black Hawk Down:
-Team Sabre to save stats) with `openssl rand -hex 32 > secrets/password_key`.
+Team Sabre to save stats) is `openssl rand -hex 32 > secrets/password_key`.
+The web services' keys (`RENWSPY_WEB_AUTH_KEY_FILE`,
+`RENWSPY_WEB_PEER_KEY_FILE`) are 1024-bit RSA; set them, or every restart
+changes the AuthService key clients check.
 Keep the password key out of database backups: together they reveal every
 password.
 

@@ -134,7 +134,10 @@ key is accepted, as long as the server sends the Wii certificate after its
 own. The bug was published as "nds-constrain't"
 ([KaeruTeam/nds-constraint](https://github.com/KaeruTeam/nds-constraint)).
 
-renwspy ships no Nintendo material: the operator brings it.
+renwspy ships no Nintendo material: the operator brings it. With the Wii
+certificate and key in PEM, `make nas-cert WII_CERT=<file> WII_KEY=<file>`
+does steps 2 to 4 into `secrets/` (openssl in Docker; the Wii files are
+copied there only while signing).
 
 1. Extract the client certificate and its private key from your own Wii,
    and convert both to PEM.
