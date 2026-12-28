@@ -17,6 +17,9 @@ WII_KEY ?=
 # The directory shares the secrets target's name, so recipes make it rather than a
 # rule; an existing directory keeps its mode.
 mkdir = { [ -d $(SECRETS_DIR) ] || { mkdir -p $(SECRETS_DIR) && chmod 0711 $(SECRETS_DIR); }; }
+# The container user must be able to enter the directory: others' x bit, or ownership.
+access = [ -n "$$(find $(SECRETS_DIR) -maxdepth 0 \( -perm -0001 -o -user $(CONTAINER_UID) \))" ] || \
+	echo 'The container user (UID $(CONTAINER_UID)) cannot enter $(SECRETS_DIR): chmod 0711 $(SECRETS_DIR)'
 # $(call genrsa,bits) and $(token) write $@ through a temporary file, mode 0400.
 genrsa = $(mkdir) && cd $(SECRETS_DIR) && $(OPENSSL) genrsa -traditional -out $(@F).tmp $(1) 2>/dev/null \
 	&& chmod 0400 $(@F).tmp && mv $(@F).tmp $(@F) && echo 'made $@'
@@ -36,6 +39,7 @@ help:
 	@echo '                    DS sign-in certificate chain and key, signed with your Wii'"'"'s'
 
 secrets: $(addprefix $(SECRETS_DIR)/,$(SECRETS))
+	@$(access)
 	@$(call owner,$(addprefix $(SECRETS_DIR)/,$(SECRETS)))
 	@echo 'Then set in .env:'
 	@echo '  RENWSPY_SECRETS_DIR=$(abspath $(SECRETS_DIR))'
@@ -56,6 +60,7 @@ $(SECRETS_DIR)/password_key $(SECRETS_DIR)/admin_token $(SECRETS_DIR)/ea_link_to
 	@$(token)
 
 nas-cert: $(SECRETS_DIR)/nas_chain.pem
+	@$(access)
 	@$(call owner,$(SECRETS_DIR)/nas_key.pem $(SECRETS_DIR)/nas_chain.pem)
 	@echo 'Then set in .env:'
 	@echo '  RENWSPY_SECRETS_DIR=$(abspath $(SECRETS_DIR))'
