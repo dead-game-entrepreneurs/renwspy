@@ -119,7 +119,8 @@ only what these clients need:
 updated to support TLS1.2 so SSL3 is dropped", which refers to a patched
 client). When `Config.TLS` is set, a client whose ClientHello offers TLS 1.0
 or later is handed to `crypto/tls` with that configuration (the bytes already
-read are replayed); SSL 3.0 clients on the same port still get SSL 3.0.
+read are replayed, every record of a ClientHello split across several); SSL
+3.0 clients on the same port still get SSL 3.0.
 Without it, such clients are answered with SSL 3.0, which RFC 2246 clients
 that still accept 3.0 negotiate down to. `Config.TLSCertificate()` gives the
 same chain and key for the TLS configuration.
