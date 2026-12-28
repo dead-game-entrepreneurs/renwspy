@@ -132,16 +132,15 @@ Server rules (**candidate**: nothing in the client fixes them):
 - A result counts when it names 2 to 8 different profiles, every value is a
   whole number within a million, only `sp` is negative, and the session's
   proved profile, if any, is among them.
-- With `RENWSPY_SQUADCMD_PROOFS` on, one wrong `auth_<n>`, or none at all,
-  rejects the result, as does a result stored without its session's challenge.
+- With `RENWSPY_SQUADCMD_PROOFS` on, every named player needs an `auth_<n>`
+  that verifies: one missing or wrong proof rejects the whole result, as does
+  a result stored without its session's challenge. Otherwise a reporter could
+  name any profile without a proof and credit only itself.
   The game makes its proofs from the password itself, so they only verify for
   accounts with an encrypted copy of it (`RENWSPY_PASSWORD_KEY_FILE`). The
   shared check also accepts a proof made from the password's MD5
   ([accounts](../../services/accounts.md#passwords)), which this game never
   sends.
-- A player whose proof is missing (their console never answered) is left out
-  and the others count; an earlier report that credited that player then
-  stands for them.
 - Ratings start at 1000, the client's default, add every `sp`, and never go
   below 0.
 - A player's reports opened within 20 seconds of the first are one match (the

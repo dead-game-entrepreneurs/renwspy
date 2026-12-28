@@ -113,13 +113,8 @@ func named(r snapstats.Round) []snapstats.Player {
 	return out
 }
 
-// Players are the named players; when proofs are checked, those without one
-// (their console never answered the reporter) are left out.
-func (rl Rules) Players(r snapstats.Round) []snapstats.Player {
-	return slices.DeleteFunc(named(r), func(p snapstats.Player) bool {
-		return rl.Proofs != nil && p.Keys["auth"] == ""
-	})
-}
+// Players are the named players.
+func (Rules) Players(r snapstats.Round) []snapstats.Player { return named(r) }
 
 // Accept counts results with plausible values for 2 to 8 distinct players,
 // the session's proved profile among them when it proved one.
@@ -146,17 +141,20 @@ func (rl Rules) Accept(r snapstats.Round) bool {
 // IsMatch: a result naming two profiles was a played match.
 func (Rules) IsMatch(r snapstats.Round) bool { return len(named(r)) >= 2 }
 
-// Verify checks every auth_<n> sent against its player's password and the
-// reporter's session challenge: one wrong proof, or none, rejects the report.
+// Verify checks every named player's auth_<n> against their password and the
+// reporter's session challenge: one missing or wrong proof rejects the report.
 func (rl Rules) Verify(ctx context.Context, r snapstats.Round) (snapstats.Verdict, error) {
 	if rl.Proofs == nil {
 		return snapstats.Unchecked, nil
 	}
-	players := rl.Players(r)
+	players := named(r)
 	if len(players) == 0 || r.Challenge == "" {
 		return snapstats.Rejected, nil
 	}
 	for _, p := range players {
+		if p.Keys["auth"] == "" {
+			return snapstats.Rejected, nil
+		}
 		valid, err := rl.Proofs.CheckProof(ctx, p.ProfileID, r.Challenge, p.Keys["auth"])
 		if err != nil {
 			return snapstats.Unchecked, err

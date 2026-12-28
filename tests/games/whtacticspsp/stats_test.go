@@ -229,19 +229,11 @@ func TestHostQuits(t *testing.T) {
 		f.get("/whtacticspsp/toplist.asp?n=10"))
 }
 
-// A player whose proof never reached the reporter is left out; the others count.
-func TestMissingProof(t *testing.T) {
-	f := setup(t)
-	f.report(map[string]string{"auth_1": ""})
-	top := f.get("/whtacticspsp/toplist.asp?n=10")
-	assert.Contains(t, top, "name=Alpha;rank=1;sp=1016;")
-	assert.NotContains(t, top, "Bravo")
-}
-
 func TestReportsThatDoNotCount(t *testing.T) {
 	f := setup(t)
 	for name, override := range map[string]map[string]string{
 		"wrong proof":      {"auth_1": "proof-" + f.a},
+		"missing proof":    {"auth_1": ""},
 		"no proofs":        {"auth_0": "", "auth_1": ""},
 		"one player":       {"pid_1": "0"},
 		"negative total":   {"ep_0": "-1"},

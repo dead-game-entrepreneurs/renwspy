@@ -98,7 +98,7 @@ candidate). Record results there, with the game, disc or build, and date.
   results, rankings). Real consoles and NAT negotiation first, then a match
   played to its end and matches of 4 and 8 players; whether reports opened
   within 20 seconds are always one match and the last to complete is right,
-  whether a proof is ever missing, whether `-wtc` chat nicks work, the ranking order and tie-break, a player
+  whether a proof is ever missing (such a result is rejected), whether `-wtc` chat nicks work, the ranking order and tie-break, a player
   without matches' row, the last known totals after 2 seconds, the empty
   settings slot, and the other
   [server rules](games/whtacticspsp/README.md#results)

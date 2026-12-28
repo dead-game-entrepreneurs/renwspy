@@ -147,7 +147,7 @@ the same proof as `auth_0` ([proofs](../games/mkdeceptionps2/README.md#proofs),
 [sniperelpc](../games/sniperelpc/README.md#stats)). THUG checks every counted
 player's `auth_<n>`, which each player makes with the host's challenge
 ([THUG](../games/thps5pc/README.md#snapshot)). Squad Command checks every
-`auth_<n>` sent ([whtacticspsp](../games/whtacticspsp/README.md#results)). That Black Hawk Down's
+named player's `auth_<n>` and rejects a result missing one ([whtacticspsp](../games/whtacticspsp/README.md#results)). That Black Hawk Down's
 `auth_<n>` keys are the same kind of proof is a **candidate** (not read from
 its client yet), and nothing checks them.
 
